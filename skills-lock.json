@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "aws-amplify": {
+      "source": "aws/agent-toolkit-for-aws",
+      "sourceType": "github",
+      "skillPath": "skills/core-skills/aws-amplify/SKILL.md",
+      "computedHash": "d8b29a83d8746a0aae1c660d0df115d7d52b1b4a39b4370ebd23552e35f79814"
+    }
+  }
+}

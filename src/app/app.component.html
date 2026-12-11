@@ -1,0 +1,201 @@
+<a class="skip-link" href="#main-stage">Skip to main content</a>
+
+<!-- Midnight Navy Top Navigation -->
+<header class="sl-topbar" role="banner">
+  <div class="sl-topbar__inner">
+    <button
+      type="button"
+      class="sl-logo-trigger"
+      aria-label="SafeLink Africa — Check Safety"
+      (click)="safelink.navigateTo('check')"
+    >
+      <app-safelink-logo [compact]="true" [inverted]="true" />
+    </button>
+
+    <nav class="sl-desktop-nav" aria-label="Primary navigation">
+      @for (item of desktopNavItems; track item.id) {
+        <button
+          type="button"
+          class="sl-desktop-nav__link"
+          [class.is-primary]="item.isPrimary"
+          [class.is-active]="safelink.activeTab() === item.id"
+          [attr.aria-current]="safelink.activeTab() === item.id ? 'page' : null"
+          (click)="safelink.navigateTo(item.id)"
+        >
+          {{ item.label }}
+        </button>
+      }
+    </nav>
+
+    <div class="sl-topbar__utilities">
+      <button
+        type="button"
+        class="sl-csa-link"
+        (click)="safelink.showCsaModal.set(true)"
+        aria-label="Ghana Cyber Security Authority reporting helpline 292"
+      >
+        <span>CSA 292</span>
+      </button>
+
+      <button
+        type="button"
+        class="sl-icon-btn"
+        aria-label="Toggle light and dark theme"
+        title="Toggle light or dark theme"
+        (click)="safelink.toggleTheme()"
+      >
+        @if (safelink.theme() === 'light') {
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M16.8 11.7A7 7 0 1 1 8.3 3.2a5.5 5.5 0 0 0 8.5 8.5z" stroke-linejoin="round" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6" />
+            <path d="M10 2.2v1.8M10 16v1.8M3.9 3.9l1.3 1.3M14.8 14.8l1.3 1.3M2.2 10H4M16 10h1.8M3.9 16.1l1.3-1.3M14.8 5.2l1.3-1.3" stroke-linecap="round" />
+          </svg>
+        }
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main-stage" class="sl-stage" tabindex="-1">
+  @switch (safelink.activeTab()) {
+    @case ('check') {
+      <app-check-threat />
+    }
+    @case ('report') {
+      <app-report-incident />
+    }
+    @case ('intel') {
+      <app-threat-intel />
+    }
+    @case ('academy') {
+      <app-safety-academy />
+    }
+    @case ('admin') {
+      <app-admin-moderation />
+    }
+  }
+</main>
+
+<!-- Accessible Mobile Bottom Navigation (4 Primary Destinations) -->
+<nav class="sl-mobile-bar" aria-label="Mobile navigation">
+  @for (item of mobileNavItems; track item.id) {
+    <button
+      type="button"
+      class="sl-mobile-bar__item"
+      [class.is-active]="safelink.activeTab() === item.id"
+      [attr.aria-current]="safelink.activeTab() === item.id ? 'page' : null"
+      (click)="safelink.navigateTo(item.id)"
+    >
+      <span class="sl-mobile-bar__icon" aria-hidden="true">
+        @switch (item.id) {
+          @case ('check') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="9" cy="9" r="5.5" />
+              <path d="M13.2 13.2L17 17" stroke-linecap="round" />
+            </svg>
+          }
+          @case ('report') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M10 3.5L17 16H3L10 3.5Z" stroke-linejoin="round" />
+              <path d="M10 8.5V11.5M10 13.8V14" stroke-linecap="round" />
+            </svg>
+          }
+          @case ('intel') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3 14.5L7.5 10l3.5 3 6-7" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M14 6h3v3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          }
+          @case ('academy') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h4.5v12H5a1.5 1.5 0 0 0-1.5 1.5V5.5Z" />
+              <path d="M16.5 5.5A1.5 1.5 0 0 0 15 4h-4.5v12H15a1.5 1.5 0 0 1 1.5 1.5V5.5Z" />
+            </svg>
+          }
+        }
+      </span>
+      <span class="sl-mobile-bar__label">{{ item.label }}</span>
+    </button>
+  }
+</nav>
+
+<!-- Calm Footer with Separate Authorized Moderator Access -->
+<footer class="sl-footer">
+  <div class="sl-footer__inner">
+    <div class="sl-footer__brand">
+      <strong>SafeLink Africa</strong>
+      <span>Know Before You Trust · Ghana-first digital safety initiative (Volta Region pilot)</span>
+    </div>
+
+    <div class="sl-footer__meta">
+      <span>Official Ghana CSA: Call or SMS <strong>292</strong> · WhatsApp <strong>0501603111</strong> · <strong>report&#64;csa.gov.gh</strong></span>
+      <span>Data Protection Act, 2012 (Act 843)</span>
+      <button
+        type="button"
+        class="sl-moderator-link"
+        (click)="safelink.navigateTo('admin')"
+      >
+        {{ safelink.isAdminAuthenticated() ? 'Moderation console (Active)' : 'Moderator access' }}
+      </button>
+    </div>
+  </div>
+</footer>
+
+<!-- Ghana CSA Official Referral Modal -->
+@if (safelink.showCsaModal()) {
+  <div class="sl-modal-backdrop" (click)="safelink.showCsaModal.set(false)">
+    <div
+      class="sl-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="csa-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="sl-modal__head">
+        <p class="sl-eyebrow">OFFICIAL NATIONAL REPORTING CHANNEL</p>
+        <h2 id="csa-modal-title">{{ safelink.csaChannels().organization }}</h2>
+      </div>
+      <p class="sl-page-lead">
+        SafeLink Africa helps communities spot suspicious contacts and links early. For active fraud, cyberbullying, blackmail, or urgent incidents in Ghana, contact the Cyber Security Authority directly.
+      </p>
+      <dl class="sl-assessment-grid">
+        <div class="sl-assessment-cell">
+          <dt>Toll-free Call or SMS</dt>
+          <dd>{{ safelink.csaChannels().phoneAndSms }}</dd>
+        </div>
+        <div class="sl-assessment-cell">
+          <dt>WhatsApp Helpline</dt>
+          <dd>{{ safelink.csaChannels().whatsapp }}</dd>
+        </div>
+        <div class="sl-assessment-cell">
+          <dt>Email</dt>
+          <dd>{{ safelink.csaChannels().email }}</dd>
+        </div>
+        <div class="sl-assessment-cell">
+          <dt>Privacy Framework</dt>
+          <dd>{{ safelink.csaChannels().dataProtectionAct }}</dd>
+        </div>
+      </dl>
+      <div class="sl-modal__actions">
+        <a
+          class="sl-btn sl-btn--outline"
+          [href]="safelink.csaChannels().website"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Open csa.gov.gh/report
+        </a>
+        <button
+          type="button"
+          class="sl-btn sl-btn--primary"
+          (click)="safelink.showCsaModal.set(false)"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+}

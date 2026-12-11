@@ -1,0 +1,237 @@
+{
+  "adminCredentialHash": null,
+  "indicators": [
+    {
+      "id": "ind-prize-claim",
+      "type": "url",
+      "canonical": "example-prize-claim.com",
+      "domain": "example-prize-claim.com",
+      "displayValue": "example-prize-claim[.]com",
+      "maskedValue": "example-prize-claim[.]com",
+      "confidenceStatus": "under_review",
+      "reportCount": 12,
+      "independentReporterCount": 11,
+      "categoryBreakdown": {
+        "phishing": 8,
+        "financial_scam": 4
+      },
+      "primaryCategory": "phishing",
+      "channels": [
+        "WhatsApp",
+        "SMS"
+      ],
+      "region": "Volta Region Pilot (Sogakope & Ho)",
+      "isIllustrativeExample": true,
+      "summary": "Illustrative WhatsApp prize lure claiming recipients won GHS 5,000 and requesting Mobile Money verification fees.",
+      "lastReportedAt": "2026-12-05T12:34:35.234Z",
+      "lastReviewedAt": "2026-12-05T12:34:35.234Z",
+      "reassessAfter": "2027-01-20T12:34:35.234Z",
+      "resolutionNote": null
+    },
+    {
+      "id": "ind-momo-reversal",
+      "type": "url",
+      "canonical": "mtn-momo-reversal-gh.com",
+      "domain": "mtn-momo-reversal-gh.com",
+      "displayValue": "mtn-momo-reversal-gh[.]com",
+      "maskedValue": "mtn-momo-reversal-gh[.]com",
+      "confidenceStatus": "verified",
+      "reportCount": 19,
+      "independentReporterCount": 16,
+      "categoryBreakdown": {
+        "impersonation": 11,
+        "financial_scam": 8
+      },
+      "primaryCategory": "impersonation",
+      "channels": [
+        "SMS",
+        "WhatsApp"
+      ],
+      "region": "Volta Region & Greater Accra",
+      "isIllustrativeExample": true,
+      "summary": "Verified lookalike domain impersonating Mobile Money reversal support to harvest PINs and one-time approval codes.",
+      "lastReportedAt": "2026-12-04T12:34:35.234Z",
+      "lastReviewedAt": "2026-12-05T12:34:35.234Z",
+      "reassessAfter": "2027-02-04T12:34:35.234Z",
+      "resolutionNote": "Confirmed impersonation pattern; referred to Ghana CSA."
+    },
+    {
+      "id": "ind-volta-scholarship",
+      "type": "url",
+      "canonical": "volta-scholarship-portal.xyz",
+      "domain": "volta-scholarship-portal.xyz",
+      "displayValue": "volta-scholarship-portal[.]xyz",
+      "maskedValue": "volta-scholarship-portal[.]xyz",
+      "confidenceStatus": "under_review",
+      "reportCount": 7,
+      "independentReporterCount": 6,
+      "categoryBreakdown": {
+        "phishing": 4,
+        "financial_scam": 3
+      },
+      "primaryCategory": "financial_scam",
+      "channels": [
+        "WhatsApp",
+        "Facebook"
+      ],
+      "region": "Volta Region Pilot",
+      "isIllustrativeExample": true,
+      "summary": "Targets senior high school and tertiary students with fake district bursary applications requiring an upfront processing transfer.",
+      "lastReportedAt": "2026-12-03T12:34:35.234Z",
+      "lastReviewedAt": "2026-12-04T12:34:35.234Z",
+      "reassessAfter": "2027-01-20T12:34:35.234Z",
+      "resolutionNote": null
+    },
+    {
+      "id": "ind-phone-impersonator",
+      "type": "phone",
+      "canonical": "+233240004192",
+      "domain": null,
+      "displayValue": "+233 24 000 4192",
+      "maskedValue": "+233 24 *** 4192",
+      "confidenceStatus": "verified",
+      "reportCount": 8,
+      "independentReporterCount": 7,
+      "categoryBreakdown": {
+        "impersonation": 5,
+        "financial_scam": 3
+      },
+      "primaryCategory": "impersonation",
+      "channels": [
+        "Phone Call",
+        "WhatsApp"
+      ],
+      "region": "Volta Region Pilot",
+      "isIllustrativeExample": true,
+      "summary": "5 reports relate to suspected impersonation of telecom agents; 3 relate to suspected Mobile Money reversal scams.",
+      "lastReportedAt": "2026-12-04T12:34:35.234Z",
+      "lastReviewedAt": "2026-12-05T12:34:35.234Z",
+      "reassessAfter": "2027-01-05T12:34:35.234Z",
+      "resolutionNote": "Scheduled for 30-day reassessment due to phone number reassignment safeguards."
+    },
+    {
+      "id": "ind-phone-romance",
+      "type": "phone",
+      "canonical": "+233500008314",
+      "domain": null,
+      "displayValue": "+233 50 000 8314",
+      "maskedValue": "+233 50 *** 8314",
+      "confidenceStatus": "unverified",
+      "reportCount": 3,
+      "independentReporterCount": 3,
+      "categoryBreakdown": {
+        "financial_scam": 2,
+        "harassment_blackmail": 1
+      },
+      "primaryCategory": "financial_scam",
+      "channels": [
+        "WhatsApp",
+        "Instagram"
+      ],
+      "region": "National (Ghana)",
+      "isIllustrativeExample": true,
+      "summary": "Unverified community reports alleging fake investment pitches and pressure to move chats off-platform.",
+      "lastReportedAt": "2026-11-30T12:34:35.234Z",
+      "lastReviewedAt": null,
+      "reassessAfter": "2027-01-05T12:34:35.234Z",
+      "resolutionNote": null
+    },
+    {
+      "id": "ind-csa-official",
+      "type": "url",
+      "canonical": "csa.gov.gh",
+      "domain": "csa.gov.gh",
+      "displayValue": "csa[.]gov[.]gh",
+      "maskedValue": "csa[.]gov[.]gh",
+      "confidenceStatus": "official",
+      "reportCount": 0,
+      "independentReporterCount": 0,
+      "categoryBreakdown": {},
+      "primaryCategory": "official",
+      "channels": [
+        "Official Portal"
+      ],
+      "region": "National (Ghana)",
+      "isIllustrativeExample": false,
+      "summary": "Official Cyber Security Authority (Ghana) incident reporting portal. Call/SMS 292 or WhatsApp 0501603111.",
+      "lastReportedAt": null,
+      "lastReviewedAt": "2026-12-05T12:34:35.234Z",
+      "reassessAfter": "2027-12-06T12:34:35.234Z",
+      "resolutionNote": "Verified official national cybersecurity authority."
+    }
+  ],
+  "reports": [
+    {
+      "id": "rep-1001",
+      "referenceCode": "SL-2026-1001",
+      "indicatorId": "ind-volta-scholarship",
+      "identifierType": "url",
+      "canonicalIdentifier": "volta-scholarship-portal.xyz",
+      "displayIdentifier": "volta-scholarship-portal[.]xyz",
+      "category": "financial_scam",
+      "channel": "WhatsApp",
+      "region": "Sogakope, Volta Region",
+      "summary": "Link shared in a student WhatsApp group asking applicants to pay GHS 45 Mobile Money registration fee.",
+      "evidenceTypes": [
+        "Message text pattern",
+        "Defanged link"
+      ],
+      "isAnonymous": true,
+      "hasPrivateFollowUp": false,
+      "moderationStatus": "pending",
+      "createdAt": "2026-12-05T12:34:35.234Z",
+      "reviewedAt": null,
+      "moderatorNote": null
+    },
+    {
+      "id": "rep-1002",
+      "referenceCode": "SL-2026-1002",
+      "indicatorId": "ind-phone-romance",
+      "identifierType": "phone",
+      "canonicalIdentifier": "+233500008314",
+      "displayIdentifier": "+233 50 *** 8314",
+      "category": "harassment_blackmail",
+      "channel": "WhatsApp",
+      "region": "Ho, Volta Region",
+      "summary": "Caller threatened to publish edited images unless a transfer was sent. Reporter advised to contact CSA on 292.",
+      "evidenceTypes": [
+        "Call log metadata"
+      ],
+      "isAnonymous": false,
+      "hasPrivateFollowUp": true,
+      "moderationStatus": "pending",
+      "createdAt": "2026-12-04T12:34:35.234Z",
+      "reviewedAt": null,
+      "moderatorNote": null
+    }
+  ],
+  "appeals": [
+    {
+      "id": "app-201",
+      "referenceCode": "APL-2026-201",
+      "indicatorId": "ind-phone-romance",
+      "identifierDisplay": "+233 50 *** 8314",
+      "reason": "Number owner states SIM was recently reissued by telecom provider and requests reassessment.",
+      "status": "pending",
+      "createdAt": "2026-12-05T12:34:35.234Z",
+      "resolvedAt": null,
+      "resolutionNote": null
+    }
+  ],
+  "auditLog": [
+    {
+      "id": "log-1",
+      "timestamp": "2026-12-05T12:34:35.234Z",
+      "action": "verified_indicator",
+      "target": "mtn-momo-reversal-gh[.]com",
+      "note": "Verified lookalike domain pattern and prepared CSA referral summary."
+    },
+    {
+      "id": "log-2",
+      "timestamp": "2026-12-05T12:34:35.234Z",
+      "action": "scheduled_reassessment",
+      "target": "+233 24 *** 4192",
+      "note": "Set 30-day expiry reassessment window per Act 843 data minimization policy."
+    }
+  ]
+}
