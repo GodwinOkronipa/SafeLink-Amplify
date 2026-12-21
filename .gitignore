@@ -8,3 +8,6 @@ dist/
 *.zip
 .DS_Store
 /.amplify/
+
+.secrets/
+/amplify.local.json

@@ -9,6 +9,7 @@ import {
   maskPhoneForPublic,
   normalizeIdentifier
 } from './safelink-engine.js';
+import { getPgPool, getLastDbError, isPostgresConfigured } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -271,6 +272,260 @@ function createInitialSeedData() {
 class SafeLinkStore {
   constructor() {
     this.state = this.loadState();
+    this.storageMode = isPostgresConfigured() ? 'postgres-pending' : 'json';
+    this.pendingWrites = [];
+    this.lastSyncAt = 0;
+  }
+
+  getStorageMode() {
+    return {
+      mode: this.storageMode,
+      postgresConfigured: isPostgresConfigured(),
+      lastError: getLastDbError()
+    };
+  }
+
+  async syncFromDb(force = false) {
+    if (!isPostgresConfigured()) {
+      this.storageMode = 'json';
+      return false;
+    }
+    const now = Date.now();
+    if (!force && this.storageMode === 'postgres' && now - this.lastSyncAt < 3000) {
+      return true;
+    }
+    const pool = await getPgPool();
+    if (!pool) {
+      this.storageMode = 'json-fallback';
+      return false;
+    }
+    try {
+      const [settingsRes, indRes, repRes, appRes, logRes] = await Promise.all([
+        pool.query("select value from public.app_settings where key = 'admin_credential_hash'"),
+        pool.query('select * from public.indicators order by created_at desc, id asc'),
+        pool.query('select * from public.reports order by created_at desc'),
+        pool.query('select * from public.appeals order by created_at desc'),
+        pool.query('select * from public.audit_log order by timestamp desc limit 200')
+      ]);
+
+      this.state = {
+        adminCredentialHash: settingsRes.rows[0]?.value || null,
+        indicators: indRes.rows.map((row) => ({
+          id: row.id,
+          type: row.type,
+          canonical: row.canonical,
+          domain: row.domain || null,
+          displayValue: row.display_value,
+          maskedValue: row.masked_value,
+          confidenceStatus: row.confidence_status,
+          reportCount: Number(row.report_count || 0),
+          independentReporterCount: Number(row.independent_reporter_count || 0),
+          categoryBreakdown: row.category_breakdown || {},
+          primaryCategory: row.primary_category || 'financial_scam',
+          channels: Array.isArray(row.channels) ? row.channels : [],
+          region: row.region || 'Volta Region, Ghana',
+          isIllustrativeExample: Boolean(row.is_illustrative_example),
+          summary: row.summary || '',
+          lastReportedAt: row.last_reported_at ? new Date(row.last_reported_at).toISOString() : null,
+          lastReviewedAt: row.last_reviewed_at ? new Date(row.last_reviewed_at).toISOString() : null,
+          reassessAfter: row.reassess_after ? new Date(row.reassess_after).toISOString() : null,
+          resolutionNote: row.resolution_note || null
+        })),
+        reports: repRes.rows.map((row) => ({
+          id: row.id,
+          referenceCode: row.reference_code,
+          indicatorId: row.indicator_id,
+          identifierType: row.identifier_type,
+          canonicalIdentifier: row.canonical_identifier,
+          displayIdentifier: row.display_identifier,
+          category: row.category,
+          channel: row.channel,
+          region: row.region,
+          summary: row.summary,
+          evidenceTypes: Array.isArray(row.evidence_types) ? row.evidence_types : [],
+          isAnonymous: Boolean(row.is_anonymous),
+          hasPrivateFollowUp: Boolean(row.has_private_follow_up),
+          moderationStatus: row.moderation_status,
+          createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+          reviewedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : null,
+          moderatorNote: row.moderator_note || null
+        })),
+        appeals: appRes.rows.map((row) => ({
+          id: row.id,
+          referenceCode: row.reference_code,
+          indicatorId: row.indicator_id || null,
+          identifierDisplay: row.identifier_display,
+          reason: row.reason,
+          status: row.status,
+          createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
+          resolvedAt: row.resolved_at ? new Date(row.resolved_at).toISOString() : null,
+          resolutionNote: row.resolution_note || null
+        })),
+        auditLog: logRes.rows.map((row) => ({
+          id: row.id,
+          timestamp: row.timestamp ? new Date(row.timestamp).toISOString() : new Date().toISOString(),
+          action: row.action,
+          target: row.target,
+          note: row.note
+        }))
+      };
+
+      this.storageMode = 'postgres';
+      this.lastSyncAt = now;
+      return true;
+    } catch (err) {
+      console.error('[SafeLink DB] Failed to sync from Postgres:', err?.message || err);
+      this.storageMode = 'json-fallback';
+      return false;
+    }
+  }
+
+  enqueueDbWrite(fn) {
+    if (!isPostgresConfigured()) return;
+    const p = (async () => {
+      const pool = await getPgPool();
+      if (!pool) return;
+      await fn(pool);
+    })();
+    this.pendingWrites.push(p);
+  }
+
+  async flush() {
+    if (this.pendingWrites.length === 0) return;
+    const batch = this.pendingWrites.splice(0, this.pendingWrites.length);
+    const results = await Promise.allSettled(batch);
+    const failures = results.filter((r) => r.status === 'rejected');
+    if (failures.length > 0) {
+      for (const f of failures) {
+        console.error('[SafeLink DB] Write error:', f.reason?.message || f.reason);
+      }
+      throw failures[0].reason;
+    }
+    this.lastSyncAt = Date.now();
+  }
+
+  upsertIndicatorInDb(indicator) {
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.indicators (
+          id, type, canonical, domain, display_value, masked_value, confidence_status,
+          report_count, independent_reporter_count, category_breakdown, primary_category,
+          channels, region, is_illustrative_example, summary,
+          last_reported_at, last_reviewed_at, reassess_after, resolution_note
+        ) values (
+          $1, $2, $3, $4, $5, $6, $7,
+          $8, $9, $10::jsonb, $11,
+          $12::jsonb, $13, $14, $15,
+          $16, $17, $18, $19
+        ) on conflict (id) do update set
+          confidence_status = excluded.confidence_status,
+          report_count = excluded.report_count,
+          independent_reporter_count = excluded.independent_reporter_count,
+          category_breakdown = excluded.category_breakdown,
+          channels = excluded.channels,
+          last_reported_at = excluded.last_reported_at,
+          last_reviewed_at = excluded.last_reviewed_at,
+          reassess_after = excluded.reassess_after,
+          resolution_note = excluded.resolution_note`,
+        [
+          indicator.id,
+          indicator.type,
+          indicator.canonical,
+          indicator.domain || null,
+          indicator.displayValue,
+          indicator.maskedValue,
+          indicator.confidenceStatus,
+          indicator.reportCount,
+          indicator.independentReporterCount,
+          JSON.stringify(indicator.categoryBreakdown || {}),
+          indicator.primaryCategory || 'financial_scam',
+          JSON.stringify(indicator.channels || []),
+          indicator.region || 'Volta Region, Ghana',
+          Boolean(indicator.isIllustrativeExample),
+          indicator.summary || '',
+          indicator.lastReportedAt || null,
+          indicator.lastReviewedAt || null,
+          indicator.reassessAfter || null,
+          indicator.resolutionNote || null
+        ]
+      )
+    );
+  }
+
+  upsertReportInDb(report) {
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.reports (
+          id, reference_code, indicator_id, identifier_type, canonical_identifier,
+          display_identifier, category, channel, region, summary, evidence_types,
+          is_anonymous, has_private_follow_up, moderation_status, created_at,
+          reviewed_at, moderator_note
+        ) values (
+          $1, $2, $3, $4, $5,
+          $6, $7, $8, $9, $10, $11::jsonb,
+          $12, $13, $14, $15,
+          $16, $17
+        ) on conflict (id) do update set
+          moderation_status = excluded.moderation_status,
+          reviewed_at = excluded.reviewed_at,
+          moderator_note = excluded.moderator_note`,
+        [
+          report.id,
+          report.referenceCode,
+          report.indicatorId,
+          report.identifierType,
+          report.canonicalIdentifier,
+          report.displayIdentifier,
+          report.category,
+          report.channel,
+          report.region,
+          report.summary,
+          JSON.stringify(report.evidenceTypes || []),
+          Boolean(report.isAnonymous),
+          Boolean(report.hasPrivateFollowUp),
+          report.moderationStatus,
+          report.createdAt,
+          report.reviewedAt || null,
+          report.moderatorNote || null
+        ]
+      )
+    );
+  }
+
+  upsertAppealInDb(appeal) {
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.appeals (
+          id, reference_code, indicator_id, identifier_display, reason, status,
+          created_at, resolved_at, resolution_note
+        ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+        on conflict (id) do update set
+          status = excluded.status,
+          resolved_at = excluded.resolved_at,
+          resolution_note = excluded.resolution_note`,
+        [
+          appeal.id,
+          appeal.referenceCode,
+          appeal.indicatorId || null,
+          appeal.identifierDisplay,
+          appeal.reason,
+          appeal.status,
+          appeal.createdAt,
+          appeal.resolvedAt || null,
+          appeal.resolutionNote || null
+        ]
+      )
+    );
+  }
+
+  insertAuditLogInDb(entry) {
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.audit_log (id, timestamp, action, target, note)
+         values ($1, $2, $3, $4, $5) on conflict (id) do nothing`,
+        [entry.id, entry.timestamp, entry.action, entry.target, entry.note]
+      )
+    );
   }
 
   loadState() {
@@ -342,6 +597,14 @@ class SafeLinkStore {
       return { ok: false, status: 400, error: 'Passcode must be between 8 and 128 characters.' };
     }
     this.state.adminCredentialHash = this.hashPasscode(trimmed);
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.app_settings (key, value, updated_at)
+         values ('admin_credential_hash', $1, now())
+         on conflict (key) do update set value = excluded.value, updated_at = now()`,
+        [this.state.adminCredentialHash]
+      )
+    );
     this.persist();
     return { ok: true, token: this.issueAdminToken() };
   }
@@ -660,6 +923,8 @@ class SafeLinkStore {
     };
 
     this.state.reports.unshift(reportRecord);
+    this.upsertIndicatorInDb(indicator);
+    this.upsertReportInDb(reportRecord);
     this.persist();
 
     return {
@@ -697,9 +962,11 @@ class SafeLinkStore {
 
     if (indicator && indicator.confidenceStatus !== 'official') {
       indicator.confidenceStatus = 'appealed';
+      this.upsertIndicatorInDb(indicator);
     }
 
     this.state.appeals.unshift(appeal);
+    this.upsertAppealInDb(appeal);
     this.persist();
     return { ok: true, appeal };
   }
@@ -767,13 +1034,17 @@ class SafeLinkStore {
       return { ok: false, status: 400, error: 'Unsupported moderation decision.' };
     }
 
-    this.state.auditLog.unshift({
+    const auditEntry = {
       id: `log-${crypto.randomBytes(4).toString('hex')}`,
       timestamp: nowIso,
       action: `report_${decision}`,
       target: report.displayIdentifier,
       note: report.moderatorNote
-    });
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertReportInDb(report);
+    if (indicator) this.upsertIndicatorInDb(indicator);
+    this.insertAuditLogInDb(auditEntry);
 
     this.persist();
     return { ok: true, report };
@@ -795,13 +1066,16 @@ class SafeLinkStore {
       indicator.resolutionNote = String(note).trim().slice(0, 300);
     }
 
-    this.state.auditLog.unshift({
+    const auditEntry = {
       id: `log-${crypto.randomBytes(4).toString('hex')}`,
       timestamp: nowIso,
       action: `indicator_${nextStatus}`,
       target: indicator.displayValue,
       note: indicator.resolutionNote || `Updated status to ${nextStatus}.`
-    });
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertIndicatorInDb(indicator);
+    this.insertAuditLogInDb(auditEntry);
 
     this.persist();
     return { ok: true, indicator: this.toPublicIndicator(indicator, true) };
@@ -838,13 +1112,17 @@ class SafeLinkStore {
       return { ok: false, status: 400, error: 'Invalid appeal resolution outcome.' };
     }
 
-    this.state.auditLog.unshift({
+    const auditEntry = {
       id: `log-${crypto.randomBytes(4).toString('hex')}`,
       timestamp: nowIso,
       action: `appeal_${outcome}`,
       target: appeal.identifierDisplay,
       note: appeal.resolutionNote
-    });
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertAppealInDb(appeal);
+    if (indicator) this.upsertIndicatorInDb(indicator);
+    this.insertAuditLogInDb(auditEntry);
 
     this.persist();
     return { ok: true, appeal };

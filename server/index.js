@@ -238,8 +238,18 @@ export async function handleSafeLinkApiRequest(req, res) {
 
   // Health
   if (req.method === 'GET' && lowerPathname === '/api/health') {
-    sendJson(res, 200, { status: 'ok', service: 'SafeLink Africa' });
+    await safeLinkStore.syncFromDb();
+    sendJson(res, 200, {
+      status: 'ok',
+      service: 'SafeLink Africa',
+      storage: safeLinkStore.getStorageMode()
+    });
     return true;
+  }
+
+  // Ensure Postgres state is loaded for API endpoints
+  if (lowerPathname.startsWith('/api/safelink/') || lowerPathname.startsWith('/api/admin/')) {
+    await safeLinkStore.syncFromDb();
   }
 
   // Overview & Pilot Trends
@@ -387,6 +397,7 @@ export async function handleSafeLinkApiRequest(req, res) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
+    await safeLinkStore.flush();
     sendJson(res, 201, result);
     return true;
   }
@@ -409,6 +420,7 @@ export async function handleSafeLinkApiRequest(req, res) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
+    await safeLinkStore.flush();
     sendJson(res, 201, result);
     return true;
   }
@@ -428,6 +440,7 @@ export async function handleSafeLinkApiRequest(req, res) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
+    await safeLinkStore.flush();
     sendJson(res, 201, { token: result.token });
     return true;
   }
@@ -473,6 +486,7 @@ export async function handleSafeLinkApiRequest(req, res) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
+      await safeLinkStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -485,6 +499,7 @@ export async function handleSafeLinkApiRequest(req, res) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
+      await safeLinkStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -497,6 +512,7 @@ export async function handleSafeLinkApiRequest(req, res) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
+      await safeLinkStore.flush();
       sendJson(res, 200, result);
       return true;
     }
