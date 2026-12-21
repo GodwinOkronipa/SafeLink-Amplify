@@ -1923,3 +1923,368 @@ pre {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ==========================================================================
+   SafeMeds Africa v2.0 — Condition Lens, Photo Scanner & For Businesses
+   ========================================================================== */
+.sm-condition-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.85rem;
+}
+
+.sm-condition-bar__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  margin-right: 0.25rem;
+}
+
+.sm-cond-pill {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(9, 23, 47, 0.48);
+  color: #f1f5fa;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.sm-cond-pill:hover {
+  border-color: var(--gold-warm);
+}
+
+.sm-cond-pill.is-selected {
+  background: var(--gold-warm);
+  border-color: var(--gold-warm);
+  color: var(--navy-midnight);
+  font-weight: 700;
+}
+
+.sm-photo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.9rem;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-muted);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sm-photo-btn:hover {
+  border-color: var(--gold-warm);
+}
+
+.sm-photo-preview {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.sm-photo-preview img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+}
+
+.sm-photo-preview > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.sm-photo-preview span {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
+
+.sm-consequence-card {
+  margin: 1rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid var(--state-warn-border);
+  background: var(--state-warn-bg);
+  color: var(--text-primary);
+}
+
+.sm-consequence-card[data-severity="danger"] {
+  border-color: var(--state-danger-border);
+  background: var(--state-danger-bg);
+}
+
+.sm-consequence-card[data-severity="safe"] {
+  border-color: var(--state-safe-border);
+  background: var(--state-safe-bg);
+}
+
+.sm-consequence-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.sm-consequence-card__head h3 {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+}
+
+.sm-consequence-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.sm-verified-bridge {
+  margin: 1.15rem 0;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid var(--state-safe-border);
+  background: var(--bg-inset);
+}
+
+.sm-verified-bridge__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.sm-verified-bridge__head > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.sm-mini-provider {
+  padding: 0.8rem 0.95rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+}
+
+.sm-mini-provider__top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
+.sm-mini-provider p {
+  margin: 0 0 0.45rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.sm-mini-provider__foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* For Businesses Directory & Plans */
+.sl-providers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 1.15rem;
+  margin-top: 1.15rem;
+}
+
+.sl-provider-card {
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sl-provider-card.is-featured {
+  border-color: var(--gold-warm);
+}
+
+.sl-provider-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sl-provider-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sl-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--state-safe-bg);
+  color: var(--state-safe-fg);
+  border: 1px solid var(--state-safe-border);
+}
+
+.sl-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--state-warn-bg);
+  color: var(--state-warn-fg);
+  border: 1px solid var(--state-warn-border);
+}
+
+.sl-provider-card__name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.sl-provider-card__specialty {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--blue-royal);
+}
+
+[data-theme="dark"] .sl-provider-card__specialty {
+  color: var(--gold-warm);
+}
+
+.sl-provider-card__bio {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.sl-provider-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.85rem;
+  margin: 0.25rem 0;
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-hairline);
+}
+
+.sl-provider-meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.sl-provider-meta dd {
+  margin: 0.1rem 0 0;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.sl-provider-services {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.sl-provider-card__actions {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.sl-plans-grid {
+  margin-bottom: 1.5rem;
+}
+
+.sl-plan-card {
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sl-plan-card.is-highlight {
+  border-color: var(--gold-warm);
+  box-shadow: var(--shadow-subtle);
+}
+
+.sl-plan-card.is-selected {
+  outline: 2px solid var(--gold-warm);
+}
+
+.sl-plan-card__top h3 {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.sl-plan-price {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.sl-plan-price strong {
+  font-size: 1.5rem;
+  color: var(--text-primary);
+}
+
+.sl-plan-price span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.sl-plan-features {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  flex: 1;
+}
+
+.sl-plan-features li + li {
+  margin-top: 0.35rem;
+}

@@ -1,77 +1,117 @@
 /**
- * SafeLink Africa — Identifier Normalization, Defanging & Rules-Based Risk Engine
+ * SafeMeds Africa — Medicine Normalization, FDA Format Verification,
+ * Multimodal Label Inspection & Health-Condition Consequence Engine
  *
- * Security & Privacy Design:
- * - Never performs outbound HTTP requests or fetches user-supplied URLs.
- * - Defangs URLs and domains so links are never accidentally clickable in UI or reports.
- * - Transparent rules-based risk scoring (no unvalidated AI claims).
+ * Safety & Governance Design:
+ * - Never claims laboratory chemical authentication from a photo or name alone.
+ * - Combines Ghana FDA registration format checks, moderated community pharmacovigilance,
+ *   and condition-aware consequence explanations (especially Heart / Hypertension).
+ * - Optional multimodal vision via Gemini API when GEMINI_API_KEY is configured server-side;
+ *   falls back seamlessly to deterministic rules + Postgres community database.
  */
 
-const SUSPICIOUS_TLDS = new Set([
-  'xyz',
-  'top',
-  'click',
-  'tk',
-  'ml',
-  'ga',
-  'cf',
-  'gq',
-  'buzz',
-  'work',
-  'loan',
-  'win',
-  'club',
-  'icu'
-]);
-
-const URL_SHORTENERS = new Set([
-  'bit.ly',
-  'tinyurl.com',
-  't.co',
-  'cutt.ly',
-  'rb.gy',
-  'is.gd',
-  'shorturl.at'
-]);
-
-const BRAND_LURE_TOKENS = [
-  'momo',
-  'mtn',
-  'telecel',
-  'vodafone',
-  'airteltigo',
-  'ecobank',
-  'gcb',
-  'stanbic',
-  'calbank',
-  'fidelity',
-  'prize',
-  'claim',
-  'reward',
-  'bonus',
-  'scholarship',
-  'grant',
-  'verify',
-  'reversal',
-  'unlock',
-  'suspend',
-  'urgent',
-  'wallet',
-  'gra-tax',
-  'csa-alert'
+const HERBAL_OR_OTC_TOKENS = [
+  'herbal',
+  'mixture',
+  'bitters',
+  'tonic',
+  'capsule',
+  'capsules',
+  'elixir',
+  'cure',
+  'miracle',
+  'nkoyo',
+  'nnompe',
+  'omama',
+  'booster',
+  'power',
+  'vitality',
+  'pain',
+  'joint',
+  'tea',
+  'powder',
+  'roots',
+  'syrup'
 ];
 
-const OFFICIAL_SAFE_DOMAINS = new Set([
-  'csa.gov.gh',
-  'www.csa.gov.gh',
-  'dpc.gov.gh',
-  'app.dpc.gov.gh',
-  'mtn.com.gh',
-  'telecel.com.gh',
-  'police.gov.gh',
-  'bog.gov.gh',
-  'internetsociety.org'
-]);
+const CARDIAC_OR_BP_MEDS = [
+  'amlodipine',
+  'captopril',
+  'lisinopril',
+  'losartan',
+  'nifedipine',
+  'atenolol',
+  'propranolol',
+  'hydrochlorothiazide',
+  'furosemide',
+  'atorvastatin',
+  'simvastatin',
+  'clopidogrel',
+  'warfarin',
+  'norvasc',
+  'aspirin'
+];
+
+const NSAID_OR_STEROID_TOKENS = [
+  'ibuprofen',
+  'diclofenac',
+  'naproxen',
+  'indomethacin',
+  'piroxicam',
+  'prednisolone',
+  'dexamethasone',
+  'celecoxib',
+  'meloxicam',
+  'painkiller',
+  'arthritis'
+];
+
+const MIRACLE_CLAIM_TOKENS = [
+  'miracle',
+  'instant cure',
+  '7 days',
+  'permanent cure',
+  '100% cure',
+  'stop hospital',
+  'no side effects',
+  'flush',
+  'cleanser'
+];
+
+const GHANA_FDA_REGEX = /\bFDA\/(?:SD|HD|MD|BD|FD|CD)[.\-/ ]?[A-Z0-9-]{3,18}\b/i;
+
+export const HEALTH_CONDITIONS = {
+  heart: {
+    id: 'heart',
+    label: 'Heart & Blood Pressure',
+    shortLabel: 'Heart / BP',
+    summary: 'Checks for hidden blood-pressure spikes, NSAID/steroid interactions, and degraded heart meds.'
+  },
+  diabetes: {
+    id: 'diabetes',
+    label: 'Diabetes',
+    shortLabel: 'Diabetes',
+    summary: 'Checks for hidden steroids, alcohol-based herbal bitters, and blood-sugar instability.'
+  },
+  kidney: {
+    id: 'kidney',
+    label: 'Kidney & Liver',
+    shortLabel: 'Kidney / Liver',
+    summary: 'Flags undeclared painkillers and unverified herbal extracts linked to renal/hepatic stress.'
+  },
+  pregnancy: {
+    id: 'pregnancy',
+    label: 'Pregnancy',
+    shortLabel: 'Pregnancy',
+    summary: 'Flags unverified herbal mixtures, NSAIDs, and unapproved OTC products unsafe in pregnancy.'
+  },
+  general: {
+    id: 'general',
+    label: 'General Family Safety',
+    shortLabel: 'General',
+    summary: 'Checks FDA registration status, community recall alerts, and packaging red flags.'
+  }
+};
 
 export function defangText(value) {
   return String(value || '')
@@ -98,15 +138,17 @@ export function formatPhoneReadable(normalizedPhone) {
 }
 
 /**
- * Normalizes a user-supplied URL, domain, or phone number without making network calls.
+ * Normalizes a medicine name, herbal product, Ghana FDA registration number, or seller URL/phone.
  */
 export function normalizeIdentifier(rawInput) {
   const raw = String(rawInput || '').trim();
   if (!raw || raw.length > 320) {
-    return { valid: false, error: 'Please enter a URL, domain, or phone number (max 320 characters).' };
+    return {
+      valid: false,
+      error: 'Enter a medicine name, herbal product, Ghana FDA number (e.g. FDA/SD.233-04192), or upload a label photo.'
+    };
   }
 
-  // Reject dangerous or non-network schemes immediately
   const lower = raw.toLowerCase();
   if (
     lower.startsWith('javascript:') ||
@@ -114,22 +156,48 @@ export function normalizeIdentifier(rawInput) {
     lower.startsWith('vbscript:') ||
     lower.startsWith('file:')
   ) {
-    return { valid: false, error: 'Unsupported or unsafe URI scheme.' };
+    return { valid: false, error: 'Unsupported or unsafe input.' };
   }
 
-  // Check if input looks like a phone number (starts with +, or 0 followed by 9 digits, or mostly digits)
+  // 1. Official Ghana FDA portal or explicit URL
+  if (lower === 'fdaghana.gov.gh' || lower === 'www.fdaghana.gov.gh') {
+    return {
+      valid: true,
+      type: 'fda_reg',
+      canonical: 'fdaghana.gov.gh',
+      domain: 'fdaghana.gov.gh',
+      displayValue: 'fdaghana.gov.gh',
+      maskedValue: 'fdaghana.gov.gh',
+      fdaRegNumber: 'OFFICIAL AUTHORITY'
+    };
+  }
+
+  // 2. Ghana FDA registration number pattern (e.g. FDA/SD.233-04192, FDA/HD.21-109)
+  const fdaMatch = raw.match(GHANA_FDA_REGEX);
+  if (fdaMatch) {
+    const reg = fdaMatch[0].toUpperCase().replace(/\s+/g, '');
+    return {
+      valid: true,
+      type: 'fda_reg',
+      canonical: reg.toLowerCase(),
+      domain: null,
+      displayValue: raw.length > reg.length + 2 ? raw : reg,
+      maskedValue: reg,
+      fdaRegNumber: reg
+    };
+  }
+
+  // 3. Phone number (e.g. checking a WhatsApp medicine seller's phone)
   const phoneCandidate = raw.replace(/[\s().-]/g, '');
   if (/^\+?\d{7,15}$/.test(phoneCandidate)) {
     let canonical = phoneCandidate;
     if (/^0[235]\d{8}$/.test(phoneCandidate)) {
-      // Ghana national format -> E.164 +233
       canonical = `+233${phoneCandidate.slice(1)}`;
     } else if (/^233[235]\d{8}$/.test(phoneCandidate)) {
       canonical = `+${phoneCandidate}`;
     } else if (!canonical.startsWith('+')) {
       canonical = `+${canonical}`;
     }
-
     return {
       valid: true,
       type: 'phone',
@@ -140,76 +208,163 @@ export function normalizeIdentifier(rawInput) {
     };
   }
 
-  // Otherwise parse as URL or domain
-  let candidateUrl = raw;
-  // Re-fang if user pasted a defanged URL like hxxps://example[.]com
-  candidateUrl = candidateUrl
-    .replace(/^hxxps:\/\//i, 'https://')
-    .replace(/^hxxp:\/\//i, 'http://')
-    .replace(/\[\.\]/g, '.');
-
-  if (!/^https?:\/\//i.test(candidateUrl)) {
-    candidateUrl = `https://${candidateUrl}`;
+  // 4. Website URL (e.g. online pharmacy / social media drug ad link)
+  if (/^https?:\/\//i.test(raw) || (/^[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(raw) && !/\s/.test(raw))) {
+    let candidateUrl = raw;
+    if (!/^https?:\/\//i.test(candidateUrl)) {
+      candidateUrl = `https://${candidateUrl}`;
+    }
+    try {
+      const parsed = new URL(candidateUrl);
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, '').replace(/\.+$/, '');
+      const pathPart = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '';
+      const canonical = `${host}${pathPart}`.slice(0, 220);
+      return {
+        valid: true,
+        type: 'url',
+        canonical,
+        domain: host,
+        displayValue: defangText(canonical),
+        maskedValue: defangText(canonical),
+        hasNonHttpsScheme: raw.toLowerCase().startsWith('http://')
+      };
+    } catch {
+      // Fall through to medicine/herbal text normalization
+    }
   }
 
-  let parsed;
-  try {
-    parsed = new URL(candidateUrl);
-  } catch {
+  // 5. Medicine or Herbal / OTC product name
+  const cleanedCanonical = raw
+    .toLowerCase()
+    .replace(/[#(),/]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (cleanedCanonical.length < 2) {
     return {
       valid: false,
-      error: 'Enter a valid website link (e.g. example-prize-claim.com) or phone number (e.g. +233 24 000 4192).'
+      error: 'Please enter at least 2 characters for the medicine, herbal product, or FDA registration number.'
     };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { valid: false, error: 'Only http:// and https:// web links can be checked.' };
-  }
-
-  const host = parsed.hostname.toLowerCase().replace(/\.+$/, '');
-  if (!host || (!host.includes('.') && !/^\d{1,3}(\.\d{1,3}){3}$/.test(host))) {
-    return {
-      valid: false,
-      error: 'Please enter a full domain name (such as example.com) or a valid phone number.'
-    };
-  }
-
-  const normalizedDomain = host.startsWith('www.') ? host.slice(4) : host;
-  const pathPart = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : '';
-  const canonical = `${normalizedDomain}${pathPart}`.slice(0, 220);
-
+  const isHerbal = HERBAL_OR_OTC_TOKENS.some((tok) => cleanedCanonical.includes(tok));
   return {
     valid: true,
-    type: 'url',
-    canonical,
-    domain: normalizedDomain,
-    displayValue: defangText(canonical),
-    maskedValue: defangText(canonical),
-    hasNonHttpsScheme: raw.toLowerCase().startsWith('http://'),
-    rawPath: pathPart
+    type: isHerbal ? 'herbal' : 'medicine',
+    canonical: cleanedCanonical,
+    domain: null,
+    displayValue: raw,
+    maskedValue: raw,
+    fdaRegNumber: null
   };
 }
 
 /**
- * Evaluates structural heuristics for URLs/domains (strictly offline string analysis).
+ * Optional multimodal label inspection via Gemini when GEMINI_API_KEY is set.
+ * Never throws; returns structured extraction or graceful fallback metadata.
  */
-export function inspectStructuralHeuristics(normalized) {
-  const signals = [];
-  if (!normalized || normalized.type !== 'url' || !normalized.domain) {
-    return { heuristicPoints: 0, signals };
+export async function analyzeMedicinePhoto({ imageBase64, imageMimeType, imageName, userHint }) {
+  const safeName = String(imageName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY' || !imageBase64) {
+    const inferredName = (userHint || '').trim() || safeName || 'Uploaded Medicine Label';
+    const fdaMatch = inferredName.match(GHANA_FDA_REGEX);
+    return {
+      usedVisionAi: false,
+      extractedName: inferredName,
+      fdaRegNumber: fdaMatch ? fdaMatch[0].toUpperCase() : null,
+      activeIngredients: null,
+      visualWarnings: fdaMatch
+        ? []
+        : ['No Ghana FDA registration number detected in uploaded label metadata — inspect box/bottle carefully.'],
+      note: 'Photo received. Running SafeMeds Ghana FDA format & community pharmacovigilance verification.'
+    };
   }
 
-  const domain = normalized.domain;
-  if (OFFICIAL_SAFE_DOMAINS.has(domain) || OFFICIAL_SAFE_DOMAINS.has(`www.${domain}`)) {
+  try {
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = [
+      'You are a Ghana medicine packaging inspection assistant for SafeMeds Africa.',
+      'Inspect this medicine/herbal packaging photo and return ONLY valid JSON with keys:',
+      '{"productName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "manufacturer": string|null, "batchNumber": string|null, "isHerbalOrOtc": boolean, "visualWarnings": string[]}',
+      'Rules: Do NOT diagnose diseases. Flag missing FDA registration numbers (Ghana format FDA/SD... or FDA/HD...), missing expiry/batch numbers, miracle cure claims, or damaged/unsealed packaging.',
+      userHint ? `User also typed: ${userHint}` : ''
+    ].join('\n');
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            { text: prompt },
+            {
+              inlineData: {
+                mimeType: imageMimeType || 'image/jpeg',
+                data: imageBase64
+              }
+            }
+          ]
+        }
+      ]
+    });
+
+    const rawText = response?.text || '';
+    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      const parsed = JSON.parse(jsonMatch[0]);
+      return {
+        usedVisionAi: true,
+        extractedName: String(parsed.productName || userHint || safeName || 'Scanned Medicine').trim(),
+        fdaRegNumber: parsed.fdaRegNumber ? String(parsed.fdaRegNumber).trim() : null,
+        activeIngredients: parsed.activeIngredients ? String(parsed.activeIngredients).trim() : null,
+        manufacturer: parsed.manufacturer ? String(parsed.manufacturer).trim() : null,
+        batchNumber: parsed.batchNumber ? String(parsed.batchNumber).trim() : null,
+        isHerbalOrOtc: Boolean(parsed.isHerbalOrOtc),
+        visualWarnings: Array.isArray(parsed.visualWarnings)
+          ? parsed.visualWarnings.map((w) => String(w)).slice(0, 4)
+          : [],
+        note: 'Multimodal AI extracted label text and cross-checked it against SafeMeds community records.'
+      };
+    }
+  } catch (err) {
+    console.warn('[SafeMeds Vision] Falling back to offline label analysis:', err?.message || err);
+  }
+
+  const fallbackName = (userHint || '').trim() || safeName || 'Uploaded Medicine Label';
+  return {
+    usedVisionAi: false,
+    extractedName: fallbackName,
+    fdaRegNumber: null,
+    activeIngredients: null,
+    visualWarnings: ['Inspect packaging for an intact seal, expiry date, and a Ghana FDA registration number.'],
+    note: 'Checked using SafeMeds community & regulatory rules.'
+  };
+}
+
+/**
+ * Evaluates structural medicine/label heuristics (FDA format, herbal adulteration cues, cardiac drugs, NSAIDs).
+ */
+export function inspectStructuralHeuristics(normalized, visionData = null) {
+  const signals = [];
+  if (!normalized) {
+    return { heuristicPoints: 0, signals, isOfficialSafeDomain: false };
+  }
+
+  const text = `${normalized.canonical || ''} ${visionData?.activeIngredients || ''} ${visionData?.fdaRegNumber || ''}`.toLowerCase();
+
+  if (normalized.canonical === 'fdaghana.gov.gh') {
     return {
       heuristicPoints: 0,
       isOfficialSafeDomain: true,
       signals: [
         {
-          rule: 'Official Verified Channel',
+          rule: 'Official Ghana FDA Regulatory Authority',
           points: 0,
           impact: 'safe',
-          detail: `${domain} matches a verified public-interest or official Ghanaian institutional domain.`
+          detail: 'Matches the official Food and Drugs Authority (Ghana) portal (fdaghana.gov.gh).'
         }
       ]
     };
@@ -217,127 +372,199 @@ export function inspectStructuralHeuristics(normalized) {
 
   let points = 0;
 
-  // 1. IP literal host
-  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(domain)) {
-    points += 24;
+  // 1. Valid Ghana FDA registration format detected
+  const hasFdaFormat = Boolean(normalized.fdaRegNumber || (visionData?.fdaRegNumber && GHANA_FDA_REGEX.test(visionData.fdaRegNumber)));
+  if (hasFdaFormat) {
     signals.push({
-      rule: 'IP-address web host',
-      points: 24,
-      impact: 'warn',
-      detail: 'Uses a raw numeric IP address instead of a registered domain name.'
+      rule: 'Ghana FDA registration format present',
+      points: 0,
+      impact: 'safe',
+      detail: `Format matches Ghana FDA registration pattern (${normalized.fdaRegNumber || visionData.fdaRegNumber}). Always confirm intact seal and pharmacy source.`
     });
   }
 
-  // 2. Punycode lookalike
-  if (domain.includes('xn--')) {
-    points += 22;
+  // 2. Miracle cure / unverified claim language
+  const matchedMiracle = MIRACLE_CLAIM_TOKENS.filter((tok) => text.includes(tok));
+  if (matchedMiracle.length > 0) {
+    points += 28;
     signals.push({
-      rule: 'Internationalized lookalike (Punycode)',
-      points: 22,
-      impact: 'warn',
-      detail: 'Domain uses xn-- encoding, sometimes used to mimic familiar brand spellings.'
+      rule: 'Unverified "miracle cure" marketing claim',
+      points: 28,
+      impact: 'danger',
+      detail: `Contains high-risk marketing claims (${matchedMiracle.join(', ')}) commonly used on unregistered products that discourage hospital prescriptions.`
     });
   }
 
-  // 3. Suspicious / high-abuse TLD
-  const parts = domain.split('.');
-  const tld = parts[parts.length - 1] || '';
-  if (SUSPICIOUS_TLDS.has(tld)) {
+  // 3. Unregistered OTC / Herbal mixture without FDA reg number
+  const isHerbalLike = normalized.type === 'herbal' || Boolean(visionData?.isHerbalOrOtc);
+  if (isHerbalLike && !hasFdaFormat) {
+    points += 18;
+    signals.push({
+      rule: 'Herbal / OTC product without FDA registration #',
+      points: 18,
+      impact: 'warn',
+      detail: 'Unregistered herbal and street OTC products in Ghana have frequently been flagged by the FDA for undeclared orthodox prescription ingredients.'
+    });
+  }
+
+  // 4. NSAID / Steroid cardiac interaction warning
+  const matchedNsaid = NSAID_OR_STEROID_TOKENS.filter((tok) => text.includes(tok));
+  if (matchedNsaid.length > 0) {
     points += 14;
     signals.push({
-      rule: 'High-abuse top-level domain',
+      rule: 'OTC painkiller / steroid blood-pressure interaction',
       points: 14,
       impact: 'warn',
-      detail: `Uses the .${tld} extension, which appears frequently in short-lived phishing campaigns.`
+      detail: `Contains or references ${matchedNsaid.join(', ')}, which can raise blood pressure, strain kidneys, and reduce the effect of heart medications.`
     });
   }
 
-  // 4. URL shortener masking destination
-  if (URL_SHORTENERS.has(domain)) {
-    points += 15;
-    signals.push({
-      rule: 'Shortened redirect link',
-      points: 15,
-      impact: 'warn',
-      detail: 'Shortened URLs conceal the final destination website until opened.'
-    });
-  }
-
-  // 5. Lookalike Ghana brand / lure keywords
-  const fullTarget = normalized.canonical.toLowerCase();
-  const matchedTokens = BRAND_LURE_TOKENS.filter((token) => fullTarget.includes(token));
-  if (matchedTokens.length > 0) {
-    const tokenPoints = Math.min(26, 12 + (matchedTokens.length - 1) * 7);
-    points += tokenPoints;
-    signals.push({
-      rule: 'Impersonation or lure keywords',
-      points: tokenPoints,
-      impact: 'warn',
-      detail: `Contains high-risk lure or impersonation terms (${matchedTokens.slice(0, 3).join(', ')}).`
-    });
-  }
-
-  // 6. Excessive hyphens or subdomains
-  const hyphenCount = (domain.match(/-/g) || []).length;
-  if (hyphenCount >= 2 || parts.length >= 4) {
-    points += 10;
-    signals.push({
-      rule: 'Complex hyphenated domain structure',
-      points: 10,
-      impact: 'warn',
-      detail: 'Multiple hyphens or deep subdomains are commonly used to mimic trusted portals.'
-    });
-  }
-
-  // 7. Cleartext HTTP
-  if (normalized.hasNonHttpsScheme) {
+  // 5. Cardiovascular maintenance drug storage/counterfeit vigilance
+  const matchedCardiac = CARDIAC_OR_BP_MEDS.filter((tok) => text.includes(tok));
+  if (matchedCardiac.length > 0 && !hasFdaFormat) {
     points += 8;
     signals.push({
-      rule: 'Unencrypted HTTP link',
+      rule: 'Critical cardiovascular medicine — seal & storage check required',
       points: 8,
-      impact: 'warn',
-      detail: 'Uses unencrypted http:// rather than https://.'
+      impact: 'neutral',
+      detail: `${matchedCardiac[0]} is a high-priority maintenance medicine; heat exposure or counterfeit batches silently leave blood pressure uncontrolled.`
     });
   }
 
-  return { heuristicPoints: Math.min(45, points), signals, isOfficialSafeDomain: false };
+  // 6. Visual label warnings from multimodal inspection
+  if (Array.isArray(visionData?.visualWarnings)) {
+    for (const warning of visionData.visualWarnings) {
+      points += 8;
+      signals.push({
+        rule: 'Label packaging check',
+        points: 8,
+        impact: 'warn',
+        detail: warning
+      });
+    }
+  }
+
+  return {
+    heuristicPoints: Math.min(48, points),
+    signals,
+    isOfficialSafeDomain: false,
+    matchedCardiac,
+    matchedNsaid,
+    isHerbalLike
+  };
 }
 
 /**
- * Transparent Rules-Based Risk Classification Engine
- *
- * Factors weighed:
- * 1. Number of independent community reports
- * 2. Moderation / verification status
- * 3. Threat category severity
- * 4. Recency & reassessment window
- * 5. Structural URL heuristics
+ * Generates condition-specific consequence guidance (especially for Heart / Hypertension patients)
+ * in English, Twi, and Ewe.
  */
-export function evaluateThreatRisk(normalized, indicatorRecord) {
-  const heuristics = inspectStructuralHeuristics(normalized);
+export function buildConditionGuidance(conditionId, normalized, indicatorRecord, heuristics) {
+  const cond = HEALTH_CONDITIONS[conditionId] ? conditionId : 'heart';
+  const storedConditionNote = indicatorRecord?.conditionRisks?.[cond] || indicatorRecord?.conditionRisks?.general;
 
-  // Official verified domain override
-  if (
-    heuristics.isOfficialSafeDomain ||
-    indicatorRecord?.confidenceStatus === 'official'
-  ) {
+  let severity = 'caution';
+  let headline = '';
+  let detail = storedConditionNote || '';
+  let twi = '';
+  let ewe = '';
+
+  if (indicatorRecord?.confidenceStatus === 'official') {
+    severity = 'safe';
+    headline = `Guidance for ${HEALTH_CONDITIONS[cond].label}`;
+    detail =
+      storedConditionNote ||
+      'Matches an FDA-registered reference format. Confirm the blister foil is sealed, check the expiry date, and buy only from a licensed pharmacy.';
+    twi = 'Saa aduro yi wɔ Ghana FDA nkrataa nhyehyɛeɛ mu. Hwɛ sɛ adaka no mu mmueeɛ, na tɔ firi ayaresabea anaa pharmacy a wɔama wɔn kwan nko ara.';
+    ewe = 'Atike sia ɖo Ghana FDA ƒe ŋkɔŋlɔɖi dzesi. Kpɔ egbɔ be eƒe akpa meʋu o, eye nàƒlee le atikedzraƒe si dziɖuɖua da asi ɖo ko.';
+  } else if (indicatorRecord?.confidenceStatus === 'verified' || heuristics?.matchedNsaid?.length > 0 || heuristics?.isHerbalLike) {
+    severity = 'danger';
+    if (cond === 'heart') {
+      headline = 'Hidden Heart & Blood-Pressure Consequence';
+      detail =
+        storedConditionNote ||
+        'Off-the-shelf painkillers (NSAIDs) and unregistered herbal mixtures often contain hidden steroids or anti-inflammatory compounds that raise blood pressure, cause fluid retention, and silently cancel out prescribed heart medicines like amlodipine or lisinopril.';
+      twi = 'Kɔkɔbɔ ma akoma ne mogya mmorosoɔ ayarefoɔ: Nnuro a Ghana FDA nnyee ntom ne nnuro a wɔtɔn wɔ abɔnten tumi ma mogya mmorosoɔ kɔ soro prɛko pɛ, na ɛsɛe wo dɔkota nnuro adwuma.';
+      ewe = 'Nuxlɔ̃ame na dzi kple ʋusɔgbɔdɔlélawo: Atike siwo dzi Ghana FDA meda asi ɖo o kple gbe-atike maɖoɖoɖiwo ate ŋu ana wò ʋusɔgbɔ nado ŋusẽ eye wòagblẽ wò kɔdzi-atikewo ƒe dɔwɔwɔ.';
+    } else if (cond === 'diabetes') {
+      headline = 'Hidden Blood-Sugar & Kidney Consequence';
+      detail =
+        storedConditionNote ||
+        'Unregistered herbal tonics and OTC mixtures may contain undisclosed steroids or alcohol bases that cause sudden blood-sugar swings and kidney stress.';
+      twi = 'Nnuro a Ghana FDA nnyee ntom tumi sesa wo asikyire yareɛ mogya mu nneɛma na ɛha wo asaabo.';
+      ewe = 'Atike siwo dzi FDA meda asi ɖo o ate ŋu agblẽ suklidɔ ƒe dzidzenuwo eye wòawɔ nuvevi ayikuwo.';
+    } else if (cond === 'kidney') {
+      headline = 'Hidden Kidney & Liver Risk';
+      detail =
+        storedConditionNote ||
+        'Undeclared NSAIDs and untested herbal extracts are a leading preventable cause of acute kidney and liver injury.';
+      twi = 'Nnuro a wɔmfaa Ghana FDA kwan so nnyɛɛ no tumi sɛe asaabo ne mmerɛboɔ ntɛm.';
+      ewe = 'Atike maɖoɖoɖiwo kple gbe-atike manyamanyawo tea ŋu gblẽa ayikuwo kple aklã kabakaba.';
+    } else if (cond === 'pregnancy') {
+      headline = 'Pregnancy Safety Warning';
+      detail =
+        storedConditionNote ||
+        'Never take unregistered herbal mixtures or street OTC tablets during pregnancy—undeclared sedatives or NSAIDs can harm both mother and baby.';
+      twi = 'Mfa nnuro a Ghana FDA nnyee ntom nni dwuma wɔ nyinsɛn berɛ mu — bisa wo dɔkota anaa pharmacist ansa.';
+      ewe = 'Mègazã atike siwo dzi FDA meda asi ɖo o le fufɔfɔɣi o — bia wò ɖɔkta alo atikewɔla gbã.';
+    } else {
+      headline = 'Unverified Medicine Safety Warning';
+      detail =
+        storedConditionNote ||
+        'This product lacks verified Ghana FDA registration or carries community safety warnings. Consult a licensed pharmacist before taking it.';
+      twi = 'Aduro yi nni Ghana FDA adanseɛ anaa ɛwɔ kɔkɔbɔ. Bisa pharmacist a ɔwɔ tumi krataa ansa na woanom.';
+      ewe = 'Atike sia meɖo Ghana FDA ƒe ŋkɔŋlɔɖi o alo nuxlɔ̃ame le eŋu. Bia atikewɔla si dzi woda asi ɖo gbã.';
+    }
+  } else {
+    severity = 'caution';
+    headline = `Safety Check for ${HEALTH_CONDITIONS[cond].label}`;
+    detail =
+      storedConditionNote ||
+      (cond === 'heart'
+        ? 'No community recall is on file yet, but heart & blood-pressure patients should always verify a valid Ghana FDA registration number on the box and confirm with a licensed pharmacist that it does not clash with prescribed cardiac drugs.'
+        : 'No community safety alerts are on file yet. Always inspect the pack for a valid Ghana FDA registration number, intact foil seal, and unexpired batch date.');
+    twi = 'Yɛnnyaa kɔkɔbɔ biara wɔ aduro yi ho, nanso hwɛ Ghana FDA nɔma wɔ adaka no so na bisa pharmacist ansa na woanom.';
+    ewe = 'Míekpɔ nuxlɔ̃ame aɖeke le atike sia ŋu haɖe o, gake kpɔ Ghana FDA xexlẽdzesi le eƒe akpa dzi eye nàbia atikewɔla gbã.';
+  }
+
+  return {
+    conditionId: cond,
+    conditionLabel: HEALTH_CONDITIONS[cond].label,
+    severity,
+    headline,
+    detail,
+    localGuides: { twi, ewe }
+  };
+}
+
+/**
+ * Transparent Rules-Based Medicine Safety Classification Engine
+ */
+export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
+  const conditionId = options.condition || 'heart';
+  const visionData = options.visionData || null;
+  const heuristics = inspectStructuralHeuristics(normalized, visionData);
+  const conditionGuidance = buildConditionGuidance(conditionId, normalized, indicatorRecord, heuristics);
+
+  if (heuristics.isOfficialSafeDomain || indicatorRecord?.confidenceStatus === 'official') {
     return {
       assessmentState: 'official',
-      sourceLabel: 'SafeLink Verified Institutional Directory',
+      sourceLabel: 'SafeMeds Ghana FDA Reference & Pharmacy Registry',
       riskScore: 0,
       riskLevel: 'official',
       confidenceStatus: 'official',
-      statusLabel: 'Official verified channel',
-      recommendedAction: 'Official resource — still verify URL spelling before entering sensitive details.',
+      statusLabel: 'FDA Registered / Official Reference',
+      recommendedAction:
+        'Matches an official Ghana FDA reference format. Confirm intact blister foil, expiry date, and ask a licensed pharmacist about interactions with your current prescriptions.',
+      conditionGuidance,
       signals:
         heuristics.signals.length > 0
           ? heuristics.signals
           : [
               {
-                rule: 'Official Verified Channel',
+                rule: 'Verified Ghana FDA reference',
                 points: 0,
                 impact: 'safe',
-                detail: 'Recognized public-interest or Ghanaian institutional support channel.'
+                detail: 'Matches an official Ghana FDA registered medicine or authority portal.'
               }
             ]
     };
@@ -346,19 +573,20 @@ export function evaluateThreatRisk(normalized, indicatorRecord) {
   if (indicatorRecord?.confidenceStatus === 'cleared') {
     return {
       assessmentState: 'no_reports',
-      sourceLabel: 'SafeLink Moderation Review & Appeal Record',
+      sourceLabel: 'SafeMeds Moderation Review & Appeal Record',
       riskScore: Math.min(15, heuristics.heuristicPoints),
       riskLevel: 'low',
       confidenceStatus: 'cleared',
-      statusLabel: 'No active warnings (Cleared after review)',
+      statusLabel: 'Cleared after pharmacist & moderator review',
       recommendedAction:
-        'Prior reports were cleared after review. Still avoid sharing PINs, OTPs, or Mobile Money approvals.',
+        'Prior community reports were cleared after reassessment. Always buy sealed packs from licensed pharmacies.',
+      conditionGuidance,
       signals: [
         {
           rule: 'Moderator clearance',
           points: 0,
           impact: 'safe',
-          detail: indicatorRecord.resolutionNote || 'An appeal or reassessment cleared prior community reports.'
+          detail: indicatorRecord.resolutionNote || 'Prior alerts were cleared after verification.'
         },
         ...heuristics.signals
       ]
@@ -373,90 +601,59 @@ export function evaluateThreatRisk(normalized, indicatorRecord) {
   const status = indicatorRecord?.confidenceStatus || 'unverified';
   const categories = indicatorRecord?.categoryBreakdown || {};
 
-  // Factor 1: Independent reports
   if (reportCount > 0) {
     const reportPoints = Math.min(35, uniqueSources * 4 + (reportCount >= 5 ? 8 : 0));
     score += reportPoints;
     signals.push({
-      rule: 'Independent community reports',
+      rule: 'Community pharmacovigilance reports',
       points: reportPoints,
       impact: 'warn',
-      detail: `${reportCount} community ${reportCount === 1 ? 'report' : 'reports'} recorded across ${uniqueSources} independent ${uniqueSources === 1 ? 'submission' : 'submissions'}.`
+      detail: `${reportCount} community ${reportCount === 1 ? 'report' : 'reports'} recorded across ${uniqueSources} independent ${uniqueSources === 1 ? 'household/pharmacist submission' : 'household & pharmacist submissions'}.`
     });
   }
 
-  // Factor 2: Moderation verification status
   if (status === 'verified') {
-    score += 24;
+    score += 28;
     signals.push({
-      rule: 'Moderator-verified threat pattern',
-      points: 24,
+      rule: 'Verified Ghana FDA recall / high-risk product',
+      points: 28,
       impact: 'danger',
-      detail: 'Human moderators reviewed supporting details and verified recurring harm indicators.'
+      detail: 'Moderators confirmed recurring safety alerts or Ghana FDA enforcement warnings for this product.'
     });
   } else if (status === 'under_review') {
-    score += 12;
+    score += 14;
     signals.push({
-      rule: 'Active moderation review',
-      points: 12,
+      rule: 'Active pharmacovigilance review',
+      points: 14,
       impact: 'warn',
-      detail: 'Indicator is currently under human moderation review.'
+      detail: 'Product or batch is currently under moderator & pharmacist review.'
     });
   } else if (status === 'appealed') {
     score += 6;
     signals.push({
-      rule: 'Under appeal reassessment',
+      rule: 'Distributor / pharmacy reassessment requested',
       points: 6,
       impact: 'neutral',
-      detail: 'A dispute/appeal has been filed and is awaiting moderator reassessment.'
+      detail: 'An appeal has been filed for batch clarification and is awaiting review.'
     });
   }
 
-  // Factor 3: High-severity categories
   const severeCount =
-    (categories.financial_scam || 0) +
-    (categories.impersonation || 0) +
-    (categories.harassment_blackmail || 0) +
-    (categories.online_harassment || 0) +
-    (categories.phishing || 0) +
-    (categories.suspicious_website || 0);
+    (categories.adulterated_otc || 0) +
+    (categories.counterfeit_suspected || 0) +
+    (categories.adverse_reaction || 0) +
+    (categories.unregistered_herbal || 0);
   if (severeCount > 0) {
-    const catPoints = Math.min(18, 8 + severeCount * 2);
+    const catPoints = Math.min(20, 8 + severeCount * 2);
     score += catPoints;
     signals.push({
-      rule: 'Threat category severity',
+      rule: 'High-harm medical risk category',
       points: catPoints,
-      impact: 'warn',
-      detail: 'Reports involve high-harm patterns (financial/MoMo fraud, phishing, impersonation, or harassment).'
+      impact: 'danger',
+      detail: 'Reports involve adulterated ingredients, suspected counterfeits, unregistered herbal blends, or adverse reactions.'
     });
   }
 
-  // Factor 4: Recency of reports
-  if (indicatorRecord?.lastReportedAt) {
-    const ageDays = Math.max(
-      0,
-      (Date.now() - new Date(indicatorRecord.lastReportedAt).getTime()) / (1000 * 60 * 60 * 24)
-    );
-    if (ageDays <= 30) {
-      score += 10;
-      signals.push({
-        rule: 'Recent activity (within 30 days)',
-        points: 10,
-        impact: 'warn',
-        detail: 'Reported recently; active threat campaigns tend to cluster in short windows.'
-      });
-    } else if (ageDays > 90) {
-      score = Math.max(0, score - 12);
-      signals.push({
-        rule: 'Aging report window (> 90 days)',
-        points: -12,
-        impact: 'neutral',
-        detail: 'Older report scheduled for periodic reassessment (numbers/domains can change hands).'
-      });
-    }
-  }
-
-  // Factor 5: Structural URL heuristics
   if (heuristics.heuristicPoints > 0) {
     score += heuristics.heuristicPoints;
     signals.push(...heuristics.signals);
@@ -467,19 +664,20 @@ export function evaluateThreatRisk(normalized, indicatorRecord) {
   if (!indicatorRecord && finalScore === 0) {
     return {
       assessmentState: 'no_reports',
-      sourceLabel: 'SafeLink Moderated Database + Offline URL/Phone Check',
+      sourceLabel: 'SafeMeds Community Database + Ghana FDA Format Check',
       riskScore: 0,
       riskLevel: 'unknown',
       confidenceStatus: 'unverified',
-      statusLabel: 'No known reports found',
+      statusLabel: 'No community alerts on file yet',
       recommendedAction:
-        'No known reports does not mean this is guaranteed safe. Still avoid sharing PINs, OTPs, or Mobile Money approvals.',
+        'No alerts on file does NOT guarantee a medicine is FDA-approved. Check the box for a Ghana FDA number (e.g. FDA/SD...) and ask a verified pharmacist below before taking it.',
+      conditionGuidance,
       signals: [
         {
-          rule: 'Database & format check',
+          rule: 'Community database check',
           points: 0,
           impact: 'neutral',
-          detail: 'No prior SafeLink community reports match this identifier, and no structural lookalike patterns were detected.'
+          detail: 'No prior SafeMeds community warnings match this exact name or batch yet.'
         }
       ]
     };
@@ -487,35 +685,25 @@ export function evaluateThreatRisk(normalized, indicatorRecord) {
 
   let assessmentState = 'insufficient_info';
   let riskLevel = 'low';
-  let statusLabel = 'Insufficient information';
+  let statusLabel = 'Unverified — check FDA registration';
   let recommendedAction =
-    'Limited unverified information is available. Confirm identity independently via an official channel before engaging.';
+    'Verify the Ghana FDA registration number on the package or consult a verified pharmacist before taking.';
   const sourceLabel = indicatorRecord
-    ? 'SafeLink Moderated Community Reports' + (heuristics.heuristicPoints > 0 ? ' + URL Structure Check' : '')
-    : 'Offline URL Structure Check (No community reports yet)';
+    ? 'SafeMeds Community Pharmacovigilance + FDA Rules'
+    : 'SafeMeds Label & Consequence Rules (No community reports yet)';
 
-  if (status === 'verified' || finalScore >= 65) {
+  if (status === 'verified' || finalScore >= 60) {
     assessmentState = status === 'verified' ? 'verified_threat' : 'suspicious';
     riskLevel = 'high';
-    statusLabel = status === 'verified' ? 'Verified threat indicator' : 'Suspicious activity reported';
+    statusLabel = status === 'verified' ? 'Unsafe / FDA Alert Verified' : 'High Risk — Unregistered or Flagged';
     recommendedAction =
-      normalized.type === 'url'
-        ? 'Do not open or enter personal details, OTPs, or Mobile Money PINs.'
-        : 'Do not send Mobile Money, share verification codes, or continue unverified calls.';
-  } else if (finalScore >= 25 || status === 'under_review' || reportCount >= 2) {
+      'Do NOT take this product without speaking to a doctor or licensed pharmacist. If already taken and you feel unwell (dizziness, palpitations, chest pain), seek medical care and report to Ghana FDA (0800 151 000).';
+  } else if (finalScore >= 22 || status === 'under_review' || reportCount >= 2) {
     assessmentState = 'suspicious';
     riskLevel = 'elevated';
-    statusLabel = 'Suspicious activity reported';
+    statusLabel = 'Caution — Community Warnings / Unverified';
     recommendedAction =
-      normalized.type === 'url'
-        ? 'Do not open until independently verified through an official website.'
-        : 'Treat requests for money, prizes, or urgent codes with caution.';
-  } else if (status === 'appealed' || reportCount === 1 || finalScore > 0) {
-    assessmentState = 'insufficient_info';
-    riskLevel = 'low';
-    statusLabel = 'Insufficient information';
-    recommendedAction =
-      'Only limited or appealed signals exist so far. Verify through an official source before trusting.';
+      'Pause before taking. Show this pack to a licensed pharmacist and switch to a sealed, FDA-registered alternative from a verified pharmacy below.';
   }
 
   return {
@@ -526,6 +714,7 @@ export function evaluateThreatRisk(normalized, indicatorRecord) {
     confidenceStatus: status,
     statusLabel,
     recommendedAction,
+    conditionGuidance,
     signals
   };
 }

@@ -6,7 +6,7 @@
     <button
       type="button"
       class="sl-logo-trigger"
-      aria-label="SafeLink Africa — Check Safety"
+      aria-label="SafeMeds Africa — Check Medicine"
       (click)="safelink.navigateTo('check')"
     >
       <app-safelink-logo [compact]="true" [inverted]="true" />
@@ -32,9 +32,9 @@
         type="button"
         class="sl-csa-link"
         (click)="safelink.showCsaModal.set(true)"
-        aria-label="Ghana Cyber Security Authority reporting helpline 292"
+        aria-label="Ghana Food and Drugs Authority reporting helpline"
       >
-        <span>CSA 292</span>
+        <span>Ghana FDA</span>
       </button>
 
       <button
@@ -70,6 +70,9 @@
     @case ('intel') {
       <app-threat-intel />
     }
+    @case ('businesses') {
+      <app-for-businesses />
+    }
     @case ('academy') {
       <app-safety-academy />
     }
@@ -79,7 +82,7 @@
   }
 </main>
 
-<!-- Accessible Mobile Bottom Navigation (4 Primary Destinations) -->
+<!-- Accessible Mobile Bottom Navigation -->
 <nav class="sl-mobile-bar" aria-label="Mobile navigation">
   @for (item of mobileNavItems; track item.id) {
     <button
@@ -109,6 +112,12 @@
               <path d="M14 6h3v3" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           }
+          @case ('businesses') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3.5" y="4.5" width="13" height="12" rx="1.8" />
+              <path d="M10 8v5M7.5 10.5h5" stroke-linecap="round" />
+            </svg>
+          }
           @case ('academy') {
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
               <path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h4.5v12H5a1.5 1.5 0 0 0-1.5 1.5V5.5Z" />
@@ -126,13 +135,13 @@
 <footer class="sl-footer">
   <div class="sl-footer__inner">
     <div class="sl-footer__brand">
-      <strong>SafeLink Africa</strong>
-      <span>Know Before You Trust · Ghana-first digital safety initiative (Volta Region pilot)</span>
+      <strong>SafeMeds Africa</strong>
+      <span>Know Before You Take · Community medicine safety, cardiac risk awareness &amp; verified pharmacies</span>
     </div>
 
     <div class="sl-footer__meta">
-      <span>Official Ghana CSA: Call or SMS <strong>292</strong> · WhatsApp <strong>0501603111</strong> · <strong>report&#64;csa.gov.gh</strong></span>
-      <span>Data Protection Act, 2012 (Act 843)</span>
+      <span>Official Ghana FDA: Toll-Free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong></span>
+      <span>Public Health Act (Act 851) · Act 843</span>
       <button
         type="button"
         class="sl-moderator-link"
@@ -144,7 +153,7 @@
   </div>
 </footer>
 
-<!-- Ghana CSA Official Referral Modal -->
+<!-- Ghana FDA Official Referral Modal -->
 @if (safelink.showCsaModal()) {
   <div class="sl-modal-backdrop" (click)="safelink.showCsaModal.set(false)">
     <div
@@ -155,19 +164,19 @@
       (click)="$event.stopPropagation()"
     >
       <div class="sl-modal__head">
-        <p class="sl-eyebrow">OFFICIAL NATIONAL REPORTING CHANNEL</p>
+        <p class="sl-eyebrow">OFFICIAL NATIONAL MEDICINES AUTHORITY</p>
         <h2 id="csa-modal-title">{{ safelink.csaChannels().organization }}</h2>
       </div>
       <p class="sl-page-lead">
-        SafeLink Africa helps communities spot suspicious contacts and links early. For active fraud, cyberbullying, blackmail, or urgent incidents in Ghana, contact the Cyber Security Authority directly.
+        SafeMeds Africa helps families and chronic-care patients spot unregistered, adulterated, and substandard medicines early. For official registration verification, batch recalls, or adverse drug reactions in Ghana, contact the Food and Drugs Authority directly.
       </p>
       <dl class="sl-assessment-grid">
         <div class="sl-assessment-cell">
-          <dt>Toll-free Call or SMS</dt>
+          <dt>Toll-Free &amp; SMS</dt>
           <dd>{{ safelink.csaChannels().phoneAndSms }}</dd>
         </div>
         <div class="sl-assessment-cell">
-          <dt>WhatsApp Helpline</dt>
+          <dt>WhatsApp Reporting</dt>
           <dd>{{ safelink.csaChannels().whatsapp }}</dd>
         </div>
         <div class="sl-assessment-cell">
@@ -175,7 +184,7 @@
           <dd>{{ safelink.csaChannels().email }}</dd>
         </div>
         <div class="sl-assessment-cell">
-          <dt>Privacy Framework</dt>
+          <dt>Regulatory Framework</dt>
           <dd>{{ safelink.csaChannels().dataProtectionAct }}</dd>
         </div>
       </dl>
@@ -186,7 +195,7 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          Open csa.gov.gh/report
+          Open fdaghana.gov.gh
         </a>
         <button
           type="button"

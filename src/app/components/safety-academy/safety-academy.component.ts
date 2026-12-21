@@ -9,10 +9,10 @@ import { AcademyLesson } from '../../models/safelink.model';
   template: `
     <section class="sl-section-page" aria-labelledby="academy-page-title">
       <header class="sl-section-header">
-        <p class="sl-eyebrow">DIGITAL LITERACY · VOLTA REGION PILOT &amp; PUBLIC LEARNING</p>
-        <h1 id="academy-page-title" class="sl-page-heading">Safety Academy</h1>
+        <p class="sl-eyebrow">PATIENT &amp; CAREGIVER LITERACY · ENGLISH · EƲEGBE · TWI</p>
+        <h1 id="academy-page-title" class="sl-page-heading">SafeMeds Health Academy</h1>
         <p class="sl-page-lead">
-          Clear, practical guides written for secondary school students, older adults, and first-time smartphone users. Available in English with Eʋegbe (Ewe) and Twi summaries.
+          Clear, practical medicine-safety lessons built for heart &amp; hypertension patients, older adults, and family caregivers across Ghana — available in English with Eʋegbe (Ewe) and Twi summaries.
         </p>
       </header>
 
@@ -30,18 +30,18 @@ import { AcademyLesson } from '../../models/safelink.model';
           <button
             type="button"
             class="sl-seg-btn"
-            [class.is-selected]="language() === 'ewe'"
-            (click)="language.set('ewe')"
-          >
-            English + Eʋegbe (Ewe)
-          </button>
-          <button
-            type="button"
-            class="sl-seg-btn"
             [class.is-selected]="language() === 'twi'"
             (click)="language.set('twi')"
           >
             English + Twi
+          </button>
+          <button
+            type="button"
+            class="sl-seg-btn"
+            [class.is-selected]="language() === 'ewe'"
+            (click)="language.set('ewe')"
+          >
+            English + Eʋegbe (Ewe)
           </button>
         </div>
 
@@ -90,7 +90,7 @@ import { AcademyLesson } from '../../models/safelink.model';
 
               @if (expandedId() === lesson.id) {
                 <div class="sl-lesson-expanded">
-                  <h3>Key steps to stay safe</h3>
+                  <h3>Key steps to protect your family</h3>
                   <ul class="sl-safety-list">
                     @for (point of lesson.checklist; track point) {
                       <li>{{ point }}</li>
@@ -98,7 +98,7 @@ import { AcademyLesson } from '../../models/safelink.model';
                   </ul>
 
                   <div class="sl-practice-box">
-                    <span class="sl-meta-kicker">Quick scenario check</span>
+                    <span class="sl-meta-kicker">Real-life scenario check</span>
                     <p class="sl-practice-q">{{ lesson.quiz.question }}</p>
 
                     <div class="sl-practice-opts">
@@ -130,11 +130,10 @@ import { AcademyLesson } from '../../models/safelink.model';
           }
         </div>
 
-        <!-- Community Education & Workshop Pilot Context -->
-        <section class="sl-governance-strip" aria-label="Community education pilot">
+        <section class="sl-governance-strip" aria-label="Community health mission">
           <h2 class="sl-governance-title">{{ ac.fellowshipAlignment.track }}</h2>
           <p class="sl-page-lead">
-            Developed to support school workshops and peer educator training in {{ ac.fellowshipAlignment.pilotArea }}.
+            Designed with families and chronic-care caregivers in {{ ac.fellowshipAlignment.pilotArea }}.
           </p>
           <ul class="sl-pilot-targets">
             @for (target of ac.fellowshipAlignment.targets; track target) {
@@ -150,10 +149,10 @@ export class SafetyAcademyComponent {
   readonly safelink = inject(SafeLinkService);
 
   readonly language = signal<'en' | 'ewe' | 'twi'>('en');
-  readonly expandedId = signal<string>('lesson-phishing');
+  readonly expandedId = signal<string>('lesson-heart-otc');
   readonly quizAnswers = signal<Record<string, number>>({});
 
-  readonly totalLessons = computed(() => this.safelink.academy()?.lessons.length ?? 8);
+  readonly totalLessons = computed(() => this.safelink.academy()?.lessons.length ?? 4);
 
   toggleExpand(lessonId: string): void {
     this.expandedId.update((curr) => (curr === lessonId ? '' : lessonId));

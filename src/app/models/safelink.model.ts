@@ -1,4 +1,6 @@
-export type NavTab = 'check' | 'report' | 'intel' | 'academy' | 'admin';
+export type NavTab = 'check' | 'report' | 'intel' | 'businesses' | 'academy' | 'admin';
+
+export type HealthConditionId = 'heart' | 'diabetes' | 'kidney' | 'pregnancy' | 'general';
 
 export type ConfidenceStatus =
   | 'verified'
@@ -29,7 +31,7 @@ export interface CheckStageItem {
 export interface RecentCheckItem {
   displayValue: string;
   rawInput: string;
-  type: 'url' | 'phone';
+  type: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
   statusLabel: string;
   assessmentState: AssessmentState;
   checkedAt: string;
@@ -42,6 +44,18 @@ export interface RiskSignal {
   detail: string;
 }
 
+export interface ConditionGuidance {
+  conditionId: HealthConditionId;
+  conditionLabel: string;
+  severity: 'safe' | 'caution' | 'danger';
+  headline: string;
+  detail: string;
+  localGuides: {
+    twi: string;
+    ewe: string;
+  };
+}
+
 export interface GhanaCsaChannels {
   organization: string;
   phoneAndSms: string;
@@ -51,12 +65,44 @@ export interface GhanaCsaChannels {
   dataProtectionAct: string;
 }
 
+export interface BusinessProvider {
+  id: string;
+  businessName: string;
+  providerType: 'pharmacy' | 'pharmacist' | 'distributor' | 'clinic';
+  licenseNumber: string;
+  licenseBody: string;
+  tier: 'verified_pharmacy' | 'featured_consult' | 'enterprise_shield';
+  monthlyFeeGhs: number;
+  region: string;
+  city: string;
+  specialty: string;
+  services: string[];
+  featuredProducts: string[];
+  consultationFee: string;
+  contactPhone: string;
+  contactEmail?: string | null;
+  verificationStatus: 'pending' | 'verified' | 'suspended';
+  bio: string;
+  createdAt: string;
+  verifiedAt?: string | null;
+  moderatorNote?: string | null;
+}
+
+export interface BusinessPlan {
+  id: 'verified_pharmacy' | 'featured_consult' | 'enterprise_shield';
+  name: string;
+  monthlyFeeGhs: number;
+  audience: string;
+  highlight: boolean;
+  features: string[];
+}
+
 export interface RiskCheckResult {
   ok: boolean;
   assessmentState?: AssessmentState;
   sourceLabel?: string;
   query: {
-    type: 'url' | 'phone';
+    type: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
     displayValue: string;
     maskedValue: string;
     defanged: boolean;
@@ -72,6 +118,13 @@ export interface RiskCheckResult {
   lastReviewedAt: string | null;
   reassessAfter: string | null;
   summary: string | null;
+  fdaRegNumber?: string | null;
+  activeIngredients?: string | null;
+  manufacturer?: string | null;
+  batchNumber?: string | null;
+  visionNote?: string | null;
+  conditionGuidance?: ConditionGuidance;
+  recommendedProviders?: BusinessProvider[];
   riskScore: number;
   riskLevel: RiskLevel;
   confidenceStatus: ConfidenceStatus;
@@ -84,7 +137,7 @@ export interface RiskCheckResult {
 
 export interface ThreatIndicator {
   id: string;
-  type: 'url' | 'phone';
+  type: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
   displayIdentifier: string;
   maskedIdentifier: string;
   confidenceStatus: ConfidenceStatus | 'appealed';
@@ -98,6 +151,10 @@ export interface ThreatIndicator {
   channels: string[];
   region: string;
   summary: string;
+  fdaRegNumber?: string | null;
+  activeIngredients?: string | null;
+  manufacturer?: string | null;
+  batchNumber?: string | null;
   isIllustrativeExample: boolean;
   lastReportedAt: string | null;
   lastReviewedAt: string | null;
@@ -125,6 +182,7 @@ export interface OverviewData {
     underReview: number;
     totalCommunityReports: number;
     pendingAppeals: number;
+    verifiedProviders?: number;
   };
   trends: ThreatTrend[];
 }
@@ -133,7 +191,7 @@ export interface IncidentReportRecord {
   id: string;
   referenceCode: string;
   indicatorId: string;
-  identifierType: 'url' | 'phone';
+  identifierType: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
   canonicalIdentifier: string;
   displayIdentifier: string;
   category: string;
@@ -212,5 +270,6 @@ export interface AdminQueueData {
   reports: IncidentReportRecord[];
   indicators: ThreatIndicator[];
   appeals: AppealRecord[];
+  providers?: BusinessProvider[];
   auditLog: AuditLogEntry[];
 }

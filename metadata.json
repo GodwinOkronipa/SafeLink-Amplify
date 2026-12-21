@@ -1,6 +1,6 @@
 {
-  "name": "SafeLink Africa — Know Before You Trust",
-  "description": "Moderated community threat intelligence, link and phone safety checks, incident reporting, and rural digital safety education (Ghana-first).",
+  "name": "SafeMeds Africa — Know Before You Take",
+  "description": "Community-powered medicine safety, Ghana FDA verification, cardiac & chronic-care consequence checks, verified pharmacy directory, and localized health literacy.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

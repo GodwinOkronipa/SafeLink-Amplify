@@ -11,44 +11,44 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
   template: `
     <section class="sl-section-page" aria-labelledby="intel-page-title">
       <header class="sl-section-header">
-        <p class="sl-eyebrow">MODERATED COLLECTIVE INTELLIGENCE</p>
-        <h1 id="intel-page-title" class="sl-page-heading">Community threat intelligence</h1>
+        <p class="sl-eyebrow">COMMUNITY PHARMACOVIGILANCE · MODERATED SAFETY RADAR</p>
+        <h1 id="intel-page-title" class="sl-page-heading">Medicine Safety Radar</h1>
         <p class="sl-page-lead">
-          Aggregated threat patterns and moderated indicators reviewed for accuracy and privacy. Complainant identities are never published, phone numbers are partially masked, and unverified reports are never presented as proven fact.
+          Live moderated alerts on unregistered herbal mixtures, suspected counterfeit batches, and heat-degraded cardiovascular drugs across Ghana. Unverified reports are clearly labeled and manufacturers/pharmacies have full appeal rights.
         </p>
       </header>
 
       <!-- How Community Reports Are Reviewed -->
-      <section class="sl-governance-strip" aria-label="How community reports are reviewed">
-        <h2 class="sl-governance-title">How community reports are reviewed</h2>
+      <section class="sl-governance-strip" aria-label="How medicine safety alerts are reviewed">
+        <h2 class="sl-governance-title">How SafeMeds verifies community alerts</h2>
         <div class="sl-four-col">
           <div>
             <span class="sl-step-index">01</span>
-            <strong>Submission &amp; defanging</strong>
-            <p>Links are defanged automatically and private reporter details are stripped from public views.</p>
+            <strong>Household &amp; pharmacist reports</strong>
+            <p>Families and clinicians submit product names, batch numbers, and packaging clues without exposing patient identities.</p>
           </div>
           <div>
             <span class="sl-step-index">02</span>
-            <strong>Human moderation</strong>
-            <p>Reviewers check duplicates, context, and supporting details before raising confidence status.</p>
+            <strong>FDA &amp; moderator verification</strong>
+            <p>Moderators check Ghana FDA recalls, registration format, and duplicate regional clusters before raising alert status.</p>
           </div>
           <div>
             <span class="sl-step-index">03</span>
-            <strong>Confidence states</strong>
-            <p>Indicators clearly distinguish Unverified, Under review, Verified, and Official channels.</p>
+            <strong>Transparent confidence tiers</strong>
+            <p>Every record distinguishes Verified Unsafe/Recall, Under Review, Unverified Signal, and Official FDA Reference.</p>
           </div>
           <div>
             <span class="sl-step-index">04</span>
-            <strong>Reassessment &amp; appeals</strong>
-            <p>Old reports expire for review and affected owners can challenge inaccurate attributions anytime.</p>
+            <strong>Fair appeals &amp; batch clarity</strong>
+            <p>Licensed distributors and pharmacies can file a batch appeal anytime so unaffected authentic stock is never misattributed.</p>
           </div>
         </div>
       </section>
 
       <!-- Aggregated Geographic Trends -->
       @if (safelink.overview()?.trends; as trends) {
-        <section aria-label="Regional threat patterns">
-          <h2 class="sl-subhead">Emerging regional patterns</h2>
+        <section aria-label="Regional public health patterns">
+          <h2 class="sl-subhead">Emerging medicine safety patterns</h2>
           <div class="sl-three-col sl-trends-row">
             @for (trend of trends; track trend.id) {
               <article class="sl-trend-item">
@@ -67,27 +67,28 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
       <!-- Filters -->
       <div class="sl-filter-row">
         <div class="sl-filter-grow">
-          <label for="intel-filter-q" class="sr-only">Filter indicators</label>
+          <label for="intel-filter-q" class="sr-only">Filter medicine records</label>
           <input
             id="intel-filter-q"
             type="text"
             class="sl-input"
-            placeholder="Search domains, regions, or categories..."
+            placeholder="Search medicines, herbal names, FDA #, batches, or regions..."
             [ngModel]="query()"
             (ngModelChange)="query.set($event)"
           />
         </div>
 
-        <label for="intel-filter-type" class="sr-only">Filter by type</label>
+        <label for="intel-filter-type" class="sr-only">Filter by product type</label>
         <select
           id="intel-filter-type"
           class="sl-input sl-select-auto"
           [ngModel]="typeFilter()"
           (ngModelChange)="typeFilter.set($event)"
         >
-          <option value="all">All types</option>
-          <option value="url">Websites &amp; domains</option>
-          <option value="phone">Phone numbers</option>
+          <option value="all">All product types</option>
+          <option value="herbal">Herbal &amp; street OTC</option>
+          <option value="medicine">Prescription / heart meds</option>
+          <option value="fda_reg">Ghana FDA references</option>
         </select>
 
         <label for="intel-filter-status" class="sr-only">Filter by verification status</label>
@@ -98,11 +99,11 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
           (ngModelChange)="statusFilter.set($event)"
         >
           <option value="all">All verification states</option>
-          <option value="verified">Verified threat</option>
+          <option value="verified">Verified Unsafe / Recall</option>
           <option value="under_review">Under review</option>
-          <option value="unverified">Unverified</option>
+          <option value="unverified">Unverified signal</option>
           <option value="appealed">Under appeal</option>
-          <option value="official">Official channel</option>
+          <option value="official">Official FDA reference</option>
         </select>
       </div>
 
@@ -116,10 +117,10 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
                   {{ ind.statusLabel }}
                 </span>
                 <span class="sl-dot-sep" aria-hidden="true">·</span>
-                <span class="sl-muted-label">{{ ind.type === 'url' ? 'Website / Domain' : 'Phone / WhatsApp' }}</span>
-                @if (ind.isIllustrativeExample) {
+                <span class="sl-muted-label">{{ typeLabel(ind.type) }}</span>
+                @if (ind.fdaRegNumber) {
                   <span class="sl-dot-sep" aria-hidden="true">·</span>
-                  <span class="sl-muted-label">Illustrative example</span>
+                  <span class="sl-muted-label">FDA: {{ ind.fdaRegNumber }}</span>
                 }
               </div>
 
@@ -127,10 +128,12 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
               <p class="sl-indicator-desc">{{ ind.summary }}</p>
 
               <div class="sl-indicator-specs">
-                <span><strong>Category:</strong> {{ safelink.categoryLabel(ind.primaryCategory) }}</span>
+                <span><strong>Issue:</strong> {{ safelink.categoryLabel(ind.primaryCategory) }}</span>
                 <span><strong>Region:</strong> {{ ind.region }}</span>
-                <span><strong>Last reviewed:</strong> {{ safelink.formatDate(ind.lastReviewedAt) }}</span>
-                <span><strong>Reassess:</strong> {{ safelink.formatDate(ind.reassessAfter) }}</span>
+                <span><strong>Reviewed:</strong> {{ safelink.formatDate(ind.lastReviewedAt) }}</span>
+                @if (ind.batchNumber) {
+                  <span><strong>Batch:</strong> {{ ind.batchNumber }}</span>
+                }
               </div>
             </div>
 
@@ -146,7 +149,7 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
                   class="sl-btn sl-btn--outline"
                   (click)="inspectInChecker(ind)"
                 >
-                  Check details
+                  Check consequences
                 </button>
                 @if (ind.confidenceStatus !== 'official') {
                   <button
@@ -162,33 +165,33 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
           </article>
         } @empty {
           <div class="sl-empty-panel">
-            No moderated threat indicators match your filters.
+            No medicine safety records match your filters.
           </div>
         }
       </div>
 
       <!-- Appeal / Reassessment Section -->
       <section id="appeal-section" class="sl-surface-card" aria-labelledby="appeal-heading">
-        <h2 id="appeal-heading">Request review or appeal an indicator</h2>
+        <h2 id="appeal-heading">Request batch review or file a manufacturer/pharmacy appeal</h2>
         <p class="sl-page-lead">
-          Phone numbers and domains can change ownership. If an indicator is inaccurate or out of date, submit a reassessment request under Ghana’s Data Protection Act (Act 843).
+          If an authentic FDA-registered product was misreported or an issue applies only to an unauthorized batch or street vendor, submit a reassessment request with your Ghana FDA registration details.
         </p>
 
         @if (submittedAppeal(); as apl) {
           <div class="sl-caution-strip" role="status">
-            Appeal <strong>{{ apl.referenceCode }}</strong> recorded for <code>{{ apl.identifierDisplay }}</code>. Escalation has been paused pending moderator review.
+            Appeal <strong>{{ apl.referenceCode }}</strong> recorded for <code>{{ apl.identifierDisplay }}</code>. Escalation is paused pending moderator &amp; pharmacist review.
           </div>
         } @else {
           <form class="sl-appeal-form" (ngSubmit)="submitAppeal()" novalidate>
             <div class="sl-two-col">
               <div>
-                <label for="appeal-identifier" class="sl-field-label">Website link or phone number</label>
+                <label for="appeal-identifier" class="sl-field-label">Product name, batch #, or FDA reg #</label>
                 <input
                   id="appeal-identifier"
                   name="appealIdentifier"
                   type="text"
                   class="sl-input"
-                  placeholder="e.g. +233 50 000 8314 or domain.com"
+                  placeholder="e.g. Amlodipine 10mg Batch #AM-409"
                   [ngModel]="appealIdentifier()"
                   (ngModelChange)="appealIdentifier.set($event)"
                   required
@@ -201,7 +204,7 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
                   name="appealReason"
                   type="text"
                   class="sl-input"
-                  placeholder="e.g. SIM recently reissued, or verified business"
+                  placeholder="e.g. Valid Ghana FDA certificate FDA/SD...; issue limited to unboxed street strips"
                   [ngModel]="appealReason()"
                   (ngModelChange)="appealReason.set($event)"
                   required
@@ -246,7 +249,7 @@ export class ThreatIntelComponent {
       if (t !== 'all' && ind.type !== t) return false;
       if (s !== 'all' && ind.confidenceStatus !== s) return false;
       if (q) {
-        const hay = `${ind.displayIdentifier} ${ind.summary} ${ind.region} ${ind.channels.join(' ')}`.toLowerCase();
+        const hay = `${ind.displayIdentifier} ${ind.summary} ${ind.region} ${ind.fdaRegNumber || ''} ${ind.batchNumber || ''} ${ind.channels.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -258,21 +261,29 @@ export class ThreatIntelComponent {
       const prefill = this.safelink.prefillAppealIdentifier();
       if (prefill) {
         this.appealIdentifier.set(prefill);
-        this.submittedAppeal.set(null);
         this.safelink.prefillAppealIdentifier.set('');
       }
     });
   }
 
+  typeLabel(type: string): string {
+    const map: Record<string, string> = {
+      herbal: 'Herbal / OTC',
+      medicine: 'Prescription / Heart Med',
+      fda_reg: 'Ghana FDA Reference',
+      url: 'Online Seller',
+      phone: 'Seller Phone'
+    };
+    return map[type] || type;
+  }
+
   inspectInChecker(ind: ThreatIndicator): void {
-    const target = ind.displayIdentifier.replace(/\[\.\]/g, '.');
     this.safelink.navigateTo('check');
-    void this.safelink.checkIdentifier(target);
+    void this.safelink.checkIdentifier(ind.fdaRegNumber && ind.confidenceStatus === 'official' ? ind.fdaRegNumber : ind.maskedIdentifier);
   }
 
   openAppealFor(identifier: string): void {
-    this.appealIdentifier.set(identifier.replace(/\[\.\]/g, '.'));
-    this.submittedAppeal.set(null);
+    this.appealIdentifier.set(identifier);
     if (typeof document !== 'undefined') {
       document.getElementById('appeal-section')?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -281,19 +292,15 @@ export class ThreatIntelComponent {
   async submitAppeal(): Promise<void> {
     this.appealError.set(null);
     this.isAppealing.set(true);
-    try {
-      const res = await this.safelink.submitAppeal({
-        identifier: this.appealIdentifier(),
-        reason: this.appealReason()
-      });
-      if (!res.ok) {
-        this.appealError.set(res.error);
-      } else {
-        this.submittedAppeal.set(res.appeal);
-        this.appealReason.set('');
-      }
-    } finally {
-      this.isAppealing.set(false);
+    const res = await this.safelink.submitAppeal({
+      identifier: this.appealIdentifier().trim(),
+      reason: this.appealReason().trim()
+    });
+    this.isAppealing.set(false);
+    if (!res.ok) {
+      this.appealError.set(res.error);
+      return;
     }
+    this.submittedAppeal.set(res.appeal);
   }
 }

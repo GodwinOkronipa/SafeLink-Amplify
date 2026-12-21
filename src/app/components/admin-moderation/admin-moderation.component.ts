@@ -10,10 +10,10 @@ import { SafeLinkService } from '../../services/safelink.service';
   template: `
     <section class="sl-section-page" aria-labelledby="admin-page-title">
       <header class="sl-section-header">
-        <p class="sl-eyebrow">AUTHORIZED MODERATOR CONSOLE</p>
-        <h1 id="admin-page-title" class="sl-page-heading">Moderation dashboard</h1>
+        <p class="sl-eyebrow">AUTHORIZED PHARMACOVIGILANCE &amp; LICENSE CONSOLE</p>
+        <h1 id="admin-page-title" class="sl-page-heading">SafeMeds Moderation Dashboard</h1>
         <p class="sl-page-lead">
-          Human-in-the-loop review protects individuals from false accusations and keeps threat indicators accurate, proportionate, and Act 843 compliant.
+          Human-in-the-loop moderation verifies community medicine reports, handles manufacturer batch appeals, and approves Pharmacy Council / FDA licenses for paid business listings.
         </p>
       </header>
 
@@ -23,7 +23,7 @@ import { SafeLinkService } from '../../services/safelink.service';
             <p class="sl-eyebrow">FIRST-RUN MODERATOR SETUP</p>
             <h2>Set initial moderator passcode</h2>
             <p class="sl-page-lead">
-              No server passcode is configured yet. Create an initial passcode (at least 8 characters) to claim moderator access, or set <code>SAFELINK_ADMIN_PASSCODE</code> on the server.
+              No server passcode is configured yet. Create an initial passcode (at least 8 characters) to claim moderator access, or set <code>SAFELINK_ADMIN_PASSCODE</code> on AWS Amplify.
             </p>
             <form class="sl-appeal-form" (ngSubmit)="onBootstrap()" novalidate>
               <div>
@@ -94,6 +94,14 @@ import { SafeLinkService } from '../../services/safelink.service';
               <button
                 type="button"
                 class="sl-seg-btn"
+                [class.is-selected]="subTab() === 'providers'"
+                (click)="subTab.set('providers')"
+              >
+                Businesses ({{ pendingProvidersCount() }} pending)
+              </button>
+              <button
+                type="button"
+                class="sl-seg-btn"
                 [class.is-selected]="subTab() === 'appeals'"
                 (click)="subTab.set('appeals')"
               >
@@ -105,7 +113,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                 [class.is-selected]="subTab() === 'indicators'"
                 (click)="subTab.set('indicators')"
               >
-                Indicators ({{ queue.indicators.length }})
+                Medicines ({{ queue.indicators.length }})
               </button>
               <button
                 type="button"
@@ -135,7 +143,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <span>{{ safelink.categoryLabel(rep.category) }}</span>
                     @if ((rep.duplicateReportCount || 0) > 0) {
                       <span class="sl-dot-sep" aria-hidden="true">·</span>
-                      <span class="sl-dup-flag">{{ rep.duplicateReportCount }} related report(s) on same identifier</span>
+                      <span class="sl-dup-flag">{{ rep.duplicateReportCount }} related report(s)</span>
                     }
                   </div>
 
@@ -143,10 +151,9 @@ import { SafeLinkService } from '../../services/safelink.service';
                   <p class="sl-indicator-desc">{{ rep.summary }}</p>
 
                   <div class="sl-indicator-specs">
-                    <span><strong>Channel:</strong> {{ rep.channel }}</span>
+                    <span><strong>Source:</strong> {{ rep.channel }}</span>
                     <span><strong>Region:</strong> {{ rep.region }}</span>
-                    <span><strong>Evidence:</strong> {{ rep.evidenceTypes.join(', ') || 'None noted' }}</span>
-                    <span><strong>Reporter:</strong> {{ rep.isAnonymous ? 'Anonymous' : 'Private follow-up stored' }}</span>
+                    <span><strong>Clues:</strong> {{ rep.evidenceTypes.join(', ') || 'None noted' }}</span>
                     <span><strong>Submitted:</strong> {{ safelink.formatDate(rep.createdAt) }}</span>
                   </div>
 
@@ -156,31 +163,19 @@ import { SafeLinkService } from '../../services/safelink.service';
                       [id]="'note-' + rep.id"
                       type="text"
                       class="sl-input"
-                      placeholder="Moderation note (e.g. verified pattern or duplicate report)"
+                      placeholder="Moderation note (e.g. matches Ghana FDA recall or referred for testing)"
                       [ngModel]="notes()[rep.id] || ''"
                       (ngModelChange)="setNote(rep.id, $event)"
                     />
                     <div class="sl-indicator-row__actions">
-                      <button
-                        type="button"
-                        class="sl-btn sl-btn--primary"
-                        (click)="moderateReport(rep.id, 'verify')"
-                      >
-                        Verify threat
+                      <button type="button" class="sl-btn sl-btn--primary" (click)="moderateReport(rep.id, 'verify')">
+                        Verify alert
                       </button>
-                      <button
-                        type="button"
-                        class="sl-btn sl-btn--outline"
-                        (click)="moderateReport(rep.id, 'under_review')"
-                      >
-                        Keep under review
+                      <button type="button" class="sl-btn sl-btn--outline" (click)="moderateReport(rep.id, 'under_review')">
+                        Under review
                       </button>
-                      <button
-                        type="button"
-                        class="sl-btn sl-btn--ghost"
-                        (click)="moderateReport(rep.id, 'dismiss')"
-                      >
-                        Remove / Dismiss
+                      <button type="button" class="sl-btn sl-btn--ghost" (click)="moderateReport(rep.id, 'dismiss')">
+                        Dismiss
                       </button>
                     </div>
                   </div>
@@ -189,7 +184,44 @@ import { SafeLinkService } from '../../services/safelink.service';
             </div>
           }
 
-          <!-- 2. Appeals Queue -->
+          <!-- 2. Business Providers Verification Queue -->
+          @if (subTab() === 'providers') {
+            <div class="sl-table-list">
+              @for (prov of queue.providers || []; track prov.id) {
+                <article class="sl-indicator-row sl-indicator-row--stacked">
+                  <div class="sl-indicator-row__top">
+                    <strong>{{ prov.businessName }}</strong>
+                    <span class="sl-dot-sep" aria-hidden="true">·</span>
+                    <span>Status: {{ prov.verificationStatus }}</span>
+                    <span class="sl-dot-sep" aria-hidden="true">·</span>
+                    <span>GHS {{ prov.monthlyFeeGhs }}/mo ({{ prov.tier }})</span>
+                  </div>
+                  <p class="sl-indicator-desc">
+                    <strong>License:</strong> <code>{{ prov.licenseNumber }}</code> ({{ prov.licenseBody }}) · {{ prov.city }}, {{ prov.region }} — {{ prov.bio }}
+                  </p>
+                  <div class="sl-mod-actions-bar">
+                    <input
+                      type="text"
+                      class="sl-input"
+                      placeholder="License verification note..."
+                      [ngModel]="notes()[prov.id] || ''"
+                      (ngModelChange)="setNote(prov.id, $event)"
+                    />
+                    <div class="sl-indicator-row__actions">
+                      <button type="button" class="sl-btn sl-btn--primary" (click)="moderateProvider(prov.id, 'verify')">
+                        Approve &amp; Verify
+                      </button>
+                      <button type="button" class="sl-btn sl-btn--ghost" (click)="moderateProvider(prov.id, 'suspend')">
+                        Suspend
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+
+          <!-- 3. Appeals Queue -->
           @if (subTab() === 'appeals') {
             <div class="sl-table-list">
               @for (apl of queue.appeals; track apl.id) {
@@ -216,18 +248,10 @@ import { SafeLinkService } from '../../services/safelink.service';
                         (ngModelChange)="setNote(apl.id, $event)"
                       />
                       <div class="sl-indicator-row__actions">
-                        <button
-                          type="button"
-                          class="sl-btn sl-btn--primary"
-                          (click)="resolveAppeal(apl.id, 'upheld_clear')"
-                        >
+                        <button type="button" class="sl-btn sl-btn--primary" (click)="resolveAppeal(apl.id, 'upheld_clear')">
                           Uphold &amp; clear
                         </button>
-                        <button
-                          type="button"
-                          class="sl-btn sl-btn--outline"
-                          (click)="resolveAppeal(apl.id, 'declined')"
-                        >
+                        <button type="button" class="sl-btn sl-btn--outline" (click)="resolveAppeal(apl.id, 'declined')">
                           Decline appeal
                         </button>
                       </div>
@@ -240,7 +264,7 @@ import { SafeLinkService } from '../../services/safelink.service';
             </div>
           }
 
-          <!-- 3. Indicators Management -->
+          <!-- 4. Medicines / Indicators Management -->
           @if (subTab() === 'indicators') {
             <div class="sl-table-list">
               @for (ind of queue.indicators; track ind.id) {
@@ -255,31 +279,30 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <p class="sl-indicator-desc">{{ ind.summary }}</p>
                   </div>
                   <div class="sl-indicator-row__actions">
-                    <button type="button" class="sl-btn sl-btn--outline" (click)="setIndicatorStatus(ind.id, 'verified')">
-                      Verify
-                    </button>
-                    <button type="button" class="sl-btn sl-btn--ghost" (click)="setIndicatorStatus(ind.id, 'under_review')">
-                      Under review
-                    </button>
-                    <button type="button" class="sl-btn sl-btn--ghost" (click)="setIndicatorStatus(ind.id, 'cleared')">
-                      Clear
-                    </button>
+                    <button type="button" class="sl-btn sl-btn--outline" (click)="updateStatus(ind.id, 'verified')">Verify</button>
+                    <button type="button" class="sl-btn sl-btn--outline" (click)="updateStatus(ind.id, 'under_review')">Review</button>
+                    <button type="button" class="sl-btn sl-btn--ghost" (click)="updateStatus(ind.id, 'cleared')">Clear</button>
                   </div>
                 </article>
               }
             </div>
           }
 
-          <!-- 4. Audit Log -->
+          <!-- 5. Audit Log -->
           @if (subTab() === 'log') {
             <div class="sl-table-list">
               @for (entry of queue.auditLog; track entry.id) {
-                <div class="sl-audit-line">
-                  <span class="sl-muted-label">{{ safelink.formatDate(entry.timestamp) }}</span>
-                  <strong>{{ entry.action }}</strong>
-                  <code>{{ entry.target }}</code>
-                  <span>{{ entry.note }}</span>
-                </div>
+                <article class="sl-indicator-row">
+                  <div class="sl-indicator-row__main">
+                    <div class="sl-indicator-row__top">
+                      <strong>{{ entry.action }}</strong>
+                      <span class="sl-dot-sep" aria-hidden="true">·</span>
+                      <span>{{ safelink.formatDate(entry.timestamp) }}</span>
+                    </div>
+                    <h3 class="sl-indicator-title"><code>{{ entry.target }}</code></h3>
+                    <p class="sl-indicator-desc">{{ entry.note }}</p>
+                  </div>
+                </article>
               }
             </div>
           }
@@ -294,7 +317,8 @@ export class AdminModerationComponent {
   readonly passcodeInput = signal<string>('');
   readonly authError = signal<string | null>(null);
   readonly isAuthBusy = signal<boolean>(false);
-  readonly subTab = signal<'reports' | 'appeals' | 'indicators' | 'log'>('reports');
+
+  readonly subTab = signal<'reports' | 'providers' | 'appeals' | 'indicators' | 'log'>('reports');
   readonly notes = signal<Record<string, string>>({});
 
   readonly pendingReportsCount = computed(
@@ -303,47 +327,54 @@ export class AdminModerationComponent {
   readonly pendingAppealsCount = computed(
     () => (this.safelink.adminQueue()?.appeals ?? []).filter((a) => a.status === 'pending').length
   );
+  readonly pendingProvidersCount = computed(
+    () => (this.safelink.adminQueue()?.providers ?? []).filter((p) => p.verificationStatus === 'pending').length
+  );
 
-  setNote(id: string, val: string): void {
-    this.notes.update((n) => ({ ...n, [id]: val }));
+  setNote(id: string, value: string): void {
+    this.notes.update((curr) => ({ ...curr, [id]: value }));
   }
 
   async onBootstrap(): Promise<void> {
     this.authError.set(null);
     this.isAuthBusy.set(true);
-    try {
-      const res = await this.safelink.bootstrapAdmin(this.passcodeInput());
-      if (!res.ok) this.authError.set(res.error || 'Setup failed.');
-      else this.passcodeInput.set('');
-    } finally {
-      this.isAuthBusy.set(false);
+    const res = await this.safelink.bootstrapAdmin(this.passcodeInput());
+    this.isAuthBusy.set(false);
+    if (!res.ok) {
+      this.authError.set(res.error || 'Setup failed.');
+      return;
     }
+    this.passcodeInput.set('');
   }
 
   async onLogin(): Promise<void> {
     this.authError.set(null);
     this.isAuthBusy.set(true);
-    try {
-      const res = await this.safelink.loginAdmin(this.passcodeInput());
-      if (!res.ok) this.authError.set(res.error || 'Sign in failed.');
-      else this.passcodeInput.set('');
-    } finally {
-      this.isAuthBusy.set(false);
+    const res = await this.safelink.loginAdmin(this.passcodeInput());
+    this.isAuthBusy.set(false);
+    if (!res.ok) {
+      this.authError.set(res.error || 'Sign-in failed.');
+      return;
     }
+    this.passcodeInput.set('');
   }
 
-  moderateReport(id: string, decision: 'verify' | 'under_review' | 'dismiss'): void {
-    void this.safelink.moderateReport(id, decision, this.notes()[id] || '');
+  async moderateReport(reportId: string, decision: 'verify' | 'under_review' | 'dismiss'): Promise<void> {
+    await this.safelink.moderateReport(reportId, decision, this.notes()[reportId] || '');
   }
 
-  setIndicatorStatus(
-    id: string,
+  async moderateProvider(providerId: string, decision: 'verify' | 'suspend'): Promise<void> {
+    await this.safelink.moderateProvider(providerId, decision, this.notes()[providerId] || '');
+  }
+
+  async updateStatus(
+    indicatorId: string,
     status: 'verified' | 'under_review' | 'unverified' | 'cleared' | 'official'
-  ): void {
-    void this.safelink.updateIndicatorStatus(id, status, 'Updated via moderator dashboard.');
+  ): Promise<void> {
+    await this.safelink.updateIndicatorStatus(indicatorId, status, this.notes()[indicatorId] || '');
   }
 
-  resolveAppeal(id: string, outcome: 'upheld_clear' | 'declined'): void {
-    void this.safelink.resolveAppeal(id, outcome, this.notes()[id] || '');
+  async resolveAppeal(appealId: string, outcome: 'upheld_clear' | 'declined'): Promise<void> {
+    await this.safelink.resolveAppeal(appealId, outcome, this.notes()[appealId] || '');
   }
 }

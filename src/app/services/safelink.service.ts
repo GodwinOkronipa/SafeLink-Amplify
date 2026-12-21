@@ -6,8 +6,11 @@ import {
   AdminAuthStatus,
   AdminQueueData,
   AppealRecord,
+  BusinessPlan,
+  BusinessProvider,
   CheckStageItem,
   GhanaCsaChannels,
+  HealthConditionId,
   IncidentReportRecord,
   NavTab,
   OverviewData,
@@ -19,10 +22,10 @@ import {
 
 function createInitialStages(): CheckStageItem[] {
   return [
-    { key: 'validate', label: 'Validating the submitted identifier', status: 'pending' },
-    { key: 'reports', label: 'Checking community reports', status: 'pending' },
-    { key: 'intelligence', label: 'Reviewing available threat intelligence', status: 'pending' },
-    { key: 'assessment', label: 'Preparing the safety assessment', status: 'pending' }
+    { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'pending' },
+    { key: 'reports', label: 'Checking Ghana FDA alerts & community pharmacovigilance DB', status: 'pending' },
+    { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
+    { key: 'assessment', label: 'Preparing safety verdict & verified pharmacy alternatives', status: 'pending' }
   ];
 }
 
@@ -37,12 +40,17 @@ export class SafeLinkService {
   readonly theme = signal<'light' | 'dark'>('light');
   readonly showCsaModal = signal<boolean>(false);
 
+  // Health Condition Consequence Lens (defaults to Heart & Blood Pressure)
+  readonly selectedCondition = signal<HealthConditionId>('heart');
+
   // Overview & Public Data
   readonly overview = signal<OverviewData | null>(null);
   readonly indicators = signal<ThreatIndicator[]>([]);
   readonly academy = signal<SafetyAcademyData | null>(null);
+  readonly providers = signal<BusinessProvider[]>([]);
+  readonly businessPlans = signal<BusinessPlan[]>([]);
 
-  // Signature Check Safety Workspace State
+  // Signature Check Medicine Workspace State
   readonly checkInput = signal<string>('');
   readonly activeCheckedQuery = signal<string>('');
   readonly checkPhase = signal<'idle' | 'checking' | 'result' | 'error'>('idle');
@@ -51,10 +59,10 @@ export class SafeLinkService {
   readonly checkError = signal<string | null>(null);
   readonly checkResult = signal<RiskCheckResult | null>(null);
 
-  // Session-only in-memory recent checks (never persisted to browser storage for privacy)
+  // Session-only in-memory recent checks
   readonly recentChecks = signal<RecentCheckItem[]>([]);
 
-  // Pre-fill target when jumping from Check/Intel into Report or Appeal
+  // Pre-fill target when jumping from Check/Radar into Report or Appeal
   readonly prefillReportIdentifier = signal<string>('');
   readonly prefillAppealIdentifier = signal<string>('');
 
@@ -62,7 +70,7 @@ export class SafeLinkService {
   readonly completedLessonIds = signal<Set<string>>(new Set());
   readonly academyCorrectCount = computed(() => this.completedLessonIds().size);
 
-  // Admin Auth (Bearer token kept strictly in JS memory, never in web storage)
+  // Admin Auth (Bearer token kept strictly in JS memory)
   private readonly adminToken = signal<string | null>(null);
   readonly isAdminAuthenticated = computed(() => Boolean(this.adminToken()));
   readonly adminAuthStatus = signal<AdminAuthStatus | null>(null);
@@ -71,19 +79,19 @@ export class SafeLinkService {
   readonly csaChannels = computed<GhanaCsaChannels>(() => {
     return (
       this.overview()?.csaChannels ?? {
-        organization: 'Cyber Security Authority (Ghana)',
-        phoneAndSms: '292',
-        whatsapp: '0501603111',
-        email: 'report@csa.gov.gh',
-        website: 'https://www.csa.gov.gh/report',
-        dataProtectionAct: 'Data Protection Act, 2012 (Act 843)'
+        organization: 'Food and Drugs Authority (Ghana FDA)',
+        phoneAndSms: '0800 151 000 (Toll-Free) · SMS 4015',
+        whatsapp: '055 111 2224',
+        email: 'fda@fda.gov.gh',
+        website: 'https://fdaghana.gov.gh',
+        dataProtectionAct: 'Public Health Act, 2012 (Act 851) & Data Protection Act (Act 843)'
       }
     );
   });
 
   constructor() {
     if (typeof localStorage !== 'undefined') {
-      const saved = localStorage.getItem('safelink-theme');
+      const saved = localStorage.getItem('safemeds-theme') || localStorage.getItem('safelink-theme');
       if (saved === 'dark' || saved === 'light') {
         this.theme.set(saved);
       }
@@ -93,7 +101,7 @@ export class SafeLinkService {
       const mode = this.theme();
       this.document?.documentElement?.setAttribute('data-theme', mode);
       if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('safelink-theme', mode);
+        localStorage.setItem('safemeds-theme', mode);
       }
     });
   }
@@ -109,6 +117,8 @@ export class SafeLinkService {
     }
     if (tab === 'intel' && this.indicators().length === 0) {
       void this.loadIndicators();
+    } else if (tab === 'businesses' && this.providers().length === 0) {
+      void this.loadProviders();
     } else if (tab === 'academy' && !this.academy()) {
       void this.loadAcademy();
     } else if (tab === 'admin') {
@@ -120,7 +130,12 @@ export class SafeLinkService {
   }
 
   async initialize(): Promise<void> {
-    await Promise.allSettled([this.loadOverview(), this.loadIndicators(), this.loadAcademy()]);
+    await Promise.allSettled([
+      this.loadOverview(),
+      this.loadIndicators(),
+      this.loadProviders(),
+      this.loadAcademy()
+    ]);
   }
 
   async loadOverview(): Promise<void> {
@@ -129,6 +144,56 @@ export class SafeLinkService {
       this.overview.set(data);
     } catch {
       // Ignore transient load error
+    }
+  }
+
+  async loadProviders(filters?: { type?: string; region?: string; q?: string }): Promise<void> {
+    const params = new URLSearchParams();
+    if (filters?.type && filters.type !== 'all') params.set('type', filters.type);
+    if (filters?.region && filters.region !== 'all') params.set('region', filters.region);
+    if (filters?.q) params.set('q', filters.q);
+    const qs = params.toString();
+    const url = qs ? `/api/safemeds/providers?${qs}` : '/api/safemeds/providers';
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ providers: BusinessProvider[]; plans: BusinessPlan[] }>(url)
+      );
+      this.providers.set(res.providers ?? []);
+      if (res.plans?.length) {
+        this.businessPlans.set(res.plans);
+      }
+    } catch {
+      // Keep current list on transient error
+    }
+  }
+
+  async submitProviderApplication(payload: {
+    businessName: string;
+    providerType: 'pharmacy' | 'pharmacist' | 'distributor' | 'clinic';
+    licenseNumber: string;
+    licenseBody: string;
+    tier: 'verified_pharmacy' | 'featured_consult' | 'enterprise_shield';
+    region: string;
+    city: string;
+    specialty: string;
+    services: string;
+    featuredProducts: string;
+    consultationFee: string;
+    contactPhone: string;
+    contactEmail?: string;
+    bio: string;
+  }): Promise<{ ok: true; provider: BusinessProvider } | { ok: false; error: string }> {
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ ok: boolean; provider: BusinessProvider }>('/api/safemeds/providers', payload)
+      );
+      await Promise.allSettled([this.loadOverview(), this.loadProviders()]);
+      return { ok: true, provider: res.provider };
+    } catch (err: unknown) {
+      return {
+        ok: false,
+        error: this.extractErrorMessage(err, 'Could not submit business application. Please check all required fields.')
+      };
     }
   }
 
@@ -166,34 +231,42 @@ export class SafeLinkService {
     );
   }
 
-  async checkIdentifier(rawValue?: string): Promise<void> {
+  async checkIdentifier(
+    rawValue?: string,
+    imagePayload?: { imageBase64: string; imageMimeType: string; imageName: string }
+  ): Promise<void> {
     const query = (rawValue ?? this.checkInput()).trim();
-    if (!query) {
-      this.checkError.set('Paste a website link, domain, or phone number to begin.');
+    if (!query && !imagePayload?.imageBase64) {
+      this.checkError.set('Enter a medicine name, herbal product, Ghana FDA number, or upload a label photo.');
       return;
     }
 
+    const displayQuery = query || `Photo: ${imagePayload?.imageName || 'Medicine label'}`;
     this.checkInput.set(query);
-    this.activeCheckedQuery.set(query);
+    this.activeCheckedQuery.set(displayQuery);
     this.checkError.set(null);
     this.checkResult.set(null);
     this.checkPhase.set('checking');
     this.checkStages.set([
-      { key: 'validate', label: 'Validating the submitted identifier', status: 'active' },
-      { key: 'reports', label: 'Checking community reports', status: 'pending' },
-      { key: 'intelligence', label: 'Reviewing available threat intelligence', status: 'pending' },
-      { key: 'assessment', label: 'Preparing the safety assessment', status: 'pending' }
+      { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'active' },
+      { key: 'reports', label: 'Checking Ghana FDA alerts & community pharmacovigilance DB', status: 'pending' },
+      { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
+      { key: 'assessment', label: 'Preparing safety verdict & verified pharmacy alternatives', status: 'pending' }
     ]);
 
     try {
-      const response = await fetch('/api/safelink/check-stream', {
+      const response = await fetch('/api/safemeds/check-stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: query })
+        body: JSON.stringify({
+          identifier: query,
+          condition: this.selectedCondition(),
+          ...(imagePayload || {})
+        })
       });
 
       if (!response.ok || !response.body) {
-        throw new Error('Unable to reach the SafeLink verification service.');
+        throw new Error('Unable to reach the SafeMeds verification service.');
       }
 
       const reader = response.body.getReader();
@@ -221,7 +294,7 @@ export class SafeLinkService {
 
           if (event.status === 'error') {
             this.updateStage(event.stage, 'error', event.error);
-            this.checkError.set(event.error || 'Unable to complete the check.');
+            this.checkError.set(event.error || 'Unable to complete the safety check.');
             this.checkPhase.set('error');
             return;
           }
@@ -247,7 +320,7 @@ export class SafeLinkService {
         await this.pauseForTransition(140);
         this.checkResult.set(finalResult);
         this.checkPhase.set('result');
-        this.recordRecentCheck(query, finalResult);
+        this.recordRecentCheck(finalResult.query.displayValue, finalResult);
       } else {
         throw new Error('Incomplete safety assessment received.');
       }
@@ -381,9 +454,7 @@ export class SafeLinkService {
 
   async loadAdminAuthStatus(): Promise<void> {
     try {
-      const status = await firstValueFrom(
-        this.http.get<AdminAuthStatus>('/api/admin/auth-status')
-      );
+      const status = await firstValueFrom(this.http.get<AdminAuthStatus>('/api/admin/auth-status'));
       this.adminAuthStatus.set(status);
     } catch {
       // Ignore
@@ -451,6 +522,21 @@ export class SafeLinkService {
     await Promise.all([this.loadAdminQueue(), this.loadIndicators(), this.loadOverview()]);
   }
 
+  async moderateProvider(
+    providerId: string,
+    decision: 'verify' | 'suspend',
+    note: string
+  ): Promise<void> {
+    await firstValueFrom(
+      this.http.post(
+        `/api/admin/providers/${providerId}/moderate`,
+        { decision, note },
+        this.adminHeaders()
+      )
+    );
+    await Promise.all([this.loadAdminQueue(), this.loadProviders(), this.loadOverview()]);
+  }
+
   async updateIndicatorStatus(
     indicatorId: string,
     status: 'verified' | 'under_review' | 'unverified' | 'cleared' | 'official',
@@ -496,19 +582,25 @@ export class SafeLinkService {
 
   categoryLabel(key: string): string {
     const map: Record<string, string> = {
-      phishing: 'Phishing',
-      suspicious_phone: 'Suspicious phone number',
-      financial_scam: 'Financial / MoMo scam',
-      impersonation: 'Impersonation',
-      online_harassment: 'Online harassment',
-      suspicious_website: 'Suspicious website',
-      spam_unsolicited: 'Spam & unsolicited contact',
-      other_abuse: 'Other online abuse',
-      harassment_blackmail: 'Online harassment / Blackmail',
-      misinformation_spam: 'Spam & misinformation',
-      official: 'Official institution'
+      unregistered_herbal: 'Unregistered herbal / OTC',
+      adulterated_otc: 'Suspected adulterated / hidden drugs',
+      counterfeit_suspected: 'Suspected counterfeit batch',
+      degraded_storage: 'Heat-degraded / unboxed strips',
+      adverse_reaction: 'Unexpected side effect / harm',
+      expired_repackaged: 'Expired or tampered seal',
+      official: 'Official FDA Reference'
     };
     return map[key] || key;
+  }
+
+  providerTypeLabel(type: string): string {
+    const map: Record<string, string> = {
+      pharmacy: 'Licensed Pharmacy',
+      pharmacist: 'Tele-Pharmacist / Consultationist',
+      clinic: 'Chronic-Care Clinic',
+      distributor: 'Registered Distributor'
+    };
+    return map[type] || type;
   }
 
   private extractErrorMessage(err: unknown, fallback: string): string {

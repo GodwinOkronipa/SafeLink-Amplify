@@ -4,11 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import {
+  BUSINESS_PLANS,
   GHANA_CSA_CHANNELS,
   getSafetyAcademyCurriculum,
   safeLinkStore
 } from './safelink-store.js';
 import {
+  analyzeMedicinePhoto,
   evaluateThreatRisk,
   inspectStructuralHeuristics,
   normalizeIdentifier
@@ -176,10 +178,10 @@ function readJsonBody(req) {
     req.on('data', (chunk) => {
       if (rejected) return;
       bytes += Buffer.byteLength(chunk);
-      if (bytes > 1e6) {
+      if (bytes > 6e6) {
         rejected = true;
         req.destroy();
-        reject(new Error('Request payload too large'));
+        reject(new Error('Request payload too large (max 6 MB)'));
         return;
       }
       raw += chunk;
@@ -241,15 +243,52 @@ export async function handleSafeLinkApiRequest(req, res) {
     await safeLinkStore.syncFromDb();
     sendJson(res, 200, {
       status: 'ok',
-      service: 'SafeLink Africa',
+      service: 'SafeMeds Africa',
       storage: safeLinkStore.getStorageMode()
     });
     return true;
   }
 
   // Ensure Postgres state is loaded for API endpoints
-  if (lowerPathname.startsWith('/api/safelink/') || lowerPathname.startsWith('/api/admin/')) {
+  if (
+    lowerPathname.startsWith('/api/safelink/') ||
+    lowerPathname.startsWith('/api/safemeds/') ||
+    lowerPathname.startsWith('/api/admin/')
+  ) {
     await safeLinkStore.syncFromDb();
+  }
+
+  // Verified Business Providers & Pricing Plans
+  if (req.method === 'GET' && lowerPathname === '/api/safemeds/providers') {
+    const providers = safeLinkStore.listPublicProviders({
+      type: url.searchParams.get('type') || 'all',
+      region: url.searchParams.get('region') || 'all',
+      q: url.searchParams.get('q') || ''
+    });
+    sendJson(res, 200, { providers, plans: BUSINESS_PLANS });
+    return true;
+  }
+
+  if (req.method === 'POST' && lowerPathname === '/api/safemeds/providers') {
+    const limit = checkRateLimit(req, 'provider_apply', 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: 'Too many business applications from this connection. Please wait before trying again.' },
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+      return true;
+    }
+    const body = await readJsonBody(req);
+    const result = safeLinkStore.submitProviderApplication(body);
+    if (!result.ok) {
+      sendJson(res, result.status || 400, { error: result.error });
+      return true;
+    }
+    await safeLinkStore.flush();
+    sendJson(res, 201, result);
+    return true;
   }
 
   // Overview & Pilot Trends
@@ -267,10 +306,24 @@ export async function handleSafeLinkApiRequest(req, res) {
     return true;
   }
 
-  // Check URL / Domain / Phone Number (JSON)
-  if (req.method === 'POST' && lowerPathname === '/api/safelink/check') {
+  // Check Medicine / Herbal / Ghana FDA Reg # (JSON)
+  if (req.method === 'POST' && (lowerPathname === '/api/safelink/check' || lowerPathname === '/api/safemeds/check')) {
     const body = await readJsonBody(req);
-    const result = safeLinkStore.checkIdentifier(body?.identifier);
+    let visionData = null;
+    let effectiveInput = body?.identifier || '';
+    if (body?.imageBase64) {
+      visionData = await analyzeMedicinePhoto({
+        imageBase64: body.imageBase64,
+        imageMimeType: body.imageMimeType,
+        imageName: body.imageName,
+        userHint: effectiveInput
+      });
+      effectiveInput = effectiveInput || visionData.extractedName;
+    }
+    const result = safeLinkStore.checkIdentifier(effectiveInput, {
+      condition: body?.condition || 'heart',
+      visionData
+    });
     if (!result.ok) {
       sendJson(res, 400, { error: result.error });
       return true;
@@ -279,9 +332,13 @@ export async function handleSafeLinkApiRequest(req, res) {
     return true;
   }
 
-  // Check URL / Domain / Phone Number (NDJSON stage-by-stage real server stream)
-  if (req.method === 'POST' && lowerPathname === '/api/safelink/check-stream') {
+  // Check Medicine / Herbal / Ghana FDA Reg # (NDJSON stage-by-stage real server stream)
+  if (
+    req.method === 'POST' &&
+    (lowerPathname === '/api/safelink/check-stream' || lowerPathname === '/api/safemeds/check-stream')
+  ) {
     const body = await readJsonBody(req);
+    const condition = body?.condition || 'heart';
     res.writeHead(200, {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -291,8 +348,22 @@ export async function handleSafeLinkApiRequest(req, res) {
       res.write(`${JSON.stringify(obj)}\n`);
     };
 
-    // Stage 1: Validate and normalize/defang identifier
-    const normalized = normalizeIdentifier(body?.identifier);
+    // Stage 1: Parse label / photo & check Ghana FDA registration format
+    let visionData = null;
+    let effectiveInput = String(body?.identifier || '').trim();
+    if (body?.imageBase64) {
+      visionData = await analyzeMedicinePhoto({
+        imageBase64: body.imageBase64,
+        imageMimeType: body.imageMimeType,
+        imageName: body.imageName,
+        userHint: effectiveInput
+      });
+      if (!effectiveInput) {
+        effectiveInput = visionData.extractedName || 'Uploaded Medicine Label';
+      }
+    }
+
+    const normalized = normalizeIdentifier(effectiveInput);
     if (!normalized.valid) {
       emit({
         stage: 'validate',
@@ -305,35 +376,38 @@ export async function handleSafeLinkApiRequest(req, res) {
     emit({
       stage: 'validate',
       status: 'done',
-      detail:
-        normalized.type === 'url'
-          ? `Normalized and defanged ${normalized.displayValue} without fetching it.`
-          : `Formatted phone identifier ${normalized.displayValue}.`
+      detail: visionData
+        ? visionData.note
+        : normalized.fdaRegNumber
+          ? `Recognized Ghana FDA registration format (${normalized.fdaRegNumber}).`
+          : `Parsed product identifier "${normalized.displayValue}" (${normalized.type}).`
     });
 
-    // Stage 2: Check community reports in SafeLink moderated store
+    // Stage 2: Check Ghana FDA alerts & SafeMeds community pharmacovigilance database (Postgres)
     const existing = safeLinkStore.findMatchingIndicator(normalized);
     emit({
       stage: 'reports',
       status: 'done',
       detail: existing
-        ? `Matched ${existing.reportCount} moderated community ${existing.reportCount === 1 ? 'report' : 'reports'}.`
-        : 'No prior community reports found in the SafeLink database.'
+        ? existing.confidenceStatus === 'official'
+          ? 'Matched verified Ghana FDA official reference record.'
+          : `Matched ${existing.reportCount} moderated community pharmacovigilance ${existing.reportCount === 1 ? 'report' : 'reports'}.`
+        : 'No prior community warnings found in the SafeMeds Postgres database.'
     });
 
-    // Stage 3: Review available threat intelligence & offline structure heuristics
-    const heuristics = inspectStructuralHeuristics(normalized);
+    // Stage 3: Evaluate active ingredients, label red flags & health-condition consequences
+    const heuristics = inspectStructuralHeuristics(normalized, visionData);
     emit({
       stage: 'intelligence',
       status: 'done',
       detail:
         heuristics.signals.length > 0
-          ? `Evaluated ${heuristics.signals.length} structural and moderation ${heuristics.signals.length === 1 ? 'signal' : 'signals'}.`
-          : 'Reviewed moderation status and offline URL/phone characteristics.'
+          ? `Evaluated ${heuristics.signals.length} safety & condition consequence ${heuristics.signals.length === 1 ? 'signal' : 'signals'} for your health profile.`
+          : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
     });
 
-    // Stage 4: Prepare final safety assessment
-    const evaluation = evaluateThreatRisk(normalized, existing);
+    // Stage 4: Prepare final safety assessment + verified pharmacy alternatives
+    const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData });
     const result = {
       ok: true,
       query: {
@@ -353,8 +427,14 @@ export async function handleSafeLinkApiRequest(req, res) {
       lastReviewedAt: existing?.lastReviewedAt || null,
       reassessAfter: existing?.reassessAfter || null,
       summary: existing?.summary || null,
+      fdaRegNumber: existing?.fdaRegNumber || normalized.fdaRegNumber || visionData?.fdaRegNumber || null,
+      activeIngredients: existing?.activeIngredients || visionData?.activeIngredients || null,
+      manufacturer: existing?.manufacturer || visionData?.manufacturer || null,
+      batchNumber: existing?.batchNumber || visionData?.batchNumber || null,
+      visionNote: visionData?.note || null,
+      recommendedProviders: safeLinkStore.getRecommendedProviders(2),
       disclaimer:
-        'A community report is a warning signal, not proof of criminal activity. SafeLink Africa complements official reporting channels such as Ghana’s Cyber Security Authority (292).',
+        'SafeMeds Africa provides community pharmacovigilance signals and educational risk guidance—not medical diagnosis or laboratory testing. Always consult a licensed pharmacist or doctor, and report unsafe products to Ghana FDA (0800 151 000).',
       csaReferral: GHANA_CSA_CHANNELS,
       ...evaluation
     };
@@ -517,6 +597,19 @@ export async function handleSafeLinkApiRequest(req, res) {
       return true;
     }
 
+    const modProvMatch = pathname.match(/^\/api\/admin\/providers\/([^/]+)\/moderate$/i);
+    if (req.method === 'POST' && modProvMatch) {
+      const body = await readJsonBody(req);
+      const result = safeLinkStore.moderateProvider(modProvMatch[1], body?.decision, body?.note);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return true;
+      }
+      await safeLinkStore.flush();
+      sendJson(res, 200, result);
+      return true;
+    }
+
     sendJson(res, 404, { error: 'Admin endpoint not found.' });
     return true;
   }
@@ -606,7 +699,7 @@ export function startSafeLinkServer(port = PORT, host = HOST) {
   void ensureAngularBuild();
   const server = http.createServer(handleSafeLinkRequest);
   server.listen(port, host, () => {
-    console.log(`[SafeLink Africa] Server listening at http://${host}:${port}`);
+    console.log(`[SafeMeds Africa] Server listening at http://${host}:${port}`);
   });
 
   const envPort = Number(process.env.PORT);

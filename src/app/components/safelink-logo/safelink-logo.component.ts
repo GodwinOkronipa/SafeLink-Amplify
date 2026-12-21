@@ -20,17 +20,16 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
           stroke-width="1.8"
         />
         <path
-          d="M15.2 20.4L18.6 23.8L25.4 16.6"
+          d="M20 13.5V26.5M13.5 20H26.5"
           stroke="#F2E5C9"
-          stroke-width="2.2"
+          stroke-width="3"
           stroke-linecap="round"
-          stroke-linejoin="round"
         />
       </svg>
       <div class="sl-brand__text">
-        <span class="sl-brand__name">SafeLink <span class="sl-brand__region">Africa</span></span>
+        <span class="sl-brand__name">SafeMeds <span class="sl-brand__region">Africa</span></span>
         @if (!compact()) {
-          <span class="sl-brand__tag">Know Before You Trust</span>
+          <span class="sl-brand__tag">Know Before You Take</span>
         }
       </div>
     </div>

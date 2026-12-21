@@ -11,23 +11,23 @@ import { IncidentReportRecord } from '../../models/safelink.model';
   template: `
     <section class="sl-section-page" aria-labelledby="report-page-title">
       <header class="sl-section-header">
-        <p class="sl-eyebrow">MODERATED REPORTING · ACT 843 PRIVACY SAFEGUARDS</p>
-        <h1 id="report-page-title" class="sl-page-heading">Report suspicious activity</h1>
+        <p class="sl-eyebrow">COMMUNITY PHARMACOVIGILANCE · ACT 851 &amp; ACT 843 SAFEGUARDS</p>
+        <h1 id="report-page-title" class="sl-page-heading">Report an unsafe or unregistered medicine</h1>
         <p class="sl-page-lead">
-          Share a suspicious website, link, or phone number so moderators can review it and help warn others. All submissions enter human review before public listing.
+          Help protect other families and heart patients by reporting unregistered herbal mixtures, unboxed/heat-degraded pills, suspected counterfeits, or unexpected side effects. All reports enter moderator review before raising alert confidence.
         </p>
       </header>
 
-      <!-- Direct Ghana CSA Escalation Strip -->
+      <!-- Direct Ghana FDA Escalation Strip -->
       <div class="sl-notice-strip" role="note">
         <div>
-          <strong>Need urgent help with active theft, threats, or blackmail?</strong>
+          <strong>Experiencing chest pain, severe dizziness, or an urgent adverse reaction right now?</strong>
           <p>
-            SafeLink supports community prevention and does not replace law enforcement. Contact Ghana’s Cyber Security Authority directly: Call or SMS <strong>292</strong> · WhatsApp <strong>0501603111</strong> · <strong>report&#64;csa.gov.gh</strong>.
+            Seek immediate hospital care first. To submit an official adverse drug reaction or counterfeit report to Ghana’s Food and Drugs Authority: Toll-free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong>.
           </p>
         </div>
         <button type="button" class="sl-btn sl-btn--outline" (click)="safelink.showCsaModal.set(true)">
-          CSA channels
+          Ghana FDA channels
         </button>
       </div>
 
@@ -35,20 +35,20 @@ import { IncidentReportRecord } from '../../models/safelink.model';
         <article class="sl-surface-card sl-confirmation" role="status">
           <div class="sl-state-indicator" data-state="official">
             <span class="sl-state-icon" aria-hidden="true">✓</span>
-            <span>Report queued for moderation</span>
+            <span>Safety report saved &amp; queued for review</span>
           </div>
-          <h2>Thank you for helping protect your community</h2>
+          <h2>Thank you for protecting your community</h2>
           <p>
-            Your submission has been recorded under reference <strong>{{ done.referenceCode }}</strong>. Moderators will review the details before updating threat confidence.
+            Your report has been recorded under reference <strong>{{ done.referenceCode }}</strong>. Moderators will review the details before updating the public Safety Radar.
           </p>
 
           <dl class="sl-assessment-grid">
             <div class="sl-assessment-cell">
-              <dt>Checked / stored as</dt>
+              <dt>Product recorded</dt>
               <dd><code>{{ done.displayIdentifier }}</code></dd>
             </div>
             <div class="sl-assessment-cell">
-              <dt>Category</dt>
+              <dt>Safety category</dt>
               <dd>{{ safelink.categoryLabel(done.category) }}</dd>
             </div>
             <div class="sl-assessment-cell">
@@ -59,10 +59,10 @@ import { IncidentReportRecord } from '../../models/safelink.model';
 
           <div class="sl-result-footer-actions">
             <button type="button" class="sl-btn sl-btn--primary" (click)="resetForm()">
-              Report another incident
+              Report another medicine
             </button>
             <button type="button" class="sl-btn sl-btn--outline" (click)="safelink.navigateTo('intel')">
-              View threat intelligence
+              View Safety Radar
             </button>
           </div>
         </article>
@@ -79,13 +79,13 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           </div>
 
-          <!-- Step 1: What happened? -->
+          <!-- Step 1: What issue did you observe? -->
           @if (step() === 1) {
             <div class="sl-wizard-body">
-              <h2 class="sl-wizard-question">What kind of suspicious activity did you encounter?</h2>
-              <p class="sl-wizard-hint">Choose the option that best fits what happened.</p>
+              <h2 class="sl-wizard-question">What medicine safety issue did you encounter?</h2>
+              <p class="sl-wizard-hint">Select the category that best describes the product or incident.</p>
 
-              <div class="sl-choice-grid" role="radiogroup" aria-label="Incident category">
+              <div class="sl-choice-grid" role="radiogroup" aria-label="Medicine safety category">
                 @for (cat of categories; track cat.value) {
                   <button
                     type="button"
@@ -103,14 +103,14 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           }
 
-          <!-- Step 2: Where did it happen & contact/link -->
+          <!-- Step 2: Where was it sold & product name / FDA # -->
           @if (step() === 2) {
             <div class="sl-wizard-body">
-              <h2 class="sl-wizard-question">Where did it happen, and what link or number was involved?</h2>
+              <h2 class="sl-wizard-question">Where was it sold, and what is the product name or batch?</h2>
 
               <div class="sl-field-block">
-                <span class="sl-field-label">Platform or channel</span>
-                <div class="sl-seg-row" role="group" aria-label="Platform or channel">
+                <span class="sl-field-label">Where was it purchased or advertised?</span>
+                <div class="sl-seg-row" role="group" aria-label="Source channel">
                   @for (ch of channels; track ch) {
                     <button
                       type="button"
@@ -126,32 +126,27 @@ import { IncidentReportRecord } from '../../models/safelink.model';
 
               <div class="sl-field-block">
                 <label for="report-identifier-input" class="sl-field-label">
-                  Suspicious website link, domain, or phone number
+                  Medicine name, herbal brand, batch #, or Ghana FDA #
                 </label>
                 <input
                   id="report-identifier-input"
                   name="identifier"
                   type="text"
                   class="sl-input"
-                  placeholder="e.g. example-prize-claim.com or +233 24 000 4192"
+                  placeholder="e.g. Omama Herbal Mixture, Amlodipine 10mg Batch #AM-409"
                   [ngModel]="identifier()"
                   (ngModelChange)="identifier.set($event)"
                   autocomplete="off"
                   spellcheck="false"
                 />
-                @if (defangPreview()) {
-                  <p class="sl-help-text">
-                    Stored safely in defanged form: <code>{{ defangPreview() }}</code>. SafeLink never opens submitted links.
-                  </p>
-                }
               </div>
             </div>
           }
 
-          <!-- Step 3: Brief summary & region -->
+          <!-- Step 3: Details & region -->
           @if (step() === 3) {
             <div class="sl-wizard-body">
-              <h2 class="sl-wizard-question">Tell us briefly what happened</h2>
+              <h2 class="sl-wizard-question">Share what you observed</h2>
 
               <div class="sl-two-col">
                 <div class="sl-field-block">
@@ -170,7 +165,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
                 </div>
 
                 <div class="sl-field-block">
-                  <span class="sl-field-label">Supporting evidence you have (optional)</span>
+                  <span class="sl-field-label">Packaging clues observed (optional)</span>
                   <div class="sl-check-row">
                     @for (ev of evidenceOptions; track ev) {
                       <label class="sl-checkbox-chip">
@@ -188,19 +183,19 @@ import { IncidentReportRecord } from '../../models/safelink.model';
 
               <div class="sl-field-block">
                 <label for="report-summary-input" class="sl-field-label">
-                  What did the message, website, or caller ask you to do?
+                  Describe the packaging, seller claims, or health effect noticed
                 </label>
                 <textarea
                   id="report-summary-input"
                   name="summary"
                   class="sl-textarea"
                   rows="4"
-                  placeholder="For example: They asked me to click a link and pay GHS 50 via Mobile Money to claim a prize."
+                  placeholder="For example: Bought loose blood-pressure strips without a box; bottle claimed to cure hypertension in 7 days with no FDA number."
                   [ngModel]="summary()"
                   (ngModelChange)="summary.set($event)"
                 ></textarea>
                 <p class="sl-help-text">
-                  Do not include private chats, Ghana Card numbers, or photos of innocent people.
+                  Do not include personal patient names, hospital folder numbers, or Ghana Card numbers.
                 </p>
               </div>
             </div>
@@ -211,7 +206,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             <div class="sl-wizard-body">
               <h2 class="sl-wizard-question">Privacy preference and consent</h2>
               <p class="sl-wizard-hint">
-                Your identity is never published. Choose whether you want to remain completely anonymous or share a private contact strictly for moderator verification.
+                Reporter identity is never published. Choose whether to remain completely anonymous or share private contact details strictly for moderator/pharmacist follow-up.
               </p>
 
               <div class="sl-seg-row" role="group" aria-label="Anonymity preference">
@@ -229,14 +224,14 @@ import { IncidentReportRecord } from '../../models/safelink.model';
                   [class.is-selected]="!isAnonymous()"
                   (click)="isAnonymous.set(false)"
                 >
-                  Allow private moderator follow-up
+                  Allow private pharmacist/moderator follow-up
                 </button>
               </div>
 
               @if (!isAnonymous()) {
                 <div class="sl-field-block" style="margin-top: 1rem;">
                   <label for="followup-contact-input" class="sl-field-label">
-                    Private follow-up phone or email (withheld from all public views)
+                    Private follow-up phone or email (withheld from public radar)
                   </label>
                   <input
                     id="followup-contact-input"
@@ -252,8 +247,8 @@ import { IncidentReportRecord } from '../../models/safelink.model';
 
               <div class="sl-review-box">
                 <div><strong>Category:</strong> {{ safelink.categoryLabel(category()) }}</div>
-                <div><strong>Channel:</strong> {{ channel() }}</div>
-                <div><strong>Identifier:</strong> <code>{{ defangPreview() || identifier() }}</code></div>
+                <div><strong>Source:</strong> {{ channel() }}</div>
+                <div><strong>Product:</strong> <code>{{ identifier() }}</code></div>
                 <div><strong>Region:</strong> {{ region() }}</div>
               </div>
 
@@ -264,7 +259,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
                   (change)="consentGiven.set(!consentGiven())"
                 />
                 <span>
-                  I confirm this report reflects a genuine concern and does not include private third-party personal documents, in line with Ghana’s Data Protection Act, 2012 (Act 843).
+                  I confirm this report reflects a genuine medicine safety concern and omits private personal health records, in line with Ghana’s Data Protection Act (Act 843).
                 </span>
               </label>
             </div>
@@ -294,7 +289,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
                 [disabled]="isSubmitting()"
                 (click)="onSubmit()"
               >
-                {{ isSubmitting() ? 'Submitting...' : 'Submit report for review' }}
+                {{ isSubmitting() ? 'Submitting...' : 'Submit safety report' }}
               </button>
             }
           </div>
@@ -306,44 +301,11 @@ import { IncidentReportRecord } from '../../models/safelink.model';
 export class ReportIncidentComponent {
   readonly safelink = inject(SafeLinkService);
 
-  readonly step = signal<1 | 2 | 3 | 4>(1);
-  readonly stepTitle = computed(() => {
-    const titles: Record<number, string> = {
-      1: 'What happened',
-      2: 'Channel & contact or link',
-      3: 'Incident details',
-      4: 'Privacy & review'
-    };
-    return titles[this.step()];
-  });
-
-  readonly categories = [
-    { value: 'phishing', label: 'Phishing', desc: 'Fake prize, login, or verification messages' },
-    { value: 'suspicious_phone', label: 'Suspicious phone number', desc: 'Unusual calls or WhatsApp requests' },
-    { value: 'financial_scam', label: 'Financial scam', desc: 'Mobile Money reversals or fake investment fees' },
-    { value: 'impersonation', label: 'Impersonation', desc: 'Pretending to be telecom staff, schools, or officials' },
-    { value: 'online_harassment', label: 'Online harassment', desc: 'Threats, blackmail, or targeted intimidation' },
-    { value: 'suspicious_website', label: 'Suspicious website', desc: 'Deceptive web portals or lookalike domains' },
-    { value: 'spam_unsolicited', label: 'Spam & unsolicited contact', desc: 'Repeated deceptive chain messages' },
-    { value: 'other_abuse', label: 'Other online abuse', desc: 'Another digital safety concern' }
-  ];
-
-  readonly channels = ['WhatsApp', 'SMS / Phone Call', 'Website / Link', 'Facebook / Instagram', 'Email'];
-  readonly regions = [
-    'Volta Region (Sogakope / Ho / Ketu)',
-    'Greater Accra',
-    'Ashanti Region',
-    'Eastern Region',
-    'Central Region',
-    'Northern Region',
-    'Other Ghana / West Africa'
-  ];
-  readonly evidenceOptions = ['Message text', 'Call log', 'MoMo reference', 'Defanged URL'];
-
-  readonly category = signal<string>('phishing');
-  readonly channel = signal<string>('WhatsApp');
+  readonly step = signal<number>(1);
+  readonly category = signal<string>('unregistered_herbal');
+  readonly channel = signal<string>('Open Market');
   readonly identifier = signal<string>('');
-  readonly region = signal<string>('Volta Region (Sogakope / Ho / Ketu)');
+  readonly region = signal<string>('Greater Accra');
   readonly summary = signal<string>('');
   readonly evidenceTypes = signal<Set<string>>(new Set());
   readonly isAnonymous = signal<boolean>(true);
@@ -354,10 +316,79 @@ export class ReportIncidentComponent {
   readonly formError = signal<string | null>(null);
   readonly submittedReport = signal<IncidentReportRecord | null>(null);
 
-  readonly defangPreview = computed(() => {
-    const raw = this.identifier().trim();
-    if (!raw || /^\+?\d[\d\s()-]{6,}$/.test(raw)) return '';
-    return raw.replace(/^https:\/\//i, 'hxxps://').replace(/^http:\/\//i, 'hxxp://').replace(/\./g, '[.]');
+  readonly categories = [
+    {
+      value: 'unregistered_herbal',
+      label: 'Unregistered herbal / OTC',
+      desc: 'No Ghana FDA number on bottle or miracle-cure claims'
+    },
+    {
+      value: 'adulterated_otc',
+      label: 'Suspected hidden drugs',
+      desc: 'Herbal mix or street tablets suspected of hiding painkillers/steroids'
+    },
+    {
+      value: 'counterfeit_suspected',
+      label: 'Suspected counterfeit batch',
+      desc: 'Fake packaging, spelling errors, or ineffective heart/BP medication'
+    },
+    {
+      value: 'degraded_storage',
+      label: 'Loose / heat-degraded strips',
+      desc: 'Cut blister strips sold in open sun without box or expiry date'
+    },
+    {
+      value: 'adverse_reaction',
+      label: 'Unexpected side effect',
+      desc: 'Blood-pressure spike, dizziness, rash, or adverse reaction after taking'
+    },
+    {
+      value: 'expired_repackaged',
+      label: 'Expired or tampered seal',
+      desc: 'Altered expiry date, broken seal, or repackaged tablets'
+    }
+  ];
+
+  readonly channels = [
+    'Open Market',
+    'Street Peddler',
+    'Commercial Bus',
+    'WhatsApp / Social Media',
+    'Unlicensed Chemical Shop',
+    'Licensed Pharmacy / OTCMS'
+  ];
+
+  readonly regions = [
+    'Greater Accra',
+    'Volta Region (Ho & Sogakope)',
+    'Ashanti Region (Kumasi)',
+    'Central Region',
+    'Eastern Region',
+    'Western Region',
+    'Northern Region',
+    'National / Online Delivery'
+  ];
+
+  readonly evidenceOptions = [
+    'No FDA reg number',
+    'Missing outer box',
+    'Broken seal',
+    'Label photo',
+    'WhatsApp claim',
+    'Unexpected BP spike'
+  ];
+
+  readonly stepTitle = computed(() => {
+    switch (this.step()) {
+      case 1:
+        return 'Safety issue';
+      case 2:
+        return 'Source & product';
+      case 3:
+        return 'Observations';
+      default:
+        return 'Privacy & submit';
+    }
   });
 
   constructor() {
@@ -365,67 +396,62 @@ export class ReportIncidentComponent {
       const prefill = this.safelink.prefillReportIdentifier();
       if (prefill) {
         this.identifier.set(prefill);
-        this.step.set(2);
         this.safelink.prefillReportIdentifier.set('');
       }
     });
   }
 
-  toggleEvidence(item: string): void {
+  toggleEvidence(label: string): void {
     const next = new Set(this.evidenceTypes());
-    if (next.has(item)) next.delete(item);
-    else next.add(item);
+    if (next.has(label)) {
+      next.delete(label);
+    } else {
+      next.add(label);
+    }
     this.evidenceTypes.set(next);
-  }
-
-  nextStep(): void {
-    this.formError.set(null);
-    if (this.step() === 2 && !this.identifier().trim()) {
-      this.formError.set('Please enter the suspicious website link or phone number involved.');
-      return;
-    }
-    if (this.step() === 3 && this.summary().trim().length < 10) {
-      this.formError.set('Please write a short description (at least 10 characters) of what happened.');
-      return;
-    }
-    if (this.step() < 4) {
-      this.step.update((s) => (s + 1) as 1 | 2 | 3 | 4);
-    }
   }
 
   prevStep(): void {
     this.formError.set(null);
-    if (this.step() > 1) {
-      this.step.update((s) => (s - 1) as 1 | 2 | 3 | 4);
+    this.step.update((s) => Math.max(1, s - 1));
+  }
+
+  nextStep(): void {
+    this.formError.set(null);
+    if (this.step() === 2 && this.identifier().trim().length < 2) {
+      this.formError.set('Please enter the medicine name, herbal product, batch #, or Ghana FDA #.');
+      return;
     }
+    if (this.step() === 3 && this.summary().trim().length < 10) {
+      this.formError.set('Please briefly describe what you noticed (at least 10 characters).');
+      return;
+    }
+    this.step.update((s) => Math.min(4, s + 1));
   }
 
   async onSubmit(): Promise<void> {
     this.formError.set(null);
     if (!this.consentGiven()) {
-      this.formError.set('Please confirm the privacy and accuracy notice before submitting.');
+      this.formError.set('Please confirm the accuracy and privacy checkbox before submitting.');
       return;
     }
     this.isSubmitting.set(true);
-    try {
-      const res = await this.safelink.submitIncidentReport({
-        identifier: this.identifier(),
-        category: this.category(),
-        channel: this.channel(),
-        region: this.region(),
-        summary: this.summary(),
-        evidenceTypes: Array.from(this.evidenceTypes()),
-        isAnonymous: this.isAnonymous(),
-        followUpContact: this.followUpContact()
-      });
-      if (!res.ok) {
-        this.formError.set(res.error);
-      } else {
-        this.submittedReport.set(res.report);
-      }
-    } finally {
-      this.isSubmitting.set(false);
+    const res = await this.safelink.submitIncidentReport({
+      identifier: this.identifier().trim(),
+      category: this.category(),
+      channel: this.channel(),
+      region: this.region(),
+      summary: this.summary().trim(),
+      evidenceTypes: Array.from(this.evidenceTypes()),
+      isAnonymous: this.isAnonymous(),
+      followUpContact: this.isAnonymous() ? '' : this.followUpContact().trim()
+    });
+    this.isSubmitting.set(false);
+    if (!res.ok) {
+      this.formError.set(res.error);
+      return;
     }
+    this.submittedReport.set(res.report);
   }
 
   resetForm(): void {
@@ -433,7 +459,7 @@ export class ReportIncidentComponent {
     this.step.set(1);
     this.identifier.set('');
     this.summary.set('');
-    this.followUpContact.set('');
+    this.evidenceTypes.set(new Set());
     this.consentGiven.set(false);
     this.formError.set(null);
   }
