@@ -1,78 +1,153 @@
-# Fresnel — Focused Code-Only Lighthouse Autofix (Angular + Node.js)
+# SafeLink Africa — Know Before You Trust
 
-> *"By replacing heavy, solid glass with concentric stepped rings, Augustin-Jean Fresnel captured scattered light and concentrated it into a single, razor-sharp beam visible across the horizon."*
+> **Moderated community threat intelligence, link and phone safety checks, incident reporting, and rural digital safety education (Ghana-first).**
 
-**Fresnel** is a minimal, rounded, friendly multi-flow web application built with **Angular 19** (Standalone Components + Signals) and **Node.js** that runs **Gemini 4 Neon** (`gemini-4-neon`) as a **Managed Agent** (`antigravity-preview-09-2026`).
+[![AWS Amplify Gen 3](https://img.shields.io/badge/Hosted_on-AWS_Amplify_Gen_3-FF9900?logo=amazonwebservices&logoColor=white)](https://preview-lcix--safelink-amplify.amplify.app)
+[![Angular 19](https://img.shields.io/badge/Frontend-Angular_19-DD0031?logo=angular&logoColor=white)](https://angular.dev)
+[![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org)
 
-Like the stepped concentric glass rings of Augustin-Jean Fresnel's lighthouse lens, Fresnel inspects raw repository source code across all four Lighthouse pillars (**Performance**, **Accessibility**, **Best Practices**, and **SEO**) and focuses findings into small, self-contained, atomic Git commits—**strictly through static AST & template analysis without executing servers or builds**.
+- **Live Preview (AWS Amplify Gen 3 — `eu-north-1`):** https://preview-lcix--safelink-amplify.amplify.app
+- **Amplify Deployment Monitor:** https://eu-north-1.console.aws.amazon.com/amplifygen3/apps/safelink-amplify/deployments/preview/s63lryclt8
+- **Hackathon Livestream:** https://www.youtube.com/live/RudxRQam15s?si=E9kmWxC7eAX_b4nb
+- **GitHub Repository:** https://github.com/GodwinOkronipa/SafeLink-Amplify
+
+---
+
+## Overview
+
+**SafeLink Africa** helps everyday users—starting with communities in Ghana and West Africa—verify suspicious links, domains, and phone numbers **before** clicking or sending money.
+
+It pairs a fast, accessible **Angular 19** frontend with a lightweight **Node.js** HTTP API that defangs URLs without fetching them, matches moderated community reports, evaluates offline structural heuristics, and refers confirmed threats to official channels such as **Ghana's Cyber Security Authority (292)**.
+
+> **Important disclaimer:** A community report is a warning signal, not proof of criminal activity. SafeLink Africa complements official reporting channels such as Ghana's Cyber Security Authority (292).
 
 ---
 
 ## Key Features
 
-1. **Interactive Fresnel Lore Tooltip (`Why Fresnel?`)**
-   - Hover or focus over the **Fresnel** brand mark or **"Why Fresnel?"** pill on Step 1 to view the historical quote and explanation of Augustin-Jean Fresnel's 1822 stepped lighthouse lens and how it maps to static Lighthouse code autofix.
-2. **Sandbox Demo Mode (`Try Demo Mode`)**
-   - Test and showcase the entire 4-step workflow (`Enter Repo` → `Managed Agent Typography Narrative` → `Audit Report & Commit Selector` → `Pull Request Dispatched`) against a self-contained synthetic workspace (`fresnel-sandbox/lumina-web-app`) without hitting any public GitHub repositories.
-3. **Angular + Node.js Full-Stack Architecture**
-   - **Frontend (`src/`)**: Angular 19 standalone components (`AppComponent`, `FresnelLogoComponent`), reactive Angular `signal()` and `computed()` state management (`AuditService`), and smooth view-to-view opacity + vertical movement transitions (`cubic-bezier(0.22, 1, 0.36, 1)`).
-   - **Backend (`server/`)**: Zero-dependency Node.js HTTP & REST API server (`server/index.js`, `server/agent-client.js`) and Python Gemini Developer API Managed Agent SDK bridge (`server/neon_managed_agent.py`).
-4. **PR Dispatch or Manual Git `.patch` Download**
-   - Review every atomic commit with inline expandable unified diffs, filter by Lighthouse category, and either dispatch a GitHub Pull Request or download a standard `git format-patch` bundle (`fresnel-lighthouse-fixes.patch`) with step-by-step CLI instructions.
+1. **Safety Checker (`Check Safety`)**
+   - Check URLs, domains, and phone numbers with real-time stage-by-stage NDJSON streaming (`POST /api/safelink/check-stream`).
+   - Defangs URLs safely without visiting or fetching potentially malicious pages.
+   - Displays a clear assessment state (`no_reports`, `suspicious`, `verified_threat`, `insufficient_info`, `official`, `unable_to_check`), risk score, confidence status, and rule-by-rule signal breakdown.
+2. **Incident Reporting & Appeals (`Report`)**
+   - Submit anonymous or follow-up-enabled reports with category, channel, region, summary, and evidence type metadata.
+   - Built-in abuse-prevention rate limiting (`429` with `Retry-After`) and duplicate report tracking.
+   - Fair appeal/challenge flow (`POST /api/safelink/appeals`) so falsely flagged identifiers can be reviewed and cleared.
+3. **Moderated Community Threat Intelligence (`Threat Intelligence`)**
+   - Filterable public feed of verified warnings, items under review, and official indicators by type, status, category, and search query.
+4. **Safety Academy (`Learn`)**
+   - Practical digital safety lessons with checklists, quizzes, and localized **Ewe** and **Twi** guides.
+5. **Moderator Dashboard (`Admin`)**
+   - Passcode-authenticated moderation queue (`/api/admin/*`) for reviewing reports, updating indicator statuses, resolving appeals, and recording an audit log.
 
 ---
 
-## Project Structure (`fresnel/`)
+## Project Structure
 
 ```text
-fresnel/
-├── angular.json                                  # Angular CLI workspace configuration
-├── package.json                                  # Angular + Node.js scripts and dependencies
-├── proxy.conf.json                               # Angular dev-server proxy to Node backend (:4173)
-├── tsconfig.json                                 # TypeScript strict configuration
-├── tsconfig.app.json                             # Angular application TypeScript config
-├── src/                                          # Angular Frontend Source
-│   ├── index.html                                # Root HTML shell with Plus Jakarta Sans & JetBrains Mono
-│   ├── main.ts                                   # Angular bootstrapApplication entry point
-│   ├── styles.scss                               # Minimal, rounded & friendly design system + dark mode
+SafeLink-Amplify/
+├── amplify.jsonc                         # AWS Amplify Gen 3 configuration
+├── angular.json                          # Angular 19 CLI workspace config
+├── package.json                          # Scripts and dependencies
+├── proxy.conf.json                       # Dev-server proxy to Node API
+├── scripts/
+│   └── build.mjs                         # Builds Angular browser bundle + copies server/
+├── server.ts                             # Full-stack Node.js server entrypoint
+├── server/
+│   ├── index.js                          # HTTP server, static hosting, rate limiter, REST/NDJSON API
+│   ├── safelink-engine.js                # Normalization, defanging, heuristics, and risk scoring
+│   ├── safelink-store.js                 # Moderated store, Ghana CSA channels, Safety Academy content
+│   └── data/
+│       └── safelink-store.json           # Seeded pilot threat indicators and store data
+├── src/
+│   ├── index.html                        # Root HTML shell
+│   ├── styles.scss                       # Global styling and design tokens
 │   └── app/
-│       ├── app.config.ts                         # Angular ApplicationConfig (HttpClient provider)
-│       ├── app.component.ts                      # Multi-flow 4-step root component
-│       ├── app.component.html                    # Step 1-4 templates with smooth transitions
-│       ├── app.component.scss                    # Component-scoped transitions
-│       ├── models/
-│       │   └── audit.model.ts                    # TypeScript interfaces (AuditJob, AuditCommit, FresnelLore)
-│       ├── services/
-│       │   └── audit.service.ts                  # Signal-based state & Node API integration
+│       ├── app.component.{ts,html,scss}  # Navigation shell and tab routing
+│       ├── models/safelink.model.ts      # Shared TypeScript interfaces
+│       ├── services/safelink.service.ts  # Signal-based state and API client
 │       └── components/
-│           └── fresnel-logo/
-│               └── fresnel-logo.component.ts     # Lighthouse-Fresnel SVG logo + "Why Fresnel?" tooltip
-├── server/                                       # Node.js Backend & Vertex AI Managed Agent Bridge
-│   ├── index.js                                  # Node HTTP server (serves Angular dist/ or public/ + REST API)
-│   ├── agent-client.js                           # Gemini 4 Neon Managed Agent client (Live + Demo Mode)
-│   └── neon_managed_agent.py                    # Python Gemini Developer API Managed Agent SDK reference implementation
-└── public/                                       # Pre-built browser bundle for instant zero-install execution
-    ├── logo.svg
-    ├── index.html
-    ├── styles.css
-    └── app.js
+│           ├── check-threat/             # URL & phone checker with streaming progress
+│           ├── report-incident/          # Incident reporting & appeal submission
+│           ├── threat-intel/             # Filterable public threat intelligence feed
+│           ├── safety-academy/           # Interactive lessons, quizzes, Ewe & Twi guides
+│           ├── admin-moderation/         # Protected moderator queue & audit log
+│           └── safelink-logo/            # Brand mark component
+└── docs/
+    ├── ARCHITECTURE.md                   # System architecture & Amplify Gen 3 topology
+    ├── API.md                            # Complete REST & NDJSON streaming API reference
+    └── V2_ROADMAP.md                     # v2.0 roadmap & hackathon submission checklist
 ```
 
 ---
 
-## Quick Start
+## Quick Start (Local Development)
 
-### Run the Node.js Server Immediately
-```bash
-cd fresnel
-PORT=4173 npm start
-```
-Then open `http://localhost:4173` in your browser.
+### Prerequisites
+- **Node.js 22+** (Node.js 24 LTS recommended for Amplify Gen 3)
+- **npm**
+- **AWS CLI v2** (only required for deploying to Amplify)
 
-### Full Angular CLI Development Workflow
+### Run Locally
 ```bash
-cd fresnel
 npm install
-npm run start:fullstack
+npm run build
+npm start
 ```
-- `npm run build` compiles the Angular frontend (`src/`) into `dist/fresnel/browser`, which the Node.js server (`server/index.js`) automatically detects and serves.
+Then open `http://localhost:3000` (or the port specified via `PORT` / `--port`).
+
+For separate frontend and backend dev servers with live reload:
+```bash
+# Terminal 1 — Node.js API server
+npm run dev:server
+
+# Terminal 2 — Angular dev server with API proxy
+npm run dev:client
+```
+
+### Environment Variables
+Copy `.env.example` to `.env` for local configuration:
+```bash
+GEMINI_API_KEY="MY_GEMINI_API_KEY"
+SAFELINK_ADMIN_PASSCODE=""
+```
+Never commit `.env` or secret values. For AWS Amplify Gen 3, store secrets using:
+```bash
+aws amplifygen3 var set SAFELINK_ADMIN_PASSCODE "<your-passcode>" --secret
+```
+
+---
+
+## Deploying to AWS Amplify Gen 3
+
+This repository is configured with [`amplify.jsonc`](amplify.jsonc) using `@aws-amplifygen3/adapter-nodejs`:
+- Static Angular frontend: `dist/fresnel/browser`
+- Node.js API compute (`/api/*`): `dist/fresnel/server/server.mjs`
+- Output directory: `.amplify`
+
+```bash
+# Verify AWS credentials
+aws amplifygen3 app list
+
+# Deploy to preview environment
+aws amplifygen3 deploy
+
+# Deploy to production environment (only after preview verification)
+aws amplifygen3 deploy -e production
+```
+
+---
+
+## Documentation
+
+- [Architecture & Deployment Topology](docs/ARCHITECTURE.md)
+- [API Reference (REST & NDJSON Streaming)](docs/API.md)
+- [v2.0 Roadmap & Hackathon Submission Checklist](docs/V2_ROADMAP.md)
+
+---
+
+## Safety & Governance
+
+- URLs are **never fetched** server-side during a safety check—analysis is strictly offline/normalized plus moderated community intelligence.
+- All public submissions pass through **rate limiting** and enter a **moderation queue** before affecting public status labels.
+- Challenged entries can be appealed via the **Appeal** workflow and audited through the moderator log.

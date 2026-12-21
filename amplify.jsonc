@@ -1,0 +1,12 @@
+{
+  "name": "safelink-amplify",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm install",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/fresnel/server/server.mjs --route /api --static-dir dist/fresnel/browser",
+    "output_directory": ".amplify"
+  }
+}
