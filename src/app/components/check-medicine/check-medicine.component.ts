@@ -1,10 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   OnDestroy,
-  OnInit,
-  ViewChild,
   computed,
   inject,
   signal
@@ -13,18 +10,17 @@ import { FormsModule } from '@angular/forms';
 import { SafeMedsService } from '../../services/safemeds.service';
 import { AssessmentState, HealthConditionId, MedicineCheckResult } from '../../models/safemeds.model';
 
-interface StoryScene {
-  index: number;
-  num: string;
-  shortTitle: string;
+interface StoryCard {
+  id: string;
   eyebrow: string;
-  headlinePre: string;
-  headlineAccent: string;
-  headlinePost: string;
-  lead: string;
-  image: string;
+  title: string;
+  body: string;
   statValue: string;
   statLabel: string;
+  image: string;
+  imageAlt: string;
+  objectPosition: string;
+  hasCta?: boolean;
 }
 
 @Component({
@@ -33,62 +29,39 @@ interface StoryScene {
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- FULL-SCREEN SCROLLYTELLING STAGE (Idle Mode) -->
+    <!-- WARM EDITORIAL HOME (Idle Mode) -->
     @if (safemeds.checkPhase() === 'idle') {
-      <div #storyTrack class="sm-story-track" [style.--scene-count]="scenes.length">
-        <div class="sm-story-sticky">
-          <!-- Full-Bleed Crossfading & Subtle Ken-Burns Image Layers -->
-          <div class="sm-story-backdrop" aria-hidden="true">
-            @for (scene of scenes; track scene.index) {
-              <div
-                class="sm-story-slide"
-                [class.is-active]="activeScene() === scene.index"
-                [class.is-past]="activeScene() > scene.index"
-              >
-                <img [src]="scene.image" alt="" [loading]="scene.index === 0 ? 'eager' : 'lazy'" />
-              </div>
-            }
-            <div class="sm-story-scrim"></div>
-          </div>
+      <div class="cm-page">
+        <!-- 1. Editorial Hero -->
+        <section class="cm-hero" aria-labelledby="check-hero-title">
+          <div class="cm-hero__inner">
+            <div class="cm-hero__copy">
+              <p class="cm-eyebrow">
+                <span class="cm-eyebrow__dot" aria-hidden="true"></span>
+                Ghana medicine safety &middot; Free for families
+              </p>
 
-          <!-- Foreground Interactive Content -->
-          <div class="sm-story-inner">
-            <div class="sm-story-main">
-              <!-- Animated Chapter Copy -->
-              @for (scene of scenes; track scene.index) {
-                @if (activeScene() === scene.index) {
-                  <div class="sm-chapter-copy" aria-live="polite">
-                    <div class="sm-chapter-meta">
-                      <span class="sm-chapter-pill">
-                        <span class="sm-live-dot" aria-hidden="true"></span>
-                        {{ scene.num }} · {{ scene.eyebrow }}
-                      </span>
-                      <span class="sm-chapter-stat">
-                        <strong>{{ scene.statValue }}</strong> {{ scene.statLabel }}
-                      </span>
-                    </div>
+              <h1 id="check-hero-title" class="cm-headline">
+                Check any medicine
+                <span class="cm-headline__accent">before they take it.</span>
+              </h1>
 
-                    <h1 id="check-hero-title" class="sm-cinema-title">
-                      {{ scene.headlinePre }}
-                      <span class="sm-cinema-accent">{{ scene.headlineAccent }}</span>
-                      {{ scene.headlinePost }}
-                    </h1>
+              <p class="cm-lead">
+                Look up a tablet box, herbal bottle, or Ghana FDA number to see community warnings
+                and clear advice tailored to your family&rsquo;s health.
+              </p>
 
-                    <p class="sm-cinema-lead">{{ scene.lead }}</p>
-                  </div>
-                }
-              }
-
-              <!-- Floating Frosted-Glass Medicine & Label Scanner Dock -->
-              <div class="sm-glass-dock">
-                <div class="sm-dock-lens" role="group" aria-label="Who are you checking for?">
-                  <span class="sm-dock-lens__label">Checking for:</span>
-                  <div class="sm-dock-lens__pills">
+              <!-- Single Crystal-Clear Scanner Card -->
+              <div class="cm-scanner-card">
+                <div class="cm-condition-group" role="group" aria-label="Who is taking this medicine?">
+                  <span class="cm-label">Who is taking this medicine?</span>
+                  <div class="cm-condition-pills">
                     @for (cond of conditions; track cond.id) {
                       <button
                         type="button"
-                        class="sm-glass-chip"
+                        class="cm-pill"
                         [class.is-selected]="safemeds.selectedCondition() === cond.id"
+                        [attr.aria-pressed]="safemeds.selectedCondition() === cond.id"
                         (click)="safemeds.selectedCondition.set(cond.id)"
                       >
                         {{ cond.label }}
@@ -97,32 +70,25 @@ interface StoryScene {
                   </div>
                 </div>
 
-                <form class="sm-dock-form" (ngSubmit)="onSubmit()" novalidate>
+                <form class="cm-form" (ngSubmit)="onSubmit()" novalidate>
                   <label for="medicine-lookup-input" class="sr-only">
-                    Enter a medicine name, herbal remedy, or Ghana FDA registration number
+                    Enter a medicine name, herbal bottle, or Ghana FDA number
                   </label>
 
-                  <div class="sm-dock-bar">
-                    <span class="sm-dock-search-icon" aria-hidden="true">
-                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <circle cx="9" cy="9" r="5.5" />
-                        <path d="M13.4 13.4L17.2 17.2" stroke-linecap="round" />
-                      </svg>
-                    </span>
+                  <input
+                    id="medicine-lookup-input"
+                    name="identifier"
+                    type="text"
+                    class="cm-search-input"
+                    placeholder="e.g. Omama Herbal, Amlodipine, or FDA #"
+                    [ngModel]="safemeds.checkInput()"
+                    (ngModelChange)="safemeds.checkInput.set($event)"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
 
-                    <input
-                      id="medicine-lookup-input"
-                      name="identifier"
-                      type="text"
-                      class="sm-dock-input"
-                      placeholder="Medicine name, herbal bottle, or Ghana FDA #"
-                      [ngModel]="safemeds.checkInput()"
-                      (ngModelChange)="safemeds.checkInput.set($event)"
-                      autocomplete="off"
-                      spellcheck="false"
-                    />
-
-                    <label class="sm-dock-cam" title="Snap or upload a photo of the medicine box or bottle">
+                  <div class="cm-action-row">
+                    <label class="cm-btn cm-btn--secondary" title="Take or upload a photo of the medicine box or bottle">
                       <input
                         type="file"
                         accept="image/*"
@@ -130,16 +96,19 @@ interface StoryScene {
                         class="sr-only"
                         (change)="onPhotoSelected($event)"
                       />
-                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                        <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H6.8l1-1.5h4.4l1 1.5h2.3A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" stroke-linejoin="round" />
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path
+                          d="M3 6.5A1.5 1.5 0 0 1 4.5 5H6.8l1-1.5h4.4l1 1.5h2.3A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z"
+                          stroke-linejoin="round"
+                        />
                         <circle cx="10" cy="10.5" r="2.6" />
                       </svg>
-                      <span>{{ pendingImageName() ? 'Photo ✓' : 'Photo' }}</span>
+                      <span>{{ pendingImageName() ? 'Photo attached' : 'Take / upload photo' }}</span>
                     </label>
 
                     <button
                       type="submit"
-                      class="sm-dock-submit"
+                      class="cm-btn cm-btn--primary"
                       [disabled]="safemeds.isChecking()"
                     >
                       <span>Check medicine</span>
@@ -150,27 +119,27 @@ interface StoryScene {
                   </div>
 
                   @if (pendingImagePreview(); as preview) {
-                    <div class="sm-dock-photo-strip">
+                    <div class="cm-photo-preview">
                       <img [src]="preview" alt="Uploaded medicine label preview" />
-                      <div>
+                      <div class="cm-photo-preview__meta">
                         <strong>{{ pendingImageName() }}</strong>
-                        <span>Ready to inspect against Ghana FDA format &amp; community warnings</span>
+                        <span>Ready to check against Ghana FDA alerts &amp; community warnings.</span>
                       </div>
-                      <button type="button" class="sm-dock-clear" (click)="clearPhoto()">Remove</button>
+                      <button type="button" class="cm-photo-clear" (click)="clearPhoto()">Remove</button>
                     </div>
                   }
 
                   @if (safemeds.checkError(); as err) {
-                    <p class="sm-dock-error" role="alert">{{ err }}</p>
+                    <p class="cm-error" role="alert">{{ err }}</p>
                   }
                 </form>
 
-                <div class="sm-dock-demos">
-                  <span class="sm-dock-demos__label">Instant check:</span>
+                <div class="cm-examples">
+                  <span class="cm-examples__label">Try:</span>
                   @for (ex of exampleChecks; track ex.value) {
                     <button
                       type="button"
-                      class="sm-sample-pill"
+                      class="cm-example-chip"
                       [attr.data-tone]="ex.tone"
                       (click)="runExample(ex.value)"
                     >
@@ -179,96 +148,128 @@ interface StoryScene {
                   }
                 </div>
               </div>
+            </div>
 
-              <!-- Subtle Swipe / Scroll Cue -->
-              <div class="sm-scroll-cue" [class.is-last]="activeScene() === scenes.length - 1">
-                @if (activeScene() < scenes.length - 1) {
-                  <button type="button" class="sm-scroll-cue__btn" (click)="jumpToScene(activeScene() + 1)">
-                    <span class="sm-scroll-mouse" aria-hidden="true"><span></span></span>
-                    <span>Swipe or scroll for chapter 0{{ activeScene() + 2 }} — {{ scenes[activeScene() + 1].shortTitle }}</span>
-                  </button>
-                } @else {
-                  <button type="button" class="sm-scroll-cue__btn" (click)="safemeds.navigateTo('businesses')">
-                    <span>Explore verified pharmacies &amp; tele-pharmacists →</span>
-                  </button>
-                }
+            <!-- Right Editorial Frame (Father & Son) -->
+            <figure class="cm-hero__media">
+              <div class="cm-photo-frame">
+                <img
+                  src="/assets/scenes/scene-1-family.jpg"
+                  alt="A Ghanaian father and son carefully reading a medicine bottle label together at home."
+                  loading="eager"
+                />
+              </div>
+              <figcaption class="cm-photo-caption">
+                Built to help families catch hidden risks before the first dose.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- 2. Calm 3-Card Community Pulse Strip -->
+        <section class="cm-pulse-section" aria-label="Community safety overview">
+          <div class="cm-container">
+            <div class="cm-pulse-grid">
+              <div class="cm-pulse-card">
+                <strong class="cm-pulse-card__num">{{ safemeds.overview()?.metrics?.verifiedWarnings ?? 2 }}</strong>
+                <span class="cm-pulse-card__label">Verified Alerts</span>
+              </div>
+              <div class="cm-pulse-card">
+                <strong class="cm-pulse-card__num">{{ safemeds.overview()?.metrics?.totalCommunityReports ?? 58 }}</strong>
+                <span class="cm-pulse-card__label">Family Reports</span>
+              </div>
+              <div class="cm-pulse-card">
+                <strong class="cm-pulse-card__num">{{ safemeds.overview()?.metrics?.verifiedProviders ?? 4 }}</strong>
+                <span class="cm-pulse-card__label">Verified Pharmacies</span>
               </div>
             </div>
 
-            <!-- Right-Edge Interactive Chapter Rail -->
-            <nav class="sm-chapter-rail" aria-label="Story chapters">
-              @for (scene of scenes; track scene.index) {
-                <button
-                  type="button"
-                  class="sm-rail-node"
-                  [class.is-active]="activeScene() === scene.index"
-                  [attr.aria-current]="activeScene() === scene.index ? 'step' : null"
-                  (click)="jumpToScene(scene.index)"
-                >
-                  <span class="sm-rail-node__num">{{ scene.num }}</span>
-                  <span class="sm-rail-node__label">{{ scene.shortTitle }}</span>
-                </button>
+            @if (safemeds.recentChecks().length > 0) {
+              <div class="cm-recent-card">
+                <div class="cm-recent-card__head">
+                  <h2>Recent checks in this session</h2>
+                  <button type="button" class="sl-link-btn" (click)="safemeds.clearRecentChecks()">
+                    Clear history
+                  </button>
+                </div>
+                <ul class="cm-recent-list">
+                  @for (item of safemeds.recentChecks(); track item.displayValue) {
+                    <li>
+                      <button type="button" class="cm-recent-row" (click)="runExample(item.rawInput)">
+                        <code>{{ item.displayValue }}</code>
+                        <span class="cm-recent-status">{{ item.statusLabel }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- 3. Scrollable Editorial Story Gallery -->
+        <section class="cm-stories" aria-labelledby="stories-heading">
+          <div class="cm-container">
+            <div class="cm-stories__head">
+              <p class="cm-stories__eyebrow">Why families check here first</p>
+              <h2 id="stories-heading" class="cm-stories__title">
+                Quiet protection grounded in real Ghanaian homes.
+              </h2>
+            </div>
+
+            <div class="cm-story-grid">
+              @for (story of storyCards; track story.id) {
+                <article class="cm-story-card">
+                  <div class="cm-story-card__media">
+                    <img
+                      [src]="story.image"
+                      [alt]="story.imageAlt"
+                      [style.object-position]="story.objectPosition"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div class="cm-story-card__body">
+                    <p class="cm-story-card__eyebrow">{{ story.eyebrow }}</p>
+                    <h3 class="cm-story-card__title">{{ story.title }}</h3>
+                    <p class="cm-story-card__text">{{ story.body }}</p>
+                    <div class="cm-story-card__stat">
+                      <strong>{{ story.statValue }}</strong>
+                      <span>{{ story.statLabel }}</span>
+                    </div>
+                    @if (story.hasCta) {
+                      <button
+                        type="button"
+                        class="cm-btn cm-btn--primary cm-story-card__cta"
+                        (click)="safemeds.navigateTo('businesses')"
+                      >
+                        <span>Visit verified pharmacies</span>
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </article>
               }
-            </nav>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
-
-      <!-- Post-Story Live Community Pulse Band -->
-      <section class="sm-below-fold" aria-label="Community impact overview">
-        <div class="sm-below-fold__inner">
-          <div class="sm-pulse-grid">
-            <div class="sm-pulse-stat">
-              <strong>{{ safemeds.overview()?.metrics?.verifiedWarnings ?? 2 }}</strong>
-              <span>Verified Unsafe / Recalls</span>
-            </div>
-            <div class="sm-pulse-stat">
-              <strong>{{ safemeds.overview()?.metrics?.totalCommunityReports ?? 58 }}</strong>
-              <span>Community Reports</span>
-            </div>
-            <div class="sm-pulse-stat">
-              <strong>{{ safemeds.overview()?.metrics?.verifiedProviders ?? 4 }}</strong>
-              <span>Verified Pharmacies</span>
-            </div>
-          </div>
-
-          @if (safemeds.recentChecks().length > 0) {
-            <div class="sl-recent-section" style="margin-top: 1.5rem;">
-              <div class="sl-recent-head">
-                <h2>Recent checks in this session</h2>
-                <button type="button" class="sl-link-btn" (click)="safemeds.clearRecentChecks()">
-                  Clear history
-                </button>
-              </div>
-              <ul class="sl-recent-list">
-                @for (item of safemeds.recentChecks(); track item.displayValue) {
-                  <li>
-                    <button type="button" class="sl-recent-row" (click)="runExample(item.rawInput)">
-                      <code>{{ item.displayValue }}</code>
-                      <span class="sl-recent-status">{{ item.statusLabel }}</span>
-                    </button>
-                  </li>
-                }
-              </ul>
-            </div>
-          }
-        </div>
-      </section>
     }
 
-    <!-- ACTIVE CHECKING / RESULT WORKSPACE -->
+    <!-- 4. ACTIVE CHECKING / RESULT WORKSPACE -->
     @if (safemeds.checkPhase() !== 'idle') {
       <section class="sl-stage">
-        <div class="sm-workspace">
+        <div class="sm-workspace cm-workspace">
           <div class="sm-workspace-head">
             <div>
-              <span class="sl-meta-kicker">Safety check · {{ activeConditionLabel() }}</span>
+              <span class="sl-meta-kicker">Safety check &middot; {{ activeConditionLabel() }}</span>
               <h1 id="check-hero-title" class="sm-workspace-title">
                 {{ safemeds.activeCheckedQuery() }}
               </h1>
             </div>
-            <button type="button" class="sl-btn sl-btn--outline" (click)="onCheckAnother()">
-              ← Back to scanner
+            <button type="button" class="sl-btn sl-btn--outline cm-back-btn" (click)="onCheckAnother()">
+              &larr; Back to home
             </button>
           </div>
 
@@ -311,8 +312,13 @@ interface StoryScene {
           @if (safemeds.checkPhase() === 'error') {
             <div class="sm-result-shell" role="alert">
               <div class="sm-verdict-banner" data-state="unable_to_check">
-                <strong>Unable to complete the check</strong>
-                <p>{{ safemeds.checkError() }}</p>
+                <div class="sm-verdict-banner__left">
+                  <span class="sm-verdict-icon" aria-hidden="true">&times;</span>
+                  <div>
+                    <h2>Unable to complete the check</h2>
+                    <p style="margin: 0.35rem 0 0;">{{ safemeds.checkError() }}</p>
+                  </div>
+                </div>
               </div>
               <button type="button" class="sl-btn sl-btn--primary" (click)="onCheckAnother()">
                 Try again
@@ -322,6 +328,7 @@ interface StoryScene {
 
           @if (safemeds.checkPhase() === 'result' && safemeds.checkResult(); as result) {
             <div class="sm-result-shell" aria-live="polite">
+              <!-- High-Contrast Traffic-Light Verdict Banner -->
               <div class="sm-verdict-banner" [attr.data-state]="effectiveState(result)">
                 <div class="sm-verdict-banner__left">
                   <span class="sm-verdict-icon" aria-hidden="true">{{ stateSymbol(effectiveState(result)) }}</span>
@@ -334,7 +341,7 @@ interface StoryScene {
                   @if (result.fdaRegNumber) {
                     <span class="sm-fda-pill">FDA: <code>{{ result.fdaRegNumber }}</code></span>
                   }
-                  <div class="sm-risk-meter" [attr.aria-label]="'Risk index ' + result.riskScore + ' out of 100'">
+                  <div class="sm-risk-meter" [attr.aria-label]="'Risk score ' + result.riskScore + ' out of 100'">
                     <span>Risk score: <strong>{{ result.riskScore }}/100</strong></span>
                     <div class="sm-risk-bar">
                       <div class="sm-risk-bar__fill" [style.width.%]="result.riskScore"></div>
@@ -343,22 +350,46 @@ interface StoryScene {
                 </div>
               </div>
 
+              <!-- Condition Consequence Card -->
               @if (result.conditionGuidance; as cg) {
                 <div class="sm-consequence-card" [attr.data-severity]="cg.severity">
                   <div class="sm-consequence-card__head">
                     <div>
-                      <span class="sl-meta-kicker">CONSEQUENCE LENS · {{ cg.conditionLabel }}</span>
+                      <span class="sl-meta-kicker">WHAT THIS MEANS FOR &middot; {{ cg.conditionLabel }}</span>
                       <h3>{{ cg.headline }}</h3>
                     </div>
                     <div class="sm-consequence-controls">
                       <div class="sl-seg-row" role="group" aria-label="Explanation language">
-                        <button type="button" class="sl-seg-btn" [class.is-selected]="resultLang() === 'en'" (click)="setLang('en')">EN</button>
-                        <button type="button" class="sl-seg-btn" [class.is-selected]="resultLang() === 'twi'" (click)="setLang('twi')">Twi</button>
-                        <button type="button" class="sl-seg-btn" [class.is-selected]="resultLang() === 'ewe'" (click)="setLang('ewe')">Ewe</button>
+                        <button
+                          type="button"
+                          class="sl-seg-btn"
+                          [class.is-selected]="resultLang() === 'en'"
+                          (click)="setLang('en')"
+                        >
+                          EN
+                        </button>
+                        <button
+                          type="button"
+                          class="sl-seg-btn"
+                          [class.is-selected]="resultLang() === 'twi'"
+                          (click)="setLang('twi')"
+                        >
+                          Twi
+                        </button>
+                        <button
+                          type="button"
+                          class="sl-seg-btn"
+                          [class.is-selected]="resultLang() === 'ewe'"
+                          (click)="setLang('ewe')"
+                        >
+                          Ewe
+                        </button>
                       </div>
-                      <button type="button" class="sm-listen-btn" (click)="toggleSpeak(cg)">
-                        {{ isSpeaking() ? 'Stop audio' : 'Listen' }}
-                      </button>
+                      @if (resultLang() === 'en') {
+                        <button type="button" class="sm-listen-btn" (click)="toggleSpeak(cg)">
+                          {{ isSpeaking() ? 'Stop audio' : 'Listen' }}
+                        </button>
+                      }
                     </div>
                   </div>
                   <p class="sm-consequence-text">
@@ -375,7 +406,7 @@ interface StoryScene {
 
               <dl class="sl-assessment-grid">
                 <div class="sl-assessment-cell">
-                  <dt>Community reports</dt>
+                  <dt>Family reports</dt>
                   <dd>
                     @if (result.reportCount > 0) {
                       {{ result.reportCount }} moderated {{ result.reportCount === 1 ? 'report' : 'reports' }}
@@ -399,9 +430,10 @@ interface StoryScene {
               </dl>
 
               @if (result.summary) {
-                <p class="sl-result-narrative">{{ result.summary }}</p>
+                <p class="sl-result-narrative cm-result-narrative">{{ result.summary }}</p>
               }
 
+              <!-- WhatsApp Family Check Card -->
               <div class="sm-family-card">
                 <div class="sm-family-card__head">
                   <div>
@@ -417,6 +449,7 @@ interface StoryScene {
                 <pre class="sm-family-card__preview">{{ buildFamilyCardText(result) }}</pre>
               </div>
 
+              <!-- Safe Verified Alternatives -->
               @if (result.recommendedProviders?.length) {
                 <div class="sm-verified-bridge">
                   <div class="sm-verified-bridge__head">
@@ -425,20 +458,25 @@ interface StoryScene {
                       <strong>Consult a verified pharmacist or get sealed FDA-registered refills</strong>
                     </div>
                     <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
-                      Explore all providers →
+                      View all providers &rarr;
                     </button>
                   </div>
                   <div class="sl-two-col">
                     @for (prov of result.recommendedProviders; track prov.id) {
-                      <div class="sm-mini-provider">
+                      <div class="sm-mini-provider cm-provider-card">
                         <div class="sm-mini-provider__top">
                           <strong>{{ prov.businessName }}</strong>
-                          <span class="sl-verified-badge">✓ {{ prov.licenseNumber }}</span>
+                          <span class="sl-verified-badge">&#10003; {{ prov.licenseNumber }}</span>
                         </div>
-                        <p>{{ prov.specialty }} · {{ prov.city }}</p>
-                        <div class="sm-mini-provider__foot">
-                          <span>{{ prov.consultationFee }}</span>
-                          <span>{{ prov.contactPhone }}</span>
+                        <p>{{ prov.specialty }} &middot; {{ prov.city }}</p>
+                        <div class="cm-provider-card__foot">
+                          <span class="cm-provider-fee">{{ prov.consultationFee }}</span>
+                          <a
+                            class="cm-call-link"
+                            [href]="'tel:' + prov.contactPhone"
+                          >
+                            Call / Consult
+                          </a>
                         </div>
                       </div>
                     }
@@ -446,6 +484,7 @@ interface StoryScene {
                 </div>
               }
 
+              <!-- Collapsible Safety Details Reviewed -->
               <div class="sl-details-disclosure">
                 <button
                   type="button"
@@ -453,7 +492,7 @@ interface StoryScene {
                   (click)="showSignals.set(!showSignals())"
                   [attr.aria-expanded]="showSignals()"
                 >
-                  <span>Signals reviewed ({{ result.signals.length }})</span>
+                  <span>Safety details reviewed ({{ result.signals.length }})</span>
                   <span>{{ showSignals() ? 'Hide' : 'View details' }}</span>
                 </button>
                 @if (showSignals()) {
@@ -497,14 +536,761 @@ interface StoryScene {
         </div>
       </section>
     }
-  `
+  `,
+  styles: [`
+    :host {
+      display: block;
+    }
+
+    .cm-page {
+      background: var(--bg-page);
+      color: var(--text-primary);
+      padding-bottom: 4rem;
+    }
+
+    .cm-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* 1. Warm Editorial Hero */
+    .cm-hero {
+      padding: 6.25rem 1.25rem 2.75rem;
+      background: linear-gradient(180deg, rgba(13, 74, 62, 0.04) 0%, transparent 100%);
+    }
+
+    :host-context([data-theme="dark"]) .cm-hero {
+      background: linear-gradient(180deg, rgba(122, 224, 188, 0.05) 0%, transparent 100%);
+    }
+
+    .cm-hero__inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: center;
+      gap: 2.75rem;
+    }
+
+    .cm-hero__copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .cm-eyebrow {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: fit-content;
+      padding: 0.38rem 0.85rem;
+      border-radius: 999px;
+      background: var(--state-info-bg);
+      border: 1px solid var(--state-info-border);
+      color: var(--state-info-fg);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .cm-eyebrow__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald-mid);
+      flex-shrink: 0;
+    }
+
+    :host-context([data-theme="dark"]) .cm-eyebrow__dot {
+      background: var(--mint-accent);
+    }
+
+    .cm-headline {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: clamp(2.2rem, 4.4vw, 3.45rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .cm-headline__accent {
+      display: block;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-weight: 500;
+      color: var(--emerald-deep);
+    }
+
+    :host-context([data-theme="dark"]) .cm-headline__accent {
+      color: var(--mint-accent);
+    }
+
+    .cm-lead {
+      margin: 0;
+      font-size: 1.1rem;
+      line-height: 1.62;
+      color: var(--text-secondary);
+      max-width: 50ch;
+    }
+
+    /* Scanner Card */
+    .cm-scanner-card {
+      margin-top: 0.35rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 22px;
+      padding: 1.4rem;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .cm-condition-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .cm-label {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .cm-condition-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .cm-pill {
+      min-height: 44px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .cm-pill:hover {
+      border-color: var(--emerald-mid);
+      color: var(--text-primary);
+    }
+
+    .cm-pill.is-selected {
+      background: var(--emerald-deep);
+      border-color: var(--emerald-deep);
+      color: #ffffff;
+    }
+
+    :host-context([data-theme="dark"]) .cm-pill.is-selected {
+      background: var(--mint-accent);
+      border-color: var(--mint-accent);
+      color: #06211a;
+    }
+
+    .cm-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .cm-search-input {
+      width: 100%;
+      min-height: 56px;
+      padding: 0.85rem 1.05rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 1.05rem;
+      line-height: 1.4;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .cm-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .cm-search-input:focus {
+      outline: none;
+      border-color: var(--emerald-deep);
+      box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.14);
+    }
+
+    :host-context([data-theme="dark"]) .cm-search-input:focus {
+      border-color: var(--mint-accent);
+      box-shadow: 0 0 0 3px rgba(122, 224, 188, 0.22);
+    }
+
+    .cm-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+    }
+
+    .cm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 52px;
+      padding: 0.75rem 1.15rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1.5px solid transparent;
+      transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .cm-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .cm-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .cm-btn--primary {
+      background: var(--emerald-deep);
+      color: #ffffff;
+    }
+
+    .cm-btn--primary:hover:not(:disabled) {
+      background: var(--emerald-mid);
+      transform: translateY(-1px);
+    }
+
+    :host-context([data-theme="dark"]) .cm-btn--primary {
+      background: var(--mint-accent);
+      color: #06211a;
+    }
+
+    .cm-btn--secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .cm-btn--secondary:hover {
+      background: var(--bg-muted);
+      border-color: var(--emerald-mid);
+    }
+
+    .cm-photo-preview {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 14px;
+      background: var(--state-info-bg);
+      border: 1px solid var(--state-info-border);
+    }
+
+    .cm-photo-preview img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    .cm-photo-preview__meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      font-size: 0.9rem;
+    }
+
+    .cm-photo-preview__meta strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    .cm-photo-preview__meta span {
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+    }
+
+    .cm-photo-clear {
+      border: none;
+      background: transparent;
+      color: var(--terracotta);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      min-height: 40px;
+      padding: 0 0.5rem;
+      cursor: pointer;
+    }
+
+    .cm-error {
+      margin: 0;
+      padding: 0.75rem 0.95rem;
+      border-radius: 12px;
+      background: var(--state-danger-bg);
+      border: 1px solid var(--state-danger-border);
+      color: var(--state-danger-fg);
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .cm-examples {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .cm-examples__label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 0.15rem;
+    }
+
+    .cm-example-chip {
+      min-height: 36px;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .cm-example-chip[data-tone="danger"] {
+      background: var(--state-danger-bg);
+      border-color: var(--state-danger-border);
+      color: var(--state-danger-fg);
+    }
+
+    .cm-example-chip[data-tone="warn"] {
+      background: var(--state-warn-bg);
+      border-color: var(--state-warn-border);
+      color: var(--state-warn-fg);
+    }
+
+    .cm-example-chip[data-tone="safe"] {
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-border);
+      color: var(--state-safe-fg);
+    }
+
+    .cm-example-chip:hover {
+      filter: brightness(0.97);
+    }
+
+    /* Right Hero Photograph */
+    .cm-hero__media {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .cm-photo-frame {
+      overflow: hidden;
+      border-radius: 26px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-muted);
+      box-shadow: var(--shadow-subtle);
+      aspect-ratio: 4 / 3;
+    }
+
+    .cm-photo-frame img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: 62% 20%;
+    }
+
+    .cm-photo-caption {
+      margin: 0;
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      padding: 0 0.25rem;
+    }
+
+    /* 2. Calm 3-Card Community Pulse Strip */
+    .cm-pulse-section {
+      padding: 1.25rem 0 2.5rem;
+    }
+
+    .cm-pulse-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .cm-pulse-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 18px;
+      padding: 1.35rem 1.25rem;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .cm-pulse-card__num {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 3.2vw, 2.65rem);
+      line-height: 1.05;
+      font-weight: 600;
+      color: var(--emerald-deep);
+    }
+
+    :host-context([data-theme="dark"]) .cm-pulse-card__num {
+      color: var(--mint-accent);
+    }
+
+    .cm-pulse-card__label {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .cm-recent-card {
+      margin-top: 1.25rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 18px;
+      padding: 1.25rem;
+    }
+
+    .cm-recent-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .cm-recent-card__head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .cm-recent-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .cm-recent-row {
+      width: 100%;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .cm-recent-row:hover {
+      border-color: var(--emerald-mid);
+    }
+
+    .cm-recent-status {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    /* 3. Scrollable Editorial Story Gallery */
+    .cm-stories {
+      padding: 2.25rem 0 1.5rem;
+    }
+
+    .cm-stories__head {
+      margin-bottom: 1.75rem;
+      max-width: 640px;
+    }
+
+    .cm-stories__eyebrow {
+      margin: 0 0 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-mid);
+    }
+
+    :host-context([data-theme="dark"]) .cm-stories__eyebrow {
+      color: var(--mint-accent);
+    }
+
+    .cm-stories__title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3vw, 2.35rem);
+      font-weight: 500;
+      line-height: 1.18;
+      color: var(--text-primary);
+    }
+
+    .cm-story-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.35rem;
+    }
+
+    .cm-story-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: var(--shadow-subtle);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cm-story-card__media {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: var(--bg-muted);
+    }
+
+    .cm-story-card__media img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .cm-story-card__body {
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      flex: 1;
+    }
+
+    .cm-story-card__eyebrow {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--emerald-mid);
+    }
+
+    :host-context([data-theme="dark"]) .cm-story-card__eyebrow {
+      color: var(--mint-accent);
+    }
+
+    .cm-story-card__title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    .cm-story-card__text {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      flex: 1;
+    }
+
+    .cm-story-card__stat {
+      margin-top: 0.35rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: baseline;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .cm-story-card__stat strong {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--emerald-deep);
+    }
+
+    :host-context([data-theme="dark"]) .cm-story-card__stat strong {
+      color: var(--mint-accent);
+    }
+
+    .cm-story-card__stat span {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .cm-story-card__cta {
+      margin-top: 0.5rem;
+      width: 100%;
+    }
+
+    /* 4. Result Workspace Refinements */
+    .cm-workspace {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .cm-back-btn {
+      min-height: 48px;
+      font-size: 0.96rem;
+    }
+
+    .cm-result-narrative {
+      font-size: 1.05rem;
+      line-height: 1.65;
+    }
+
+    .cm-provider-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .cm-provider-card__foot {
+      margin-top: auto;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .cm-provider-fee {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .cm-call-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      background: var(--emerald-deep);
+      color: #ffffff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .cm-call-link:hover {
+      background: var(--emerald-mid);
+    }
+
+    :host-context([data-theme="dark"]) .cm-call-link {
+      background: var(--mint-accent);
+      color: #06211a;
+    }
+
+    /* Responsive Mobile Polish */
+    @media (max-width: 920px) {
+      .cm-hero {
+        padding: 5.4rem 1rem 2rem;
+      }
+
+      .cm-hero__inner {
+        grid-template-columns: 1fr;
+        gap: 1.75rem;
+      }
+
+      .cm-story-grid {
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+      }
+
+      .cm-pulse-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+
+      .cm-pulse-card {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem 1.2rem;
+      }
+
+      .cm-page {
+        padding-bottom: 6.5rem;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .cm-scanner-card {
+        padding: 1.1rem;
+        border-radius: 18px;
+      }
+
+      .cm-action-row {
+        grid-template-columns: 1fr;
+      }
+
+      .cm-btn {
+        width: 100%;
+      }
+
+      .cm-photo-frame {
+        border-radius: 20px;
+      }
+
+      .cm-recent-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+      }
+    }
+  `]
 })
-export class CheckMedicineComponent implements OnInit, OnDestroy {
+export class CheckMedicineComponent implements OnDestroy {
   readonly safemeds = inject(SafeMedsService);
 
-  @ViewChild('storyTrack') storyTrack?: ElementRef<HTMLElement>;
-
-  readonly activeScene = signal<number>(0);
   readonly showSignals = signal<boolean>(false);
   readonly resultLang = signal<'en' | 'twi' | 'ewe'>('en');
   readonly familyCardCopied = signal<boolean>(false);
@@ -515,68 +1301,10 @@ export class CheckMedicineComponent implements OnInit, OnDestroy {
   readonly pendingImageName = signal<string | null>(null);
   readonly pendingImagePreview = signal<string | null>(null);
 
-  private rafId: number | null = null;
-  private readonly boundScroll = () => this.onWindowScroll();
-
-  readonly scenes: StoryScene[] = [
-    {
-      index: 0,
-      num: '01',
-      shortTitle: 'Family Care',
-      eyebrow: 'THE COUNTER AT HOME',
-      headlinePre: 'Before they take it, know what’s',
-      headlineAccent: 'really',
-      headlinePost: 'inside.',
-      lead: 'Check any medicine box, herbal bottle, or Ghana FDA number against live community warnings and real risks for aging parents.',
-      image: '/assets/scenes/scene-1-family.jpg',
-      statValue: '500K',
-      statLabel: 'annual deaths from fake & substandard meds across Africa'
-    },
-    {
-      index: 1,
-      num: '02',
-      shortTitle: 'Heart Risk',
-      eyebrow: 'THE SILENT CARDIAC BLIND SPOT',
-      headlinePre: 'Fast pain relief shouldn’t put a',
-      headlineAccent: 'heart',
-      headlinePost: 'in danger.',
-      lead: 'Unregistered herbal tonics and street painkillers have repeatedly tested positive for hidden steroids and NSAIDs that spike blood pressure and clash with heart prescriptions.',
-      image: '/assets/scenes/scene-2-heart.jpg',
-      statValue: '1 in 3',
-      statLabel: 'Ghanaian adults live with high blood pressure'
-    },
-    {
-      index: 2,
-      num: '03',
-      shortTitle: 'Community',
-      eyebrow: 'COLLECTIVE NEIGHBORHOOD MEMORY',
-      headlinePre: 'One family’s warning shields',
-      headlineAccent: 'thousands',
-      headlinePost: 'tomorrow.',
-      lead: 'Generic AI chats don’t know what your neighbors reported yesterday. SafeMeds connects real household reports with plain guidance in English, Twi, and Ewe.',
-      image: '/assets/scenes/scene-3-community.jpg',
-      statValue: '34.6%',
-      statLabel: 'failure rate among unregistered medicines'
-    },
-    {
-      index: 3,
-      num: '04',
-      shortTitle: 'Pharmacies',
-      eyebrow: 'FREE FOR FAMILIES · VERIFIED PROVIDERS',
-      headlinePre: 'Go straight from a warning to a',
-      headlineAccent: 'trusted',
-      headlinePost: 'pharmacist.',
-      lead: 'Every check stays free for families—funded by licensed pharmacies and tele-pharmacists verified against Pharmacy Council Ghana credentials.',
-      image: '/assets/scenes/scene-4-pharmacy.jpg',
-      statValue: '100%',
-      statLabel: 'license-verified pharmacy & tele-pharmacist partners'
-    }
-  ];
-
   readonly conditions: { id: HealthConditionId; label: string }[] = [
     { id: 'heart', label: 'Heart & BP' },
     { id: 'diabetes', label: 'Diabetes' },
-    { id: 'kidney', label: 'Kidney & Liver' },
+    { id: 'kidney', label: 'Kidney' },
     { id: 'pregnancy', label: 'Pregnancy' },
     { id: 'general', label: 'General' }
   ];
@@ -586,6 +1314,43 @@ export class CheckMedicineComponent implements OnInit, OnDestroy {
     { label: 'Nkoyo Tablets', value: 'Nkoyo / Nnompe Nnompe', tone: 'danger' },
     { label: 'Amlodipine #AM-409', value: 'Amlodipine 10mg Batch AM-409', tone: 'warn' },
     { label: 'FDA/SD.233-04192', value: 'FDA/SD.233-04192', tone: 'safe' }
+  ];
+
+  readonly storyCards: StoryCard[] = [
+    {
+      id: 'heart-risk',
+      eyebrow: 'Heart & Blood Pressure',
+      title: 'The silent heart risk',
+      body: '1 in 3 Ghanaian adults live with high blood pressure. Unregistered herbal bottles and street painkillers have repeatedly been found with hidden steroids and NSAIDs that spike blood pressure and clash with daily prescriptions.',
+      statValue: '1 in 3',
+      statLabel: 'adults living with high BP',
+      image: '/assets/scenes/scene-2-heart.jpg',
+      imageAlt: 'An elderly Ghanaian woman resting peacefully while checking her heart health medicine at home.',
+      objectPosition: 'center 25%'
+    },
+    {
+      id: 'community-memory',
+      eyebrow: 'Shared Family Memory',
+      title: 'One warning shields thousands',
+      body: 'Generic chat apps cannot remember what your neighbors reported yesterday. SafeMeds keeps a shared community memory of bad batches and side effects with plain guidance in English, Twi, and Ewe.',
+      statValue: '3 languages',
+      statLabel: 'English, Twi & Ewe guides',
+      image: '/assets/scenes/scene-3-community.jpg',
+      imageAlt: 'Ghanaian neighbors sharing medicine safety alerts together in their community.',
+      objectPosition: 'center 25%'
+    },
+    {
+      id: 'verified-pharmacist',
+      eyebrow: 'Trusted Next Step',
+      title: 'Talk to a verified pharmacist',
+      body: 'SafeMeds stays free for families. Every check connects you directly to pharmacies, clinics, and tele-pharmacists verified against Pharmacy Council Ghana credentials.',
+      statValue: '100%',
+      statLabel: 'license-verified partners',
+      image: '/assets/scenes/scene-4-pharmacy.jpg',
+      imageAlt: 'A smiling licensed Ghanaian pharmacist counseling a patient across the pharmacy counter.',
+      objectPosition: 'center 20%',
+      hasCta: true
+    }
   ];
 
   readonly activeConditionLabel = computed(() => {
@@ -600,49 +1365,8 @@ export class CheckMedicineComponent implements OnInit, OnDestroy {
     return Math.min(100, Math.round((doneCount / stages.length) * 100) + activeBonus);
   });
 
-  ngOnInit(): void {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('scroll', this.boundScroll, { passive: true });
-    }
-  }
-
   ngOnDestroy(): void {
     this.stopSpeak();
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('scroll', this.boundScroll);
-      if (this.rafId !== null) {
-        window.cancelAnimationFrame(this.rafId);
-      }
-    }
-  }
-
-  private onWindowScroll(): void {
-    if (typeof window === 'undefined' || this.rafId !== null) return;
-    this.rafId = window.requestAnimationFrame(() => {
-      this.rafId = null;
-      const trackEl = this.storyTrack?.nativeElement;
-      if (!trackEl) return;
-      const rect = trackEl.getBoundingClientRect();
-      const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-      const scrolled = Math.min(scrollable, Math.max(0, -rect.top));
-      const ratio = scrolled / scrollable;
-      const idx = Math.min(this.scenes.length - 1, Math.floor(ratio * this.scenes.length));
-      if (this.activeScene() !== idx) {
-        this.activeScene.set(idx);
-      }
-    });
-  }
-
-  jumpToScene(index: number): void {
-    if (typeof window === 'undefined') return;
-    const clamped = Math.max(0, Math.min(this.scenes.length - 1, index));
-    this.activeScene.set(clamped);
-    const trackEl = this.storyTrack?.nativeElement;
-    if (!trackEl) return;
-    const trackTop = trackEl.offsetTop;
-    const scrollable = Math.max(0, trackEl.offsetHeight - window.innerHeight);
-    const targetY = trackTop + (clamped / Math.max(1, this.scenes.length - 0.15)) * scrollable;
-    window.scrollTo({ top: targetY, behavior: 'smooth' });
   }
 
   setLang(lang: 'en' | 'twi' | 'ewe'): void {
@@ -651,19 +1375,15 @@ export class CheckMedicineComponent implements OnInit, OnDestroy {
   }
 
   toggleSpeak(cg: { headline: string; detail: string; localGuides: { twi: string; ewe: string } }): void {
+    if (this.resultLang() !== 'en') return;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (this.isSpeaking()) {
       this.stopSpeak();
       return;
     }
-    const text =
-      this.resultLang() === 'twi'
-        ? cg.localGuides.twi
-        : this.resultLang() === 'ewe'
-          ? cg.localGuides.ewe
-          : `${cg.headline}. ${cg.detail}`;
+    const text = `${cg.headline}. ${cg.detail}`;
     const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 0.94;
+    utter.rate = 0.92;
     utter.onend = () => this.isSpeaking.set(false);
     utter.onerror = () => this.isSpeaking.set(false);
     this.isSpeaking.set(true);
@@ -745,7 +1465,7 @@ export class CheckMedicineComponent implements OnInit, OnDestroy {
       `Product: ${result.query.displayValue}`,
       `Status: ${result.statusLabel}`,
       result.fdaRegNumber ? `Ghana FDA Reg #: ${result.fdaRegNumber}` : null,
-      result.reportCount > 0 ? `Community reports: ${result.reportCount}` : null,
+      result.reportCount > 0 ? `Family reports: ${result.reportCount}` : null,
       cond ? `Why it matters: ${cond.detail}` : null,
       `Next step: ${result.recommendedAction}`,
       `Ghana FDA Helpline: 0800 151 000 | WhatsApp 055 111 2224`

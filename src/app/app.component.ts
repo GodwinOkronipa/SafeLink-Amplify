@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { SafeMedsService } from './services/safemeds.service';
 import { SafeMedsLogoComponent } from './components/safemeds-logo/safemeds-logo.component';
 import { CheckMedicineComponent } from './components/check-medicine/check-medicine.component';
@@ -27,10 +27,6 @@ import { NavTab } from './models/safemeds.model';
 })
 export class AppComponent implements OnInit {
   readonly safemeds = inject(SafeMedsService);
-
-  readonly isFullBleedHero = computed(
-    () => this.safemeds.activeTab() === 'check' && this.safemeds.checkPhase() === 'idle'
-  );
 
   readonly desktopNavItems: { id: NavTab; label: string }[] = [
     { id: 'check', label: 'Check Medicine' },

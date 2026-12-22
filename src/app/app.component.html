@@ -1,15 +1,15 @@
 <a class="skip-link" href="#main-stage">Skip to main content</a>
 
-<!-- Suspended Floating Glass Pill Navbar -->
-<header class="sm-nav-wrap" [class.is-over-cinema]="isFullBleedHero()" role="banner">
-  <div class="sm-nav-pill">
+<!-- Clean, Calm Single-Row Top Header -->
+<header class="sm-header" role="banner">
+  <div class="sm-header__inner">
     <button
       type="button"
       class="sm-brand-btn"
-      aria-label="SafeMeds Africa — Check Medicine"
+      aria-label="SafeMeds Africa — Home"
       (click)="safemeds.navigateTo('check')"
     >
-      <app-safemeds-logo [compact]="false" [inverted]="isFullBleedHero() || safemeds.theme() === 'dark'" />
+      <app-safemeds-logo [compact]="false" [inverted]="safemeds.theme() === 'dark'" />
     </button>
 
     <nav class="sm-nav-links" aria-label="Primary navigation">
@@ -34,22 +34,23 @@
         aria-label="Ghana Food and Drugs Authority reporting helpline"
       >
         <span class="sm-fda-btn__dot" aria-hidden="true"></span>
-        <span>FDA Helpline</span>
+        <span class="sm-fda-btn__full">FDA Helpline</span>
+        <span class="sm-fda-btn__short">FDA Help</span>
       </button>
 
       <button
         type="button"
         class="sm-theme-btn"
-        aria-label="Toggle light and dark theme"
-        title="Toggle light or dark theme"
+        [attr.aria-label]="safemeds.theme() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
+        [title]="safemeds.theme() === 'light' ? 'Switch to dark mode' : 'Switch to light mode'"
         (click)="safemeds.toggleTheme()"
       >
         @if (safemeds.theme() === 'light') {
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M16.8 11.7A7 7 0 1 1 8.3 3.2a5.5 5.5 0 0 0 8.5 8.5z" stroke-linejoin="round" />
           </svg>
         } @else {
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <circle cx="10" cy="10" r="3.6" />
             <path d="M10 2.2v1.8M10 16v1.8M3.9 3.9l1.3 1.3M14.8 14.8l1.3 1.3M2.2 10H4M16 10h1.8M3.9 16.1l1.3-1.3M14.8 5.2l1.3-1.3" stroke-linecap="round" />
           </svg>
@@ -59,7 +60,7 @@
   </div>
 </header>
 
-<main id="main-stage" [class.sl-stage]="safemeds.activeTab() !== 'check'" [class.sm-stage-padded]="safemeds.activeTab() !== 'check'" tabindex="-1">
+<main id="main-stage" class="sl-stage" tabindex="-1">
   @switch (safemeds.activeTab()) {
     @case ('check') {
       <app-check-medicine />
@@ -82,7 +83,7 @@
   }
 </main>
 
-<!-- Floating Glass Mobile Bottom Bar -->
+<!-- Fixed 5-Column Mobile Bottom Navigation -->
 <nav class="sl-mobile-bar" aria-label="Mobile navigation">
   @for (item of mobileNavItems; track item.id) {
     <button
@@ -95,33 +96,33 @@
       <span class="sl-mobile-bar__icon" aria-hidden="true">
         @switch (item.id) {
           @case ('check') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <circle cx="9" cy="9" r="5.5" />
-              <path d="M13.2 13.2L17 17" stroke-linecap="round" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16L20.5 20.5" stroke-linecap="round" />
             </svg>
           }
           @case ('radar') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M3 14.5L7.5 10l3.5 3 6-7" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M14 6h3v3" stroke-linecap="round" stroke-linejoin="round" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 17l5-5 4 3.5L20 8" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M16 8h4v4" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           }
           @case ('report') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M10 3.5L17 16H3L10 3.5Z" stroke-linejoin="round" />
-              <path d="M10 8.5V11.5M10 13.8V14" stroke-linecap="round" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 4L21 19H3L12 4Z" stroke-linejoin="round" />
+              <path d="M12 10v4M12 16.5v.5" stroke-linecap="round" />
             </svg>
           }
           @case ('businesses') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="3.5" y="4.5" width="13" height="12" rx="1.8" />
-              <path d="M10 8v5M7.5 10.5h5" stroke-linecap="round" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="5" width="16" height="14" rx="2.5" />
+              <path d="M12 9v6M9 12h6" stroke-linecap="round" />
             </svg>
           }
           @case ('academy') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h4.5v12H5a1.5 1.5 0 0 0-1.5 1.5V5.5Z" />
-              <path d="M16.5 5.5A1.5 1.5 0 0 0 15 4h-4.5v12H15a1.5 1.5 0 0 1 1.5 1.5V5.5Z" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 6.5A2 2 0 0 1 6 4.5h5v14H6a2 2 0 0 0-2 2V6.5Z" stroke-linejoin="round" />
+              <path d="M20 6.5a2 2 0 0 0-2-2h-5v14h5a2 2 0 0 1 2 2V6.5Z" stroke-linejoin="round" />
             </svg>
           }
         }
@@ -135,11 +136,11 @@
   <div class="sl-footer__inner">
     <div class="sl-footer__brand">
       <strong>SafeMeds Africa</strong>
-      <span>Know Before You Take · Community medicine safety, cardiac risk awareness &amp; verified pharmacies</span>
+      <span>Know before you take · Community medicine safety, heart-risk awareness &amp; verified pharmacies</span>
     </div>
 
     <div class="sl-footer__meta">
-      <span>Official Ghana FDA: Toll-Free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong></span>
+      <span>Ghana FDA: Toll-Free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong></span>
       <span>Public Health Act (Act 851) · Act 843</span>
       <button
         type="button"
@@ -162,11 +163,11 @@
       (click)="$event.stopPropagation()"
     >
       <div class="sl-modal__head">
-        <p class="sl-eyebrow">OFFICIAL NATIONAL MEDICINES AUTHORITY</p>
+        <p class="sl-eyebrow">Official National Medicines Authority</p>
         <h2 id="fda-modal-title">{{ safemeds.fdaChannels().organization }}</h2>
       </div>
       <p class="sl-page-lead">
-        SafeMeds Africa helps families and chronic-care patients spot unregistered, adulterated, and substandard medicines early. For official registration verification, batch recalls, or adverse drug reactions in Ghana, contact the Food and Drugs Authority directly.
+        SafeMeds Africa helps families and older adults spot unregistered, adulterated, and substandard medicines early. For official registration verification, batch recalls, or adverse drug reactions in Ghana, contact the Food and Drugs Authority directly.
       </p>
       <dl class="sl-assessment-grid">
         <div class="sl-assessment-cell">
