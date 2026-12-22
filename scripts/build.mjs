@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.join(__dirname, '..');
-const DIST_DIR = path.join(ROOT_DIR, 'dist', 'fresnel');
+const DIST_DIR = path.join(ROOT_DIR, 'dist', 'safemeds');
 const DIST_SERVER_DIR = path.join(DIST_DIR, 'server');
 
 function copyDirRecursive(srcDir, destDir) {
@@ -27,12 +27,9 @@ function buildApp() {
   const angularJsonPath = path.join(ROOT_DIR, 'angular.json');
   const angularConfig = JSON.parse(fs.readFileSync(angularJsonPath, 'utf-8'));
 
-  // Temporarily omit outputMode during ng build so @angular-devkit/build-angular:application
-  // builds dist/fresnel/browser without requiring @angular/ssr, then restore outputMode: "server"
-  // in finally so AI Studio's archive handler packages the full-stack server bundle (app.tar.gz).
   const cliConfig = structuredClone(angularConfig);
-  if (cliConfig?.projects?.fresnel?.architect?.build?.options) {
-    delete cliConfig.projects.fresnel.architect.build.options.outputMode;
+  if (cliConfig?.projects?.safemeds?.architect?.build?.options) {
+    delete cliConfig.projects.safemeds.architect.build.options.outputMode;
   }
 
   fs.writeFileSync(angularJsonPath, JSON.stringify(cliConfig, null, 2) + '\n', 'utf-8');
@@ -46,8 +43,8 @@ function buildApp() {
     });
     buildStatus = res.status ?? 1;
   } finally {
-    if (angularConfig?.projects?.fresnel?.architect?.build?.options) {
-      angularConfig.projects.fresnel.architect.build.options.outputMode = 'server';
+    if (angularConfig?.projects?.safemeds?.architect?.build?.options) {
+      angularConfig.projects.safemeds.architect.build.options.outputMode = 'server';
     }
     fs.writeFileSync(angularJsonPath, JSON.stringify(angularConfig, null, 2) + '\n', 'utf-8');
   }
@@ -56,10 +53,8 @@ function buildApp() {
     process.exit(buildStatus);
   }
 
-  // Copy backend server/, agent/, public/, server.ts, and metadata.json into dist/fresnel/
   fs.mkdirSync(DIST_SERVER_DIR, { recursive: true });
   copyDirRecursive(path.join(ROOT_DIR, 'server'), DIST_SERVER_DIR);
-  copyDirRecursive(path.join(ROOT_DIR, 'agent'), path.join(DIST_DIR, 'agent'));
   copyDirRecursive(path.join(ROOT_DIR, 'public'), path.join(DIST_DIR, 'public'));
 
   for (const rootFile of ['server.ts', 'metadata.json', '.env.example']) {
@@ -69,11 +64,10 @@ function buildApp() {
     }
   }
 
-  // Create dist/fresnel/server/server.mjs entrypoint expected by AI Studio full-stack Angular deployment
-  const serverMjsContent = `import { startFresnelServer, resolvePortAndHost } from './index.js';
+  const serverMjsContent = `import { startSafeMedsServer, resolvePortAndHost } from './index.js';
 
 const { port, host } = resolvePortAndHost();
-startFresnelServer(port, host);
+startSafeMedsServer(port, host);
 `;
   fs.writeFileSync(path.join(DIST_SERVER_DIR, 'server.mjs'), serverMjsContent, 'utf-8');
 }

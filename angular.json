@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "fresnel": {
+    "safemeds": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -18,7 +18,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/fresnel",
+            "outputPath": "dist/safemeds",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -32,11 +32,6 @@
                 "glob": "logo.svg",
                 "input": "public",
                 "output": "/"
-              },
-              {
-                "glob": "**/*",
-                "input": "public/assets/aistudio",
-                "output": "/assets/aistudio"
               }
             ],
             "styles": [
@@ -61,10 +56,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "fresnel:build:production"
+              "buildTarget": "safemeds:build:production"
             },
             "development": {
-              "buildTarget": "fresnel:build:development"
+              "buildTarget": "safemeds:build:development"
             }
           },
           "defaultConfiguration": "development"

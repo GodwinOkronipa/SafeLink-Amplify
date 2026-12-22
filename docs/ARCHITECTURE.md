@@ -7,10 +7,10 @@ This document describes the **SafeMeds Africa** v2.0 architecture running on **A
 ```mermaid
 flowchart LR
     U[Patient / Family / Pharmacy] --> AMP[AWS Amplify Gen 3 Hosting & WAF]
-    AMP -->|"Static SPA (/*)"| SPA["Angular 19 Frontend<br/>dist/fresnel/browser"]
-    AMP -->|"API Compute (/api/*)"| API["Node.js Server Adapter<br/>dist/fresnel/server/server.mjs"]
-    API --> ENG["Medicine & Consequence Engine<br/>server/safelink-engine.js"]
-    API --> STORE["Moderated Store<br/>server/safelink-store.js"]
+    AMP -->|"Static SPA (/*)"| SPA["Angular 19 Frontend<br/>dist/safemeds/browser"]
+    AMP -->|"API Compute (/api/*)"| API["Node.js Server Adapter<br/>dist/safemeds/server/server.mjs"]
+    API --> ENG["Medicine & Consequence Engine<br/>server/safemeds-engine.js"]
+    API --> STORE["Moderated Store<br/>server/safemeds-store.js"]
     STORE -->|"Server-side @aws-amplifygen3/db-js"| PG[("AWS Amplify Gen 3<br/>Managed PostgreSQL")]
 ```
 

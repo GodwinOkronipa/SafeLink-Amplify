@@ -1,24 +1,24 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
-import { SafeLinkService } from './services/safelink.service';
-import { SafeLinkLogoComponent } from './components/safelink-logo/safelink-logo.component';
-import { CheckThreatComponent } from './components/check-threat/check-threat.component';
-import { ReportIncidentComponent } from './components/report-incident/report-incident.component';
-import { ThreatIntelComponent } from './components/threat-intel/threat-intel.component';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { SafeMedsService } from './services/safemeds.service';
+import { SafeMedsLogoComponent } from './components/safemeds-logo/safemeds-logo.component';
+import { CheckMedicineComponent } from './components/check-medicine/check-medicine.component';
+import { ReportMedicineComponent } from './components/report-medicine/report-medicine.component';
+import { SafetyRadarComponent } from './components/safety-radar/safety-radar.component';
 import { ForBusinessesComponent } from './components/for-businesses/for-businesses.component';
-import { SafetyAcademyComponent } from './components/safety-academy/safety-academy.component';
+import { HealthAcademyComponent } from './components/health-academy/health-academy.component';
 import { AdminModerationComponent } from './components/admin-moderation/admin-moderation.component';
-import { NavTab } from './models/safelink.model';
+import { NavTab } from './models/safemeds.model';
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
-    SafeLinkLogoComponent,
-    CheckThreatComponent,
-    ReportIncidentComponent,
-    ThreatIntelComponent,
+    SafeMedsLogoComponent,
+    CheckMedicineComponent,
+    ReportMedicineComponent,
+    SafetyRadarComponent,
     ForBusinessesComponent,
-    SafetyAcademyComponent,
+    HealthAcademyComponent,
     AdminModerationComponent
   ],
   templateUrl: './app.component.html',
@@ -26,25 +26,29 @@ import { NavTab } from './models/safelink.model';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AppComponent implements OnInit {
-  readonly safelink = inject(SafeLinkService);
+  readonly safemeds = inject(SafeMedsService);
 
-  readonly desktopNavItems: { id: NavTab; label: string; isPrimary?: boolean }[] = [
-    { id: 'check', label: 'Check Medicine', isPrimary: true },
+  readonly isFullBleedHero = computed(
+    () => this.safemeds.activeTab() === 'check' && this.safemeds.checkPhase() === 'idle'
+  );
+
+  readonly desktopNavItems: { id: NavTab; label: string }[] = [
+    { id: 'check', label: 'Check Medicine' },
+    { id: 'radar', label: 'Safety Radar' },
     { id: 'report', label: 'Report' },
-    { id: 'intel', label: 'Safety Radar' },
     { id: 'businesses', label: 'For Businesses' },
     { id: 'academy', label: 'Learn' }
   ];
 
   readonly mobileNavItems: { id: NavTab; label: string }[] = [
     { id: 'check', label: 'Check' },
+    { id: 'radar', label: 'Radar' },
     { id: 'report', label: 'Report' },
-    { id: 'intel', label: 'Radar' },
     { id: 'businesses', label: 'Providers' },
     { id: 'academy', label: 'Learn' }
   ];
 
   ngOnInit(): void {
-    void this.safelink.initialize();
+    void this.safemeds.initialize();
   }
 }

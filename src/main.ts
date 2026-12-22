@@ -3,5 +3,5 @@ import { appConfig } from './app/app.config';
 import { AppComponent } from './app/app.component';
 
 bootstrapApplication(AppComponent, appConfig).catch((err) =>
-  console.error('SafeLink Africa bootstrap error:', err)
+  console.error('SafeMeds Africa bootstrap error:', err)
 );

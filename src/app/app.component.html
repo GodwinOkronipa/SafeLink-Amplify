@@ -1,55 +1,55 @@
 <a class="skip-link" href="#main-stage">Skip to main content</a>
 
-<!-- Midnight Navy Top Navigation -->
-<header class="sl-topbar" role="banner">
-  <div class="sl-topbar__inner">
+<!-- Suspended Floating Glass Pill Navbar -->
+<header class="sm-nav-wrap" [class.is-over-cinema]="isFullBleedHero()" role="banner">
+  <div class="sm-nav-pill">
     <button
       type="button"
-      class="sl-logo-trigger"
+      class="sm-brand-btn"
       aria-label="SafeMeds Africa — Check Medicine"
-      (click)="safelink.navigateTo('check')"
+      (click)="safemeds.navigateTo('check')"
     >
-      <app-safelink-logo [compact]="true" [inverted]="true" />
+      <app-safemeds-logo [compact]="false" [inverted]="isFullBleedHero() || safemeds.theme() === 'dark'" />
     </button>
 
-    <nav class="sl-desktop-nav" aria-label="Primary navigation">
+    <nav class="sm-nav-links" aria-label="Primary navigation">
       @for (item of desktopNavItems; track item.id) {
         <button
           type="button"
-          class="sl-desktop-nav__link"
-          [class.is-primary]="item.isPrimary"
-          [class.is-active]="safelink.activeTab() === item.id"
-          [attr.aria-current]="safelink.activeTab() === item.id ? 'page' : null"
-          (click)="safelink.navigateTo(item.id)"
+          class="sm-nav-item"
+          [class.is-active]="safemeds.activeTab() === item.id"
+          [attr.aria-current]="safemeds.activeTab() === item.id ? 'page' : null"
+          (click)="safemeds.navigateTo(item.id)"
         >
           {{ item.label }}
         </button>
       }
     </nav>
 
-    <div class="sl-topbar__utilities">
+    <div class="sm-nav-actions">
       <button
         type="button"
-        class="sl-csa-link"
-        (click)="safelink.showCsaModal.set(true)"
+        class="sm-fda-btn"
+        (click)="safemeds.showFdaModal.set(true)"
         aria-label="Ghana Food and Drugs Authority reporting helpline"
       >
-        <span>Ghana FDA</span>
+        <span class="sm-fda-btn__dot" aria-hidden="true"></span>
+        <span>FDA Helpline</span>
       </button>
 
       <button
         type="button"
-        class="sl-icon-btn"
+        class="sm-theme-btn"
         aria-label="Toggle light and dark theme"
         title="Toggle light or dark theme"
-        (click)="safelink.toggleTheme()"
+        (click)="safemeds.toggleTheme()"
       >
-        @if (safelink.theme() === 'light') {
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        @if (safemeds.theme() === 'light') {
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <path d="M16.8 11.7A7 7 0 1 1 8.3 3.2a5.5 5.5 0 0 0 8.5 8.5z" stroke-linejoin="round" />
           </svg>
         } @else {
-          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <circle cx="10" cy="10" r="3.6" />
             <path d="M10 2.2v1.8M10 16v1.8M3.9 3.9l1.3 1.3M14.8 14.8l1.3 1.3M2.2 10H4M16 10h1.8M3.9 16.1l1.3-1.3M14.8 5.2l1.3-1.3" stroke-linecap="round" />
           </svg>
@@ -59,22 +59,22 @@
   </div>
 </header>
 
-<main id="main-stage" class="sl-stage" tabindex="-1">
-  @switch (safelink.activeTab()) {
+<main id="main-stage" [class.sl-stage]="safemeds.activeTab() !== 'check'" [class.sm-stage-padded]="safemeds.activeTab() !== 'check'" tabindex="-1">
+  @switch (safemeds.activeTab()) {
     @case ('check') {
-      <app-check-threat />
+      <app-check-medicine />
     }
     @case ('report') {
-      <app-report-incident />
+      <app-report-medicine />
     }
-    @case ('intel') {
-      <app-threat-intel />
+    @case ('radar') {
+      <app-safety-radar />
     }
     @case ('businesses') {
       <app-for-businesses />
     }
     @case ('academy') {
-      <app-safety-academy />
+      <app-health-academy />
     }
     @case ('admin') {
       <app-admin-moderation />
@@ -82,15 +82,15 @@
   }
 </main>
 
-<!-- Accessible Mobile Bottom Navigation -->
+<!-- Floating Glass Mobile Bottom Bar -->
 <nav class="sl-mobile-bar" aria-label="Mobile navigation">
   @for (item of mobileNavItems; track item.id) {
     <button
       type="button"
       class="sl-mobile-bar__item"
-      [class.is-active]="safelink.activeTab() === item.id"
-      [attr.aria-current]="safelink.activeTab() === item.id ? 'page' : null"
-      (click)="safelink.navigateTo(item.id)"
+      [class.is-active]="safemeds.activeTab() === item.id"
+      [attr.aria-current]="safemeds.activeTab() === item.id ? 'page' : null"
+      (click)="safemeds.navigateTo(item.id)"
     >
       <span class="sl-mobile-bar__icon" aria-hidden="true">
         @switch (item.id) {
@@ -100,16 +100,16 @@
               <path d="M13.2 13.2L17 17" stroke-linecap="round" />
             </svg>
           }
+          @case ('radar') {
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M3 14.5L7.5 10l3.5 3 6-7" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M14 6h3v3" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          }
           @case ('report') {
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
               <path d="M10 3.5L17 16H3L10 3.5Z" stroke-linejoin="round" />
               <path d="M10 8.5V11.5M10 13.8V14" stroke-linecap="round" />
-            </svg>
-          }
-          @case ('intel') {
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M3 14.5L7.5 10l3.5 3 6-7" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M14 6h3v3" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           }
           @case ('businesses') {
@@ -131,7 +131,6 @@
   }
 </nav>
 
-<!-- Calm Footer with Separate Authorized Moderator Access -->
 <footer class="sl-footer">
   <div class="sl-footer__inner">
     <div class="sl-footer__brand">
@@ -145,27 +144,26 @@
       <button
         type="button"
         class="sl-moderator-link"
-        (click)="safelink.navigateTo('admin')"
+        (click)="safemeds.navigateTo('admin')"
       >
-        {{ safelink.isAdminAuthenticated() ? 'Moderation console (Active)' : 'Moderator access' }}
+        {{ safemeds.isAdminAuthenticated() ? 'Moderation console (Active)' : 'Moderator access' }}
       </button>
     </div>
   </div>
 </footer>
 
-<!-- Ghana FDA Official Referral Modal -->
-@if (safelink.showCsaModal()) {
-  <div class="sl-modal-backdrop" (click)="safelink.showCsaModal.set(false)">
+@if (safemeds.showFdaModal()) {
+  <div class="sl-modal-backdrop" (click)="safemeds.showFdaModal.set(false)">
     <div
       class="sl-modal"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="csa-modal-title"
+      aria-labelledby="fda-modal-title"
       (click)="$event.stopPropagation()"
     >
       <div class="sl-modal__head">
         <p class="sl-eyebrow">OFFICIAL NATIONAL MEDICINES AUTHORITY</p>
-        <h2 id="csa-modal-title">{{ safelink.csaChannels().organization }}</h2>
+        <h2 id="fda-modal-title">{{ safemeds.fdaChannels().organization }}</h2>
       </div>
       <p class="sl-page-lead">
         SafeMeds Africa helps families and chronic-care patients spot unregistered, adulterated, and substandard medicines early. For official registration verification, batch recalls, or adverse drug reactions in Ghana, contact the Food and Drugs Authority directly.
@@ -173,25 +171,25 @@
       <dl class="sl-assessment-grid">
         <div class="sl-assessment-cell">
           <dt>Toll-Free &amp; SMS</dt>
-          <dd>{{ safelink.csaChannels().phoneAndSms }}</dd>
+          <dd>{{ safemeds.fdaChannels().phoneAndSms }}</dd>
         </div>
         <div class="sl-assessment-cell">
           <dt>WhatsApp Reporting</dt>
-          <dd>{{ safelink.csaChannels().whatsapp }}</dd>
+          <dd>{{ safemeds.fdaChannels().whatsapp }}</dd>
         </div>
         <div class="sl-assessment-cell">
           <dt>Email</dt>
-          <dd>{{ safelink.csaChannels().email }}</dd>
+          <dd>{{ safemeds.fdaChannels().email }}</dd>
         </div>
         <div class="sl-assessment-cell">
           <dt>Regulatory Framework</dt>
-          <dd>{{ safelink.csaChannels().dataProtectionAct }}</dd>
+          <dd>{{ safemeds.fdaChannels().dataProtectionAct }}</dd>
         </div>
       </dl>
       <div class="sl-modal__actions">
         <a
           class="sl-btn sl-btn--outline"
-          [href]="safelink.csaChannels().website"
+          [href]="safemeds.fdaChannels().website"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -200,7 +198,7 @@
         <button
           type="button"
           class="sl-btn sl-btn--primary"
-          (click)="safelink.showCsaModal.set(false)"
+          (click)="safemeds.showFdaModal.set(false)"
         >
           Close
         </button>

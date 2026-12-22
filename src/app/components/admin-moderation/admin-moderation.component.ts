@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SafeLinkService } from '../../services/safelink.service';
+import { SafeMedsService } from '../../services/safemeds.service';
 
 @Component({
   selector: 'app-admin-moderation',
@@ -17,13 +17,13 @@ import { SafeLinkService } from '../../services/safelink.service';
         </p>
       </header>
 
-      @if (!safelink.isAdminAuthenticated()) {
+      @if (!safemeds.isAdminAuthenticated()) {
         <div class="sl-surface-card sl-auth-panel">
-          @if (safelink.adminAuthStatus()?.requiresSetup) {
+          @if (safemeds.adminAuthStatus()?.requiresSetup) {
             <p class="sl-eyebrow">FIRST-RUN MODERATOR SETUP</p>
             <h2>Set initial moderator passcode</h2>
             <p class="sl-page-lead">
-              No server passcode is configured yet. Create an initial passcode (at least 8 characters) to claim moderator access, or set <code>SAFELINK_ADMIN_PASSCODE</code> on AWS Amplify.
+              No server passcode is configured yet. Create an initial passcode (at least 8 characters) to claim moderator access, or set <code>SAFEMEDS_ADMIN_PASSCODE</code> on the server.
             </p>
             <form class="sl-appeal-form" (ngSubmit)="onBootstrap()" novalidate>
               <div>
@@ -80,7 +80,7 @@ import { SafeLinkService } from '../../services/safelink.service';
           }
         </div>
       } @else {
-        @if (safelink.adminQueue(); as queue) {
+        @if (safemeds.adminQueue(); as queue) {
           <div class="sl-admin-toolbar">
             <div class="sl-seg-row" role="tablist" aria-label="Moderation queues">
               <button
@@ -125,7 +125,7 @@ import { SafeLinkService } from '../../services/safelink.service';
               </button>
             </div>
 
-            <button type="button" class="sl-btn sl-btn--outline" (click)="safelink.logoutAdmin()">
+            <button type="button" class="sl-btn sl-btn--outline" (click)="safemeds.logoutAdmin()">
               Lock console
             </button>
           </div>
@@ -140,7 +140,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <span class="sl-dot-sep" aria-hidden="true">·</span>
                     <span>Status: {{ rep.moderationStatus }}</span>
                     <span class="sl-dot-sep" aria-hidden="true">·</span>
-                    <span>{{ safelink.categoryLabel(rep.category) }}</span>
+                    <span>{{ safemeds.categoryLabel(rep.category) }}</span>
                     @if ((rep.duplicateReportCount || 0) > 0) {
                       <span class="sl-dot-sep" aria-hidden="true">·</span>
                       <span class="sl-dup-flag">{{ rep.duplicateReportCount }} related report(s)</span>
@@ -154,7 +154,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <span><strong>Source:</strong> {{ rep.channel }}</span>
                     <span><strong>Region:</strong> {{ rep.region }}</span>
                     <span><strong>Clues:</strong> {{ rep.evidenceTypes.join(', ') || 'None noted' }}</span>
-                    <span><strong>Submitted:</strong> {{ safelink.formatDate(rep.createdAt) }}</span>
+                    <span><strong>Submitted:</strong> {{ safemeds.formatDate(rep.createdAt) }}</span>
                   </div>
 
                   <div class="sl-mod-actions-bar">
@@ -231,7 +231,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <span class="sl-dot-sep" aria-hidden="true">·</span>
                     <span>Status: {{ apl.status }}</span>
                     <span class="sl-dot-sep" aria-hidden="true">·</span>
-                    <span>{{ safelink.formatDate(apl.createdAt) }}</span>
+                    <span>{{ safemeds.formatDate(apl.createdAt) }}</span>
                   </div>
                   <h3 class="sl-indicator-title"><code>{{ apl.identifierDisplay }}</code></h3>
                   <p class="sl-indicator-desc"><strong>Appeal reason:</strong> {{ apl.reason }}</p>
@@ -297,7 +297,7 @@ import { SafeLinkService } from '../../services/safelink.service';
                     <div class="sl-indicator-row__top">
                       <strong>{{ entry.action }}</strong>
                       <span class="sl-dot-sep" aria-hidden="true">·</span>
-                      <span>{{ safelink.formatDate(entry.timestamp) }}</span>
+                      <span>{{ safemeds.formatDate(entry.timestamp) }}</span>
                     </div>
                     <h3 class="sl-indicator-title"><code>{{ entry.target }}</code></h3>
                     <p class="sl-indicator-desc">{{ entry.note }}</p>
@@ -312,7 +312,7 @@ import { SafeLinkService } from '../../services/safelink.service';
   `
 })
 export class AdminModerationComponent {
-  readonly safelink = inject(SafeLinkService);
+  readonly safemeds = inject(SafeMedsService);
 
   readonly passcodeInput = signal<string>('');
   readonly authError = signal<string | null>(null);
@@ -322,13 +322,13 @@ export class AdminModerationComponent {
   readonly notes = signal<Record<string, string>>({});
 
   readonly pendingReportsCount = computed(
-    () => (this.safelink.adminQueue()?.reports ?? []).filter((r) => r.moderationStatus === 'pending').length
+    () => (this.safemeds.adminQueue()?.reports ?? []).filter((r) => r.moderationStatus === 'pending').length
   );
   readonly pendingAppealsCount = computed(
-    () => (this.safelink.adminQueue()?.appeals ?? []).filter((a) => a.status === 'pending').length
+    () => (this.safemeds.adminQueue()?.appeals ?? []).filter((a) => a.status === 'pending').length
   );
   readonly pendingProvidersCount = computed(
-    () => (this.safelink.adminQueue()?.providers ?? []).filter((p) => p.verificationStatus === 'pending').length
+    () => (this.safemeds.adminQueue()?.providers ?? []).filter((p) => p.verificationStatus === 'pending').length
   );
 
   setNote(id: string, value: string): void {
@@ -338,7 +338,7 @@ export class AdminModerationComponent {
   async onBootstrap(): Promise<void> {
     this.authError.set(null);
     this.isAuthBusy.set(true);
-    const res = await this.safelink.bootstrapAdmin(this.passcodeInput());
+    const res = await this.safemeds.bootstrapAdmin(this.passcodeInput());
     this.isAuthBusy.set(false);
     if (!res.ok) {
       this.authError.set(res.error || 'Setup failed.');
@@ -350,7 +350,7 @@ export class AdminModerationComponent {
   async onLogin(): Promise<void> {
     this.authError.set(null);
     this.isAuthBusy.set(true);
-    const res = await this.safelink.loginAdmin(this.passcodeInput());
+    const res = await this.safemeds.loginAdmin(this.passcodeInput());
     this.isAuthBusy.set(false);
     if (!res.ok) {
       this.authError.set(res.error || 'Sign-in failed.');
@@ -360,21 +360,21 @@ export class AdminModerationComponent {
   }
 
   async moderateReport(reportId: string, decision: 'verify' | 'under_review' | 'dismiss'): Promise<void> {
-    await this.safelink.moderateReport(reportId, decision, this.notes()[reportId] || '');
+    await this.safemeds.moderateReport(reportId, decision, this.notes()[reportId] || '');
   }
 
   async moderateProvider(providerId: string, decision: 'verify' | 'suspend'): Promise<void> {
-    await this.safelink.moderateProvider(providerId, decision, this.notes()[providerId] || '');
+    await this.safemeds.moderateProvider(providerId, decision, this.notes()[providerId] || '');
   }
 
   async updateStatus(
     indicatorId: string,
     status: 'verified' | 'under_review' | 'unverified' | 'cleared' | 'official'
   ): Promise<void> {
-    await this.safelink.updateIndicatorStatus(indicatorId, status, this.notes()[indicatorId] || '');
+    await this.safemeds.updateIndicatorStatus(indicatorId, status, this.notes()[indicatorId] || '');
   }
 
   async resolveAppeal(appealId: string, outcome: 'upheld_clear' | 'declined'): Promise<void> {
-    await this.safelink.resolveAppeal(appealId, outcome, this.notes()[appealId] || '');
+    await this.safemeds.resolveAppeal(appealId, outcome, this.notes()[appealId] || '');
   }
 }

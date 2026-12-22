@@ -47,7 +47,7 @@ Nearly **500,000 deaths per year** in Sub-Saharan Africa are linked to substanda
 
 ## Tech Stack & AWS Amplify Gen 3 Architecture
 
-- **Hosting & Compute:** AWS Amplify Gen 3 (`amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs`) serving Angular 19 static assets (`dist/fresnel/browser`) and Node.js API routes (`/api/*` via `dist/fresnel/server/server.mjs`).
+- **Hosting & Compute:** AWS Amplify Gen 3 (`amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs`) serving Angular 19 static assets (`dist/safemeds/browser`) and Node.js API routes (`/api/*` via `dist/safemeds/server/server.mjs`).
 - **Database:** AWS Amplify Gen 3 **Managed PostgreSQL** (`@aws-amplifygen3/db-js` + `pg`) with versioned SQL migrations in [`migrations/`](migrations/) and Row-Level Security (RLS) enabled on every table.
 - **Documentation:**
   - [Architecture & Postgres Schema](docs/ARCHITECTURE.md)

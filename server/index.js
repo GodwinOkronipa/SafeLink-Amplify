@@ -5,16 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import {
   BUSINESS_PLANS,
-  GHANA_CSA_CHANNELS,
-  getSafetyAcademyCurriculum,
-  safeLinkStore
-} from './safelink-store.js';
+  GHANA_FDA_CHANNELS,
+  getHealthAcademyCurriculum,
+  safeMedsStore
+} from './safemeds-store.js';
 import {
   analyzeMedicinePhoto,
   evaluateThreatRisk,
   inspectStructuralHeuristics,
   normalizeIdentifier
-} from './safelink-engine.js';
+} from './safemeds-engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,7 +23,7 @@ const SRC_APP_DIR = path.join(ROOT_DIR, 'src', 'app');
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 
 function resolveAngularDistDir() {
-  const devBrowserDir = path.join(ROOT_DIR, 'dist', 'fresnel', 'browser');
+  const devBrowserDir = path.join(ROOT_DIR, 'dist', 'safemeds', 'browser');
   if (fs.existsSync(path.join(devBrowserDir, 'index.html'))) {
     return devBrowserDir;
   }
@@ -49,7 +49,7 @@ function isAngularDistFresh() {
     const trackedSourceFiles = [
       path.join(SRC_APP_DIR, 'app.component.ts'),
       path.join(SRC_APP_DIR, 'app.component.html'),
-      path.join(SRC_APP_DIR, 'services', 'safelink.service.ts'),
+      path.join(SRC_APP_DIR, 'services', 'safemeds.service.ts'),
       path.join(ROOT_DIR, 'src', 'styles.scss')
     ];
     for (const srcFile of trackedSourceFiles) {
@@ -201,7 +201,6 @@ function readJsonBody(req) {
   });
 }
 
-// Simple abuse-prevention rate limiter for public report & appeal submissions
 const rateBuckets = new Map();
 function checkRateLimit(req, keyPrefix, maxPerWindow, windowMs) {
   const ip =
@@ -233,34 +232,44 @@ function checkRateLimit(req, keyPrefix, maxPerWindow, windowMs) {
   return { allowed: true };
 }
 
-export async function handleSafeLinkApiRequest(req, res) {
+export async function handleSafeMedsApiRequest(req, res) {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
   const lowerPathname = pathname.toLowerCase();
 
   // Health
   if (req.method === 'GET' && lowerPathname === '/api/health') {
-    await safeLinkStore.syncFromDb();
+    await safeMedsStore.syncFromDb();
     sendJson(res, 200, {
       status: 'ok',
       service: 'SafeMeds Africa',
-      storage: safeLinkStore.getStorageMode()
+      storage: safeMedsStore.getStorageMode()
     });
     return true;
   }
 
-  // Ensure Postgres state is loaded for API endpoints
-  if (
-    lowerPathname.startsWith('/api/safelink/') ||
-    lowerPathname.startsWith('/api/safemeds/') ||
-    lowerPathname.startsWith('/api/admin/')
-  ) {
-    await safeLinkStore.syncFromDb();
+  if (lowerPathname.startsWith('/api/safemeds/') || lowerPathname.startsWith('/api/admin/')) {
+    await safeMedsStore.syncFromDb();
+  }
+
+  // Overview & Trends
+  if (req.method === 'GET' && lowerPathname === '/api/safemeds/overview') {
+    sendJson(res, 200, safeMedsStore.getOverview());
+    return true;
+  }
+
+  // Health Academy Curriculum
+  if (req.method === 'GET' && lowerPathname === '/api/safemeds/academy') {
+    sendJson(res, 200, {
+      ...getHealthAcademyCurriculum(),
+      fdaChannels: GHANA_FDA_CHANNELS
+    });
+    return true;
   }
 
   // Verified Business Providers & Pricing Plans
   if (req.method === 'GET' && lowerPathname === '/api/safemeds/providers') {
-    const providers = safeLinkStore.listPublicProviders({
+    const providers = safeMedsStore.listPublicProviders({
       type: url.searchParams.get('type') || 'all',
       region: url.searchParams.get('region') || 'all',
       q: url.searchParams.get('q') || ''
@@ -281,33 +290,18 @@ export async function handleSafeLinkApiRequest(req, res) {
       return true;
     }
     const body = await readJsonBody(req);
-    const result = safeLinkStore.submitProviderApplication(body);
+    const result = safeMedsStore.submitProviderApplication(body);
     if (!result.ok) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
-    await safeLinkStore.flush();
+    await safeMedsStore.flush();
     sendJson(res, 201, result);
     return true;
   }
 
-  // Overview & Pilot Trends
-  if (req.method === 'GET' && lowerPathname === '/api/safelink/overview') {
-    sendJson(res, 200, safeLinkStore.getOverview());
-    return true;
-  }
-
-  // Safety Academy Curriculum
-  if (req.method === 'GET' && lowerPathname === '/api/safelink/academy') {
-    sendJson(res, 200, {
-      ...getSafetyAcademyCurriculum(),
-      csaChannels: GHANA_CSA_CHANNELS
-    });
-    return true;
-  }
-
   // Check Medicine / Herbal / Ghana FDA Reg # (JSON)
-  if (req.method === 'POST' && (lowerPathname === '/api/safelink/check' || lowerPathname === '/api/safemeds/check')) {
+  if (req.method === 'POST' && lowerPathname === '/api/safemeds/check') {
     const body = await readJsonBody(req);
     let visionData = null;
     let effectiveInput = body?.identifier || '';
@@ -320,7 +314,7 @@ export async function handleSafeLinkApiRequest(req, res) {
       });
       effectiveInput = effectiveInput || visionData.extractedName;
     }
-    const result = safeLinkStore.checkIdentifier(effectiveInput, {
+    const result = safeMedsStore.checkIdentifier(effectiveInput, {
       condition: body?.condition || 'heart',
       visionData
     });
@@ -333,10 +327,7 @@ export async function handleSafeLinkApiRequest(req, res) {
   }
 
   // Check Medicine / Herbal / Ghana FDA Reg # (NDJSON stage-by-stage real server stream)
-  if (
-    req.method === 'POST' &&
-    (lowerPathname === '/api/safelink/check-stream' || lowerPathname === '/api/safemeds/check-stream')
-  ) {
+  if (req.method === 'POST' && lowerPathname === '/api/safemeds/check-stream') {
     const body = await readJsonBody(req);
     const condition = body?.condition || 'heart';
     res.writeHead(200, {
@@ -348,7 +339,6 @@ export async function handleSafeLinkApiRequest(req, res) {
       res.write(`${JSON.stringify(obj)}\n`);
     };
 
-    // Stage 1: Parse label / photo & check Ghana FDA registration format
     let visionData = null;
     let effectiveInput = String(body?.identifier || '').trim();
     if (body?.imageBase64) {
@@ -383,8 +373,7 @@ export async function handleSafeLinkApiRequest(req, res) {
           : `Parsed product identifier "${normalized.displayValue}" (${normalized.type}).`
     });
 
-    // Stage 2: Check Ghana FDA alerts & SafeMeds community pharmacovigilance database (Postgres)
-    const existing = safeLinkStore.findMatchingIndicator(normalized);
+    const existing = safeMedsStore.findMatchingIndicator(normalized);
     emit({
       stage: 'reports',
       status: 'done',
@@ -392,10 +381,9 @@ export async function handleSafeLinkApiRequest(req, res) {
         ? existing.confidenceStatus === 'official'
           ? 'Matched verified Ghana FDA official reference record.'
           : `Matched ${existing.reportCount} moderated community pharmacovigilance ${existing.reportCount === 1 ? 'report' : 'reports'}.`
-        : 'No prior community warnings found in the SafeMeds Postgres database.'
+        : 'No prior community warnings found in the SafeMeds database.'
     });
 
-    // Stage 3: Evaluate active ingredients, label red flags & health-condition consequences
     const heuristics = inspectStructuralHeuristics(normalized, visionData);
     emit({
       stage: 'intelligence',
@@ -406,7 +394,6 @@ export async function handleSafeLinkApiRequest(req, res) {
           : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
     });
 
-    // Stage 4: Prepare final safety assessment + verified pharmacy alternatives
     const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData });
     const result = {
       ok: true,
@@ -432,10 +419,10 @@ export async function handleSafeLinkApiRequest(req, res) {
       manufacturer: existing?.manufacturer || visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || visionData?.batchNumber || null,
       visionNote: visionData?.note || null,
-      recommendedProviders: safeLinkStore.getRecommendedProviders(2),
+      recommendedProviders: safeMedsStore.getRecommendedProviders(2),
       disclaimer:
         'SafeMeds Africa provides community pharmacovigilance signals and educational risk guidance—not medical diagnosis or laboratory testing. Always consult a licensed pharmacist or doctor, and report unsafe products to Ghana FDA (0800 151 000).',
-      csaReferral: GHANA_CSA_CHANNELS,
+      fdaReferral: GHANA_FDA_CHANNELS,
       ...evaluation
     };
     emit({
@@ -447,9 +434,9 @@ export async function handleSafeLinkApiRequest(req, res) {
     return true;
   }
 
-  // List Moderated Community Threat Intelligence
-  if (req.method === 'GET' && lowerPathname === '/api/safelink/indicators') {
-    const items = safeLinkStore.listPublicIndicators({
+  // List Moderated Community Pharmacovigilance Records
+  if (req.method === 'GET' && lowerPathname === '/api/safemeds/indicators') {
+    const items = safeMedsStore.listPublicIndicators({
       type: url.searchParams.get('type') || 'all',
       status: url.searchParams.get('status') || 'all',
       category: url.searchParams.get('category') || 'all',
@@ -459,8 +446,8 @@ export async function handleSafeLinkApiRequest(req, res) {
     return true;
   }
 
-  // Submit Suspicious Activity Report
-  if (req.method === 'POST' && lowerPathname === '/api/safelink/reports') {
+  // Submit Medicine Safety Report
+  if (req.method === 'POST' && lowerPathname === '/api/safemeds/reports') {
     const limit = checkRateLimit(req, 'report', 15, 15 * 60 * 1000);
     if (!limit.allowed) {
       sendJson(
@@ -472,18 +459,18 @@ export async function handleSafeLinkApiRequest(req, res) {
       return true;
     }
     const body = await readJsonBody(req);
-    const result = safeLinkStore.submitReport(body);
+    const result = safeMedsStore.submitReport(body);
     if (!result.ok) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
-    await safeLinkStore.flush();
+    await safeMedsStore.flush();
     sendJson(res, 201, result);
     return true;
   }
 
-  // Submit Appeal / Challenge
-  if (req.method === 'POST' && lowerPathname === '/api/safelink/appeals') {
+  // Submit Appeal / Batch Reassessment
+  if (req.method === 'POST' && lowerPathname === '/api/safemeds/appeals') {
     const limit = checkRateLimit(req, 'appeal', 10, 15 * 60 * 1000);
     if (!limit.allowed) {
       sendJson(
@@ -495,32 +482,30 @@ export async function handleSafeLinkApiRequest(req, res) {
       return true;
     }
     const body = await readJsonBody(req);
-    const result = safeLinkStore.submitAppeal(body);
+    const result = safeMedsStore.submitAppeal(body);
     if (!result.ok) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
-    await safeLinkStore.flush();
+    await safeMedsStore.flush();
     sendJson(res, 201, result);
     return true;
   }
 
-  // -------------------------------------------------------------------------
   // Admin Auth & Moderation Routes
-  // -------------------------------------------------------------------------
   if (req.method === 'GET' && lowerPathname === '/api/admin/auth-status') {
-    sendJson(res, 200, safeLinkStore.getAuthStatus());
+    sendJson(res, 200, safeMedsStore.getAuthStatus());
     return true;
   }
 
   if (req.method === 'POST' && lowerPathname === '/api/admin/bootstrap') {
     const body = await readJsonBody(req);
-    const result = safeLinkStore.bootstrapAdminPasscode(body?.passcode);
+    const result = safeMedsStore.bootstrapAdminPasscode(body?.passcode);
     if (!result.ok) {
       sendJson(res, result.status || 400, { error: result.error });
       return true;
     }
-    await safeLinkStore.flush();
+    await safeMedsStore.flush();
     sendJson(res, 201, { token: result.token });
     return true;
   }
@@ -537,7 +522,7 @@ export async function handleSafeLinkApiRequest(req, res) {
       return true;
     }
     const body = await readJsonBody(req);
-    const result = safeLinkStore.loginAdmin(body?.passcode);
+    const result = safeMedsStore.loginAdmin(body?.passcode);
     if (!result.ok) {
       sendJson(res, result.status || 401, { error: result.error });
       return true;
@@ -546,27 +531,26 @@ export async function handleSafeLinkApiRequest(req, res) {
     return true;
   }
 
-  // Protected Admin Endpoints
   if (lowerPathname.startsWith('/api/admin/')) {
-    if (!safeLinkStore.verifyAdminToken(req.headers?.authorization)) {
+    if (!safeMedsStore.verifyAdminToken(req.headers?.authorization)) {
       sendJson(res, 401, { error: 'Moderator authentication required.' });
       return true;
     }
 
     if (req.method === 'GET' && lowerPathname === '/api/admin/queue') {
-      sendJson(res, 200, safeLinkStore.getAdminQueue());
+      sendJson(res, 200, safeMedsStore.getAdminQueue());
       return true;
     }
 
     const modReportMatch = pathname.match(/^\/api\/admin\/reports\/([^/]+)\/moderate$/i);
     if (req.method === 'POST' && modReportMatch) {
       const body = await readJsonBody(req);
-      const result = safeLinkStore.moderateReport(modReportMatch[1], body?.decision, body?.note);
+      const result = safeMedsStore.moderateReport(modReportMatch[1], body?.decision, body?.note);
       if (!result.ok) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
-      await safeLinkStore.flush();
+      await safeMedsStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -574,12 +558,12 @@ export async function handleSafeLinkApiRequest(req, res) {
     const modIndMatch = pathname.match(/^\/api\/admin\/indicators\/([^/]+)\/status$/i);
     if (req.method === 'POST' && modIndMatch) {
       const body = await readJsonBody(req);
-      const result = safeLinkStore.updateIndicatorStatus(modIndMatch[1], body?.status, body?.note);
+      const result = safeMedsStore.updateIndicatorStatus(modIndMatch[1], body?.status, body?.note);
       if (!result.ok) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
-      await safeLinkStore.flush();
+      await safeMedsStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -587,12 +571,12 @@ export async function handleSafeLinkApiRequest(req, res) {
     const modAppealMatch = pathname.match(/^\/api\/admin\/appeals\/([^/]+)\/resolve$/i);
     if (req.method === 'POST' && modAppealMatch) {
       const body = await readJsonBody(req);
-      const result = safeLinkStore.resolveAppeal(modAppealMatch[1], body?.outcome, body?.note);
+      const result = safeMedsStore.resolveAppeal(modAppealMatch[1], body?.outcome, body?.note);
       if (!result.ok) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
-      await safeLinkStore.flush();
+      await safeMedsStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -600,12 +584,12 @@ export async function handleSafeLinkApiRequest(req, res) {
     const modProvMatch = pathname.match(/^\/api\/admin\/providers\/([^/]+)\/moderate$/i);
     if (req.method === 'POST' && modProvMatch) {
       const body = await readJsonBody(req);
-      const result = safeLinkStore.moderateProvider(modProvMatch[1], body?.decision, body?.note);
+      const result = safeMedsStore.moderateProvider(modProvMatch[1], body?.decision, body?.note);
       if (!result.ok) {
         sendJson(res, result.status || 400, { error: result.error });
         return true;
       }
-      await safeLinkStore.flush();
+      await safeMedsStore.flush();
       sendJson(res, 200, result);
       return true;
     }
@@ -617,9 +601,9 @@ export async function handleSafeLinkApiRequest(req, res) {
   return false;
 }
 
-export async function handleSafeLinkRequest(req, res) {
+export async function handleSafeMedsRequest(req, res) {
   try {
-    const handled = await handleSafeLinkApiRequest(req, res);
+    const handled = await handleSafeMedsApiRequest(req, res);
     if (handled) return;
 
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -695,29 +679,23 @@ export async function handleSafeLinkRequest(req, res) {
   }
 }
 
-export function startSafeLinkServer(port = PORT, host = HOST) {
+export function startSafeMedsServer(port = PORT, host = HOST) {
   void ensureAngularBuild();
-  const server = http.createServer(handleSafeLinkRequest);
+  const server = http.createServer(handleSafeMedsRequest);
   server.listen(port, host, () => {
     console.log(`[SafeMeds Africa] Server listening at http://${host}:${port}`);
   });
 
   const envPort = Number(process.env.PORT);
   if (!Number.isNaN(envPort) && envPort > 0 && envPort !== port) {
-    const directServer = http.createServer(handleSafeLinkRequest);
-    directServer.on('error', () => {
-      // Ignore EADDRINUSE when reverse proxy owns port 8080
-    });
+    const directServer = http.createServer(handleSafeMedsRequest);
+    directServer.on('error', () => {});
     directServer.listen(envPort, host);
   }
 
   return server;
 }
 
-// Preserve export name compatibility with server.ts
-export const startFresnelServer = startSafeLinkServer;
-export const handleFresnelRequest = handleSafeLinkRequest;
-
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  startSafeLinkServer(PORT, HOST);
+  startSafeMedsServer(PORT, HOST);
 }

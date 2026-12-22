@@ -1,7 +1,7 @@
 {
-  "name": "fresnel",
-  "version": "1.0.0",
-  "description": "Fresnel — Angular & Node.js Lighthouse Code Audit Web Application powered by Gemini 4 Neon Managed Agent",
+  "name": "safemeds-africa",
+  "version": "2.0.0",
+  "description": "SafeMeds Africa — Community Medicine Safety, Cardiac Risk Consequence Lens & Verified Pharmacies",
   "type": "module",
   "private": true,
   "scripts": {

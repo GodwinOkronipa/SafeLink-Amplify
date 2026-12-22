@@ -1,5 +1,5 @@
 /**
- * SafeLink Africa — AWS Amplify Gen 3 PostgreSQL connector
+ * SafeMeds Africa — AWS Amplify Gen 3 PostgreSQL connector
  *
  * Uses @aws-amplifygen3/db-js + pg on server-side compute only.
  * No DATABASE_URL is required; Amplify Gen 3 injects the relay env vars:
@@ -50,7 +50,7 @@ export async function getPgPool() {
         });
         pool.on('error', (err) => {
           lastError = err?.message || String(err);
-          console.error('[SafeLink DB] Pool error:', lastError);
+          console.error('[SafeMeds DB] Pool error:', lastError);
         });
         // Sanity check connection
         await pool.query('select 1');
@@ -58,7 +58,7 @@ export async function getPgPool() {
         return pool;
       } catch (err) {
         lastError = err?.message || String(err);
-        console.error('[SafeLink DB] Failed to initialize Postgres pool:', lastError);
+        console.error('[SafeMeds DB] Failed to initialize Postgres pool:', lastError);
         poolPromise = null;
         return null;
       }

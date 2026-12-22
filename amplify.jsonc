@@ -6,7 +6,7 @@
   },
   "deploy": {
     "install": "npm install",
-    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/fresnel/server/server.mjs --route /api --static-dir dist/fresnel/browser",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/safemeds/server/server.mjs --route /api --static-dir dist/safemeds/browser",
     "output_directory": ".amplify"
   },
   "backend": {}

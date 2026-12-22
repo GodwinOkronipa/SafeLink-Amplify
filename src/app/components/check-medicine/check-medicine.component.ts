@@ -1,257 +1,284 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  computed,
+  inject,
+  signal
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SafeLinkService } from '../../services/safelink.service';
-import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../models/safelink.model';
+import { SafeMedsService } from '../../services/safemeds.service';
+import { AssessmentState, HealthConditionId, MedicineCheckResult } from '../../models/safemeds.model';
+
+interface StoryScene {
+  index: number;
+  num: string;
+  shortTitle: string;
+  eyebrow: string;
+  headlinePre: string;
+  headlineAccent: string;
+  headlinePost: string;
+  lead: string;
+  image: string;
+  statValue: string;
+  statLabel: string;
+}
 
 @Component({
-  selector: 'app-check-threat',
+  selector: 'app-check-medicine',
   standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="sm-home" aria-labelledby="check-hero-title">
-      <!-- SPLIT HERO (Idle) -->
-      @if (safelink.checkPhase() === 'idle') {
-        <div class="sm-split-hero">
-          <!-- LEFT COLUMN: Headline, Condition Lens & Unified Scanner -->
-          <div class="sm-hero-left">
-            <span class="sm-kicker-pill">
-              <span class="sm-live-dot" aria-hidden="true"></span>
-              Ghana-first community medicine safety
-            </span>
+    <!-- FULL-SCREEN SCROLLYTELLING STAGE (Idle Mode) -->
+    @if (safemeds.checkPhase() === 'idle') {
+      <div #storyTrack class="sm-story-track" [style.--scene-count]="scenes.length">
+        <div class="sm-story-sticky">
+          <!-- Full-Bleed Crossfading & Subtle Ken-Burns Image Layers -->
+          <div class="sm-story-backdrop" aria-hidden="true">
+            @for (scene of scenes; track scene.index) {
+              <div
+                class="sm-story-slide"
+                [class.is-active]="activeScene() === scene.index"
+                [class.is-past]="activeScene() > scene.index"
+              >
+                <img [src]="scene.image" alt="" [loading]="scene.index === 0 ? 'eager' : 'lazy'" />
+              </div>
+            }
+            <div class="sm-story-scrim"></div>
+          </div>
 
-            <h1 id="check-hero-title" class="sm-hero-title">
-              Before they take it, know what’s <span class="sl-serif-accent">really</span> inside.
-            </h1>
+          <!-- Foreground Interactive Content -->
+          <div class="sm-story-inner">
+            <div class="sm-story-main">
+              <!-- Animated Chapter Copy -->
+              @for (scene of scenes; track scene.index) {
+                @if (activeScene() === scene.index) {
+                  <div class="sm-chapter-copy" aria-live="polite">
+                    <div class="sm-chapter-meta">
+                      <span class="sm-chapter-pill">
+                        <span class="sm-live-dot" aria-hidden="true"></span>
+                        {{ scene.num }} · {{ scene.eyebrow }}
+                      </span>
+                      <span class="sm-chapter-stat">
+                        <strong>{{ scene.statValue }}</strong> {{ scene.statLabel }}
+                      </span>
+                    </div>
 
-            <p class="sm-hero-lead">
-              Check any medicine box, herbal bottle, or Ghana FDA number against community warnings and real risks for heart and chronic-care patients.
-            </p>
+                    <h1 id="check-hero-title" class="sm-cinema-title">
+                      {{ scene.headlinePre }}
+                      <span class="sm-cinema-accent">{{ scene.headlineAccent }}</span>
+                      {{ scene.headlinePost }}
+                    </h1>
 
-            <!-- Health Condition Consequence Lens -->
-            <div class="sm-lens-wrap" role="group" aria-label="Who are you checking for?">
-              <span class="sm-lens-label">Checking for:</span>
-              <div class="sm-lens-pills">
-                @for (cond of conditions; track cond.id) {
-                  <button
-                    type="button"
-                    class="sm-lens-pill"
-                    [class.is-selected]="safelink.selectedCondition() === cond.id"
-                    (click)="safelink.selectedCondition.set(cond.id)"
-                  >
-                    {{ cond.label }}
+                    <p class="sm-cinema-lead">{{ scene.lead }}</p>
+                  </div>
+                }
+              }
+
+              <!-- Floating Frosted-Glass Medicine & Label Scanner Dock -->
+              <div class="sm-glass-dock">
+                <div class="sm-dock-lens" role="group" aria-label="Who are you checking for?">
+                  <span class="sm-dock-lens__label">Checking for:</span>
+                  <div class="sm-dock-lens__pills">
+                    @for (cond of conditions; track cond.id) {
+                      <button
+                        type="button"
+                        class="sm-glass-chip"
+                        [class.is-selected]="safemeds.selectedCondition() === cond.id"
+                        (click)="safemeds.selectedCondition.set(cond.id)"
+                      >
+                        {{ cond.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+
+                <form class="sm-dock-form" (ngSubmit)="onSubmit()" novalidate>
+                  <label for="medicine-lookup-input" class="sr-only">
+                    Enter a medicine name, herbal remedy, or Ghana FDA registration number
+                  </label>
+
+                  <div class="sm-dock-bar">
+                    <span class="sm-dock-search-icon" aria-hidden="true">
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <circle cx="9" cy="9" r="5.5" />
+                        <path d="M13.4 13.4L17.2 17.2" stroke-linecap="round" />
+                      </svg>
+                    </span>
+
+                    <input
+                      id="medicine-lookup-input"
+                      name="identifier"
+                      type="text"
+                      class="sm-dock-input"
+                      placeholder="Medicine name, herbal bottle, or Ghana FDA #"
+                      [ngModel]="safemeds.checkInput()"
+                      (ngModelChange)="safemeds.checkInput.set($event)"
+                      autocomplete="off"
+                      spellcheck="false"
+                    />
+
+                    <label class="sm-dock-cam" title="Snap or upload a photo of the medicine box or bottle">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        class="sr-only"
+                        (change)="onPhotoSelected($event)"
+                      />
+                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H6.8l1-1.5h4.4l1 1.5h2.3A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" stroke-linejoin="round" />
+                        <circle cx="10" cy="10.5" r="2.6" />
+                      </svg>
+                      <span>{{ pendingImageName() ? 'Photo ✓' : 'Photo' }}</span>
+                    </label>
+
+                    <button
+                      type="submit"
+                      class="sm-dock-submit"
+                      [disabled]="safemeds.isChecking()"
+                    >
+                      <span>Check medicine</span>
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  @if (pendingImagePreview(); as preview) {
+                    <div class="sm-dock-photo-strip">
+                      <img [src]="preview" alt="Uploaded medicine label preview" />
+                      <div>
+                        <strong>{{ pendingImageName() }}</strong>
+                        <span>Ready to inspect against Ghana FDA format &amp; community warnings</span>
+                      </div>
+                      <button type="button" class="sm-dock-clear" (click)="clearPhoto()">Remove</button>
+                    </div>
+                  }
+
+                  @if (safemeds.checkError(); as err) {
+                    <p class="sm-dock-error" role="alert">{{ err }}</p>
+                  }
+                </form>
+
+                <div class="sm-dock-demos">
+                  <span class="sm-dock-demos__label">Instant check:</span>
+                  @for (ex of exampleChecks; track ex.value) {
+                    <button
+                      type="button"
+                      class="sm-sample-pill"
+                      [attr.data-tone]="ex.tone"
+                      (click)="runExample(ex.value)"
+                    >
+                      {{ ex.label }}
+                    </button>
+                  }
+                </div>
+              </div>
+
+              <!-- Subtle Swipe / Scroll Cue -->
+              <div class="sm-scroll-cue" [class.is-last]="activeScene() === scenes.length - 1">
+                @if (activeScene() < scenes.length - 1) {
+                  <button type="button" class="sm-scroll-cue__btn" (click)="jumpToScene(activeScene() + 1)">
+                    <span class="sm-scroll-mouse" aria-hidden="true"><span></span></span>
+                    <span>Swipe or scroll for chapter 0{{ activeScene() + 2 }} — {{ scenes[activeScene() + 1].shortTitle }}</span>
+                  </button>
+                } @else {
+                  <button type="button" class="sm-scroll-cue__btn" (click)="safemeds.navigateTo('businesses')">
+                    <span>Explore verified pharmacies &amp; tele-pharmacists →</span>
                   </button>
                 }
               </div>
             </div>
 
-            <!-- Unified Scanner Card -->
-            <form class="sm-scanner-card" (ngSubmit)="onSubmit()" novalidate>
-              <label for="threat-lookup-input" class="sr-only">
-                Enter a medicine name, herbal remedy, or Ghana FDA registration number
-              </label>
-
-              <div class="sm-scanner-row">
-                <input
-                  id="threat-lookup-input"
-                  name="identifier"
-                  type="text"
-                  class="sm-scanner-input"
-                  placeholder="Medicine name, herbal brand, or Ghana FDA #"
-                  [ngModel]="safelink.checkInput()"
-                  (ngModelChange)="safelink.checkInput.set($event)"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <button
-                  type="submit"
-                  class="sl-btn sl-btn--primary sm-scanner-submit"
-                  [disabled]="safelink.isChecking()"
-                >
-                  Check medicine
-                </button>
-              </div>
-
-              <div class="sm-scanner-tools">
-                <label class="sm-upload-trigger">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    class="sr-only"
-                    (change)="onPhotoSelected($event)"
-                  />
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-                    <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H6.8l1-1.5h4.4l1 1.5h2.3A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z" stroke-linejoin="round" />
-                    <circle cx="10" cy="10.5" r="2.8" />
-                  </svg>
-                  <span>{{ pendingImageName() ? 'Photo attached ✓' : 'Snap or upload label photo' }}</span>
-                </label>
-
-                <span class="sm-scanner-hint">Free · No sign-in required</span>
-              </div>
-
-              @if (pendingImagePreview(); as preview) {
-                <div class="sm-photo-preview">
-                  <img [src]="preview" alt="Uploaded medicine label preview" />
-                  <div>
-                    <strong>{{ pendingImageName() }}</strong>
-                    <span>Ready to check against Ghana FDA format &amp; community alerts</span>
-                  </div>
-                  <button type="button" class="sl-link-btn" (click)="clearPhoto()">Remove</button>
-                </div>
-              }
-
-              @if (safelink.checkError(); as err) {
-                <p class="sl-inline-error" role="alert">{{ err }}</p>
-              }
-            </form>
-
-            <!-- 1-Click Demo Pills -->
-            <div class="sm-quick-demos">
-              <span class="sm-quick-label">Try live:</span>
-              @for (ex of exampleChecks; track ex.value) {
+            <!-- Right-Edge Interactive Chapter Rail -->
+            <nav class="sm-chapter-rail" aria-label="Story chapters">
+              @for (scene of scenes; track scene.index) {
                 <button
                   type="button"
-                  class="sm-demo-chip"
-                  [attr.data-tone]="ex.tone"
-                  (click)="runExample(ex.value)"
+                  class="sm-rail-node"
+                  [class.is-active]="activeScene() === scene.index"
+                  [attr.aria-current]="activeScene() === scene.index ? 'step' : null"
+                  (click)="jumpToScene(scene.index)"
                 >
-                  {{ ex.label }}
+                  <span class="sm-rail-node__num">{{ scene.num }}</span>
+                  <span class="sm-rail-node__label">{{ scene.shortTitle }}</span>
                 </button>
               }
-            </div>
+            </nav>
           </div>
-
-          <!-- RIGHT COLUMN: Live Community Pulse & 3-Layer Protection Card -->
-          <aside class="sm-hero-right" aria-label="How SafeMeds protects families">
-            <div class="sm-pulse-grid">
-              <div class="sm-pulse-stat">
-                <strong>{{ safelink.overview()?.metrics?.verifiedWarnings ?? 2 }}</strong>
-                <span>Verified Alerts</span>
-              </div>
-              <div class="sm-pulse-stat">
-                <strong>{{ safelink.overview()?.metrics?.totalCommunityReports ?? 58 }}</strong>
-                <span>Family Reports</span>
-              </div>
-              <div class="sm-pulse-stat">
-                <strong>{{ safelink.overview()?.metrics?.verifiedProviders ?? 4 }}</strong>
-                <span>Verified Pharmacies</span>
-              </div>
-            </div>
-
-            <div class="sm-layers-card">
-              <span class="sl-meta-kicker">WHY SAFEMEDS IS DIFFERENT</span>
-              <h2>Three checks one photo app can’t do alone</h2>
-
-              <ol class="sm-layers-list">
-                <li>
-                  <span class="sm-layer-num">01</span>
-                  <div>
-                    <strong>Ghana FDA Recall &amp; Format Check</strong>
-                    <p>Flags missing <code>FDA/SD</code> or <code>FDA/HD</code> registration numbers and recalls like <em>Omama Herbal</em>.</p>
-                  </div>
-                </li>
-                <li>
-                  <span class="sm-layer-num">02</span>
-                  <div>
-                    <strong>Live Community Memory</strong>
-                    <p>Sees what families and pharmacists reported about loose strips, heat damage, or sudden side effects.</p>
-                  </div>
-                </li>
-                <li>
-                  <span class="sm-layer-num">03</span>
-                  <div>
-                    <strong>Heart &amp; Family Action Card</strong>
-                    <p>Explains hidden risks in English, Twi, or Ewe with audio playback and verified licensed pharmacies nearby.</p>
-                  </div>
-                </li>
-              </ol>
-
-              <button
-                type="button"
-                class="sm-layers-cta"
-                (click)="runExample('Omama Herbal Mixture')"
-              >
-                See a live heart-risk check →
-              </button>
-            </div>
-          </aside>
         </div>
+      </div>
 
-        <!-- Recent Session Checks -->
-        @if (safelink.recentChecks().length > 0) {
-          <section class="sl-recent-section" aria-label="Recent checks in this session">
-            <div class="sl-recent-head">
-              <h2>Recent checks</h2>
-              <button type="button" class="sl-link-btn" (click)="safelink.clearRecentChecks()">
-                Clear history
-              </button>
+      <!-- Post-Story Live Community Pulse Band -->
+      <section class="sm-below-fold" aria-label="Community impact overview">
+        <div class="sm-below-fold__inner">
+          <div class="sm-pulse-grid">
+            <div class="sm-pulse-stat">
+              <strong>{{ safemeds.overview()?.metrics?.verifiedWarnings ?? 2 }}</strong>
+              <span>Verified Unsafe / Recalls</span>
             </div>
-            <ul class="sl-recent-list">
-              @for (item of safelink.recentChecks(); track item.displayValue) {
-                <li>
-                  <button type="button" class="sl-recent-row" (click)="runExample(item.rawInput)">
-                    <code>{{ item.displayValue }}</code>
-                    <span class="sl-recent-status">{{ item.statusLabel }}</span>
-                  </button>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        <!-- Calm Editorial Mission Band -->
-        <section class="sl-editorial-pillars" aria-label="Why this matters">
-          <div class="sl-editorial-lead">
-            <h2 class="sl-editorial-heading">
-              Built for the <span class="sl-serif-accent">quiet risks</span> at every medicine counter.
-            </h2>
-            <p class="sl-editorial-sub">
-              Around 1 in 3 Ghanaian adults live with high blood pressure. Unregistered herbal bottles and street painkillers often hide undeclared steroids or anti-inflammatories that spike blood pressure and weaken heart medications without immediate warning.
-            </p>
-          </div>
-
-          <div class="sl-three-col">
-            <div class="sl-pillar-col">
-              <h3>Protect aging parents</h3>
-              <p>Spot hidden interactions before taking, hear plain guidance in Twi or Ewe, and share a clear check card straight to your family WhatsApp group.</p>
+            <div class="sm-pulse-stat">
+              <strong>{{ safemeds.overview()?.metrics?.totalCommunityReports ?? 58 }}</strong>
+              <span>Community Reports</span>
             </div>
-            <div class="sl-pillar-col">
-              <h3>Community vigilance</h3>
-              <p>Turn one household’s bad batch or side effect into a verified warning that shields thousands of neighbors across Ghana.</p>
-            </div>
-            <div class="sl-pillar-col">
-              <h3>Free for families</h3>
-              <p>Supported by licensed pharmacies and tele-pharmacists who pass credential verification—paying never buys safety approval.</p>
+            <div class="sm-pulse-stat">
+              <strong>{{ safemeds.overview()?.metrics?.verifiedProviders ?? 4 }}</strong>
+              <span>Verified Pharmacies</span>
             </div>
           </div>
-        </section>
-      }
 
-      <!-- ACTIVE CHECKING / RESULT WORKSPACE -->
-      @if (safelink.checkPhase() !== 'idle') {
+          @if (safemeds.recentChecks().length > 0) {
+            <div class="sl-recent-section" style="margin-top: 1.5rem;">
+              <div class="sl-recent-head">
+                <h2>Recent checks in this session</h2>
+                <button type="button" class="sl-link-btn" (click)="safemeds.clearRecentChecks()">
+                  Clear history
+                </button>
+              </div>
+              <ul class="sl-recent-list">
+                @for (item of safemeds.recentChecks(); track item.displayValue) {
+                  <li>
+                    <button type="button" class="sl-recent-row" (click)="runExample(item.rawInput)">
+                      <code>{{ item.displayValue }}</code>
+                      <span class="sl-recent-status">{{ item.statusLabel }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    <!-- ACTIVE CHECKING / RESULT WORKSPACE -->
+    @if (safemeds.checkPhase() !== 'idle') {
+      <section class="sl-stage">
         <div class="sm-workspace">
           <div class="sm-workspace-head">
             <div>
               <span class="sl-meta-kicker">Safety check · {{ activeConditionLabel() }}</span>
               <h1 id="check-hero-title" class="sm-workspace-title">
-                {{ safelink.activeCheckedQuery() }}
+                {{ safemeds.activeCheckedQuery() }}
               </h1>
             </div>
             <button type="button" class="sl-btn sl-btn--outline" (click)="onCheckAnother()">
-              Check another
+              ← Back to scanner
             </button>
           </div>
 
-          <!-- Streaming Progress Steps -->
-          @if (safelink.checkPhase() === 'checking') {
+          @if (safemeds.checkPhase() === 'checking') {
             <div class="sm-result-shell" aria-live="polite" aria-label="Medicine safety check in progress">
               <div class="sl-stage-progress-track" aria-hidden="true">
                 <div class="sl-stage-progress-fill" [style.width.%]="progressPercent()"></div>
               </div>
               <ol class="sl-stage-list">
-                @for (stage of safelink.checkStages(); track stage.key) {
+                @for (stage of safemeds.checkStages(); track stage.key) {
                   <li
                     class="sl-stage-item"
                     [class.is-active]="stage.status === 'active'"
@@ -281,12 +308,11 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
             </div>
           }
 
-          <!-- Error State -->
-          @if (safelink.checkPhase() === 'error') {
+          @if (safemeds.checkPhase() === 'error') {
             <div class="sm-result-shell" role="alert">
               <div class="sm-verdict-banner" data-state="unable_to_check">
                 <strong>Unable to complete the check</strong>
-                <p>{{ safelink.checkError() }}</p>
+                <p>{{ safemeds.checkError() }}</p>
               </div>
               <button type="button" class="sl-btn sl-btn--primary" (click)="onCheckAnother()">
                 Try again
@@ -294,10 +320,8 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
             </div>
           }
 
-          <!-- Completed Result View -->
-          @if (safelink.checkPhase() === 'result' && safelink.checkResult(); as result) {
+          @if (safemeds.checkPhase() === 'result' && safemeds.checkResult(); as result) {
             <div class="sm-result-shell" aria-live="polite">
-              <!-- Traffic-Light Verdict Banner -->
               <div class="sm-verdict-banner" [attr.data-state]="effectiveState(result)">
                 <div class="sm-verdict-banner__left">
                   <span class="sm-verdict-icon" aria-hidden="true">{{ stateSymbol(effectiveState(result)) }}</span>
@@ -319,7 +343,6 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 </div>
               </div>
 
-              <!-- Condition-Specific Consequence Card with EN/Twi/Ewe + Read Aloud -->
               @if (result.conditionGuidance; as cg) {
                 <div class="sm-consequence-card" [attr.data-severity]="cg.severity">
                   <div class="sm-consequence-card__head">
@@ -350,7 +373,6 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 </div>
               }
 
-              <!-- Structured Clinical Summary Grid -->
               <dl class="sl-assessment-grid">
                 <div class="sl-assessment-cell">
                   <dt>Community reports</dt>
@@ -368,7 +390,7 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 </div>
                 <div class="sl-assessment-cell">
                   <dt>Last reviewed</dt>
-                  <dd>{{ safelink.formatDate(result.lastReviewedAt) }}</dd>
+                  <dd>{{ safemeds.formatDate(result.lastReviewedAt) }}</dd>
                 </div>
                 <div class="sl-assessment-cell sl-assessment-cell--wide">
                   <dt>Recommended next step</dt>
@@ -380,7 +402,6 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 <p class="sl-result-narrative">{{ result.summary }}</p>
               }
 
-              <!-- Visual WhatsApp Family Check Card -->
               <div class="sm-family-card">
                 <div class="sm-family-card__head">
                   <div>
@@ -396,7 +417,6 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 <pre class="sm-family-card__preview">{{ buildFamilyCardText(result) }}</pre>
               </div>
 
-              <!-- Verified Licensed Providers Bridge -->
               @if (result.recommendedProviders?.length) {
                 <div class="sm-verified-bridge">
                   <div class="sm-verified-bridge__head">
@@ -404,7 +424,7 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                       <span class="sl-meta-kicker">SAFE VERIFIED ALTERNATIVES</span>
                       <strong>Consult a verified pharmacist or get sealed FDA-registered refills</strong>
                     </div>
-                    <button type="button" class="sl-link-btn" (click)="safelink.navigateTo('businesses')">
+                    <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
                       Explore all providers →
                     </button>
                   </div>
@@ -426,7 +446,6 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 </div>
               }
 
-              <!-- Transparent Signals Accordion -->
               <div class="sl-details-disclosure">
                 <button
                   type="button"
@@ -461,14 +480,14 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
                 <button
                   type="button"
                   class="sl-btn sl-btn--outline"
-                  (click)="safelink.jumpToReport(result.query.displayValue)"
+                  (click)="safemeds.jumpToReport(result.query.displayValue)"
                 >
                   Report bad batch / side effect
                 </button>
                 <button
                   type="button"
                   class="sl-btn sl-btn--ghost"
-                  (click)="safelink.showCsaModal.set(true)"
+                  (click)="safemeds.showFdaModal.set(true)"
                 >
                   Ghana FDA (0800 151 000)
                 </button>
@@ -476,22 +495,83 @@ import { AssessmentState, HealthConditionId, RiskCheckResult } from '../../model
             </div>
           }
         </div>
-      }
-    </section>
+      </section>
+    }
   `
 })
-export class CheckThreatComponent {
-  readonly safelink = inject(SafeLinkService);
+export class CheckMedicineComponent implements OnInit, OnDestroy {
+  readonly safemeds = inject(SafeMedsService);
+
+  @ViewChild('storyTrack') storyTrack?: ElementRef<HTMLElement>;
+
+  readonly activeScene = signal<number>(0);
   readonly showSignals = signal<boolean>(false);
   readonly resultLang = signal<'en' | 'twi' | 'ewe'>('en');
   readonly familyCardCopied = signal<boolean>(false);
   readonly isSpeaking = signal<boolean>(false);
 
-  // Uploaded photo state
   readonly pendingImageBase64 = signal<string | null>(null);
   readonly pendingImageMime = signal<string>('image/jpeg');
   readonly pendingImageName = signal<string | null>(null);
   readonly pendingImagePreview = signal<string | null>(null);
+
+  private rafId: number | null = null;
+  private readonly boundScroll = () => this.onWindowScroll();
+
+  readonly scenes: StoryScene[] = [
+    {
+      index: 0,
+      num: '01',
+      shortTitle: 'Family Care',
+      eyebrow: 'THE COUNTER AT HOME',
+      headlinePre: 'Before they take it, know what’s',
+      headlineAccent: 'really',
+      headlinePost: 'inside.',
+      lead: 'Check any medicine box, herbal bottle, or Ghana FDA number against live community warnings and real risks for aging parents.',
+      image: '/assets/scenes/scene-1-family.jpg',
+      statValue: '500K',
+      statLabel: 'annual deaths from fake & substandard meds across Africa'
+    },
+    {
+      index: 1,
+      num: '02',
+      shortTitle: 'Heart Risk',
+      eyebrow: 'THE SILENT CARDIAC BLIND SPOT',
+      headlinePre: 'Fast pain relief shouldn’t put a',
+      headlineAccent: 'heart',
+      headlinePost: 'in danger.',
+      lead: 'Unregistered herbal tonics and street painkillers have repeatedly tested positive for hidden steroids and NSAIDs that spike blood pressure and clash with heart prescriptions.',
+      image: '/assets/scenes/scene-2-heart.jpg',
+      statValue: '1 in 3',
+      statLabel: 'Ghanaian adults live with high blood pressure'
+    },
+    {
+      index: 2,
+      num: '03',
+      shortTitle: 'Community',
+      eyebrow: 'COLLECTIVE NEIGHBORHOOD MEMORY',
+      headlinePre: 'One family’s warning shields',
+      headlineAccent: 'thousands',
+      headlinePost: 'tomorrow.',
+      lead: 'Generic AI chats don’t know what your neighbors reported yesterday. SafeMeds connects real household reports with plain guidance in English, Twi, and Ewe.',
+      image: '/assets/scenes/scene-3-community.jpg',
+      statValue: '34.6%',
+      statLabel: 'failure rate among unregistered medicines'
+    },
+    {
+      index: 3,
+      num: '04',
+      shortTitle: 'Pharmacies',
+      eyebrow: 'FREE FOR FAMILIES · VERIFIED PROVIDERS',
+      headlinePre: 'Go straight from a warning to a',
+      headlineAccent: 'trusted',
+      headlinePost: 'pharmacist.',
+      lead: 'Every check stays free for families—funded by licensed pharmacies and tele-pharmacists verified against Pharmacy Council Ghana credentials.',
+      image: '/assets/scenes/scene-4-pharmacy.jpg',
+      statValue: '100%',
+      statLabel: 'license-verified pharmacy & tele-pharmacist partners'
+    }
+  ];
 
   readonly conditions: { id: HealthConditionId; label: string }[] = [
     { id: 'heart', label: 'Heart & BP' },
@@ -509,16 +589,61 @@ export class CheckThreatComponent {
   ];
 
   readonly activeConditionLabel = computed(() => {
-    const id = this.safelink.selectedCondition();
+    const id = this.safemeds.selectedCondition();
     return this.conditions.find((c) => c.id === id)?.label || 'Heart & BP';
   });
 
   readonly progressPercent = computed(() => {
-    const stages = this.safelink.checkStages();
+    const stages = this.safemeds.checkStages();
     const doneCount = stages.filter((s) => s.status === 'done').length;
     const activeBonus = stages.some((s) => s.status === 'active') ? 10 : 0;
     return Math.min(100, Math.round((doneCount / stages.length) * 100) + activeBonus);
   });
+
+  ngOnInit(): void {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('scroll', this.boundScroll, { passive: true });
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.stopSpeak();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('scroll', this.boundScroll);
+      if (this.rafId !== null) {
+        window.cancelAnimationFrame(this.rafId);
+      }
+    }
+  }
+
+  private onWindowScroll(): void {
+    if (typeof window === 'undefined' || this.rafId !== null) return;
+    this.rafId = window.requestAnimationFrame(() => {
+      this.rafId = null;
+      const trackEl = this.storyTrack?.nativeElement;
+      if (!trackEl) return;
+      const rect = trackEl.getBoundingClientRect();
+      const scrollable = Math.max(1, trackEl.offsetHeight - window.innerHeight);
+      const scrolled = Math.min(scrollable, Math.max(0, -rect.top));
+      const ratio = scrolled / scrollable;
+      const idx = Math.min(this.scenes.length - 1, Math.floor(ratio * this.scenes.length));
+      if (this.activeScene() !== idx) {
+        this.activeScene.set(idx);
+      }
+    });
+  }
+
+  jumpToScene(index: number): void {
+    if (typeof window === 'undefined') return;
+    const clamped = Math.max(0, Math.min(this.scenes.length - 1, index));
+    this.activeScene.set(clamped);
+    const trackEl = this.storyTrack?.nativeElement;
+    if (!trackEl) return;
+    const trackTop = trackEl.offsetTop;
+    const scrollable = Math.max(0, trackEl.offsetHeight - window.innerHeight);
+    const targetY = trackTop + (clamped / Math.max(1, this.scenes.length - 0.15)) * scrollable;
+    window.scrollTo({ top: targetY, behavior: 'smooth' });
+  }
 
   setLang(lang: 'en' | 'twi' | 'ewe'): void {
     this.stopSpeak();
@@ -557,7 +682,7 @@ export class CheckThreatComponent {
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > 4 * 1024 * 1024) {
-      this.safelink.checkError.set('Please select an image smaller than 4 MB.');
+      this.safemeds.checkError.set('Please select an image smaller than 4 MB.');
       return;
     }
     const reader = new FileReader();
@@ -569,7 +694,7 @@ export class CheckThreatComponent {
         this.pendingImageBase64.set(dataUrl.slice(commaIdx + 1));
         this.pendingImageMime.set(file.type || 'image/jpeg');
         this.pendingImageName.set(file.name);
-        this.safelink.checkError.set(null);
+        this.safemeds.checkError.set(null);
       }
     };
     reader.readAsDataURL(file);
@@ -593,7 +718,7 @@ export class CheckThreatComponent {
           imageName: this.pendingImageName() || 'label.jpg'
         }
       : undefined;
-    void this.safelink.checkIdentifier(undefined, imagePayload);
+    void this.safemeds.checkIdentifier(undefined, imagePayload);
   }
 
   runExample(value: string): void {
@@ -601,7 +726,7 @@ export class CheckThreatComponent {
     this.clearPhoto();
     this.showSignals.set(false);
     this.resultLang.set('en');
-    void this.safelink.checkIdentifier(value);
+    void this.safemeds.checkIdentifier(value);
   }
 
   onCheckAnother(): void {
@@ -610,10 +735,10 @@ export class CheckThreatComponent {
     this.showSignals.set(false);
     this.resultLang.set('en');
     this.familyCardCopied.set(false);
-    this.safelink.resetCheckWorkspace();
+    this.safemeds.resetCheckWorkspace();
   }
 
-  buildFamilyCardText(result: RiskCheckResult): string {
+  buildFamilyCardText(result: MedicineCheckResult): string {
     const cond = result.conditionGuidance;
     return [
       `SafeMeds Family Check (${cond?.conditionLabel || 'Safety Check'})`,
@@ -629,7 +754,7 @@ export class CheckThreatComponent {
       .join('\n');
   }
 
-  copyFamilyCard(result: RiskCheckResult): void {
+  copyFamilyCard(result: MedicineCheckResult): void {
     const text = this.buildFamilyCardText(result);
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(text);

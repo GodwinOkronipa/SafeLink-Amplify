@@ -1,4 +1,4 @@
-export type NavTab = 'check' | 'report' | 'intel' | 'businesses' | 'academy' | 'admin';
+export type NavTab = 'check' | 'report' | 'radar' | 'businesses' | 'academy' | 'admin';
 
 export type HealthConditionId = 'heart' | 'diabetes' | 'kidney' | 'pregnancy' | 'general';
 
@@ -56,7 +56,7 @@ export interface ConditionGuidance {
   };
 }
 
-export interface GhanaCsaChannels {
+export interface GhanaFdaChannels {
   organization: string;
   phoneAndSms: string;
   whatsapp: string;
@@ -97,7 +97,7 @@ export interface BusinessPlan {
   features: string[];
 }
 
-export interface RiskCheckResult {
+export interface MedicineCheckResult {
   ok: boolean;
   assessmentState?: AssessmentState;
   sourceLabel?: string;
@@ -132,10 +132,11 @@ export interface RiskCheckResult {
   recommendedAction: string;
   signals: RiskSignal[];
   disclaimer: string;
-  csaReferral: GhanaCsaChannels;
+  fdaReferral?: GhanaFdaChannels;
+  csaReferral?: GhanaFdaChannels;
 }
 
-export interface ThreatIndicator {
+export interface MedicineIndicator {
   id: string;
   type: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
   displayIdentifier: string;
@@ -162,7 +163,7 @@ export interface ThreatIndicator {
   signals: RiskSignal[];
 }
 
-export interface ThreatTrend {
+export interface SafetyTrend {
   id: string;
   title: string;
   region: string;
@@ -175,7 +176,8 @@ export interface OverviewData {
   tagline: string;
   mission: string;
   pilotContext: string;
-  csaChannels: GhanaCsaChannels;
+  fdaChannels?: GhanaFdaChannels;
+  csaChannels?: GhanaFdaChannels;
   metrics: {
     moderatedIndicators: number;
     verifiedWarnings: number;
@@ -184,10 +186,10 @@ export interface OverviewData {
     pendingAppeals: number;
     verifiedProviders?: number;
   };
-  trends: ThreatTrend[];
+  trends: SafetyTrend[];
 }
 
-export interface IncidentReportRecord {
+export interface MedicineReportRecord {
   id: string;
   referenceCode: string;
   indicatorId: string;
@@ -248,7 +250,7 @@ export interface AcademyLesson {
   };
 }
 
-export interface SafetyAcademyData {
+export interface HealthAcademyData {
   title: string;
   subtitle: string;
   fellowshipAlignment: {
@@ -257,7 +259,7 @@ export interface SafetyAcademyData {
     targets: string[];
   };
   lessons: AcademyLesson[];
-  csaChannels: GhanaCsaChannels;
+  fdaChannels?: GhanaFdaChannels;
 }
 
 export interface AdminAuthStatus {
@@ -267,8 +269,8 @@ export interface AdminAuthStatus {
 }
 
 export interface AdminQueueData {
-  reports: IncidentReportRecord[];
-  indicators: ThreatIndicator[];
+  reports: MedicineReportRecord[];
+  indicators: MedicineIndicator[];
   appeals: AppealRecord[];
   providers?: BusinessProvider[];
   auditLog: AuditLogEntry[];

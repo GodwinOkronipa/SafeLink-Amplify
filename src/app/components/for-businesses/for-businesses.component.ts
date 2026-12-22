@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SafeLinkService } from '../../services/safelink.service';
-import { BusinessProvider } from '../../models/safelink.model';
+import { SafeMedsService } from '../../services/safemeds.service';
+import { BusinessProvider } from '../../models/safemeds.model';
 
 @Component({
   selector: 'app-for-businesses',
@@ -33,7 +33,7 @@ import { BusinessProvider } from '../../models/safelink.model';
             [class.is-selected]="mode() === 'directory'"
             (click)="mode.set('directory')"
           >
-            Verified Directory ({{ safelink.providers().length }})
+            Verified Directory ({{ safemeds.providers().length }})
           </button>
           <button
             type="button"
@@ -86,7 +86,7 @@ import { BusinessProvider } from '../../models/safelink.model';
                     <span class="sl-tier-badge">Featured Partner</span>
                   }
                 </div>
-                <span class="sl-muted-label">{{ safelink.providerTypeLabel(prov.providerType) }}</span>
+                <span class="sl-muted-label">{{ safemeds.providerTypeLabel(prov.providerType) }}</span>
               </div>
 
               <h2 class="sl-provider-card__name">{{ prov.businessName }}</h2>
@@ -194,7 +194,7 @@ import { BusinessProvider } from '../../models/safelink.model';
           <article class="sl-surface-card sl-confirmation" role="status">
             <div class="sl-state-indicator" data-state="official">
               <span class="sl-state-icon" aria-hidden="true">✓</span>
-              <span>Provider application saved to PostgreSQL &amp; queued for verification</span>
+              <span>Provider application queued for license verification</span>
             </div>
             <h2>Thank you, {{ created.businessName }}</h2>
             <p>
@@ -416,7 +416,7 @@ import { BusinessProvider } from '../../models/safelink.model';
   `
 })
 export class ForBusinessesComponent {
-  readonly safelink = inject(SafeLinkService);
+  readonly safemeds = inject(SafeMedsService);
 
   readonly mode = signal<'directory' | 'apply'>('directory');
   readonly query = signal<string>('');
@@ -443,7 +443,7 @@ export class ForBusinessesComponent {
   readonly submittedProvider = signal<BusinessProvider | null>(null);
 
   readonly plans = computed(() => {
-    const loaded = this.safelink.businessPlans();
+    const loaded = this.safemeds.businessPlans();
     if (loaded.length > 0) return loaded;
     return [
       {
@@ -491,7 +491,7 @@ export class ForBusinessesComponent {
   readonly filteredProviders = computed(() => {
     const q = this.query().trim().toLowerCase();
     const type = this.typeFilter();
-    return this.safelink.providers().filter((p) => {
+    return this.safemeds.providers().filter((p) => {
       if (type !== 'all' && p.providerType !== type) return false;
       if (q) {
         const hay = `${p.businessName} ${p.specialty} ${p.city} ${p.region} ${p.licenseNumber} ${p.services.join(' ')} ${p.featuredProducts.join(' ')}`.toLowerCase();
@@ -519,7 +519,7 @@ export class ForBusinessesComponent {
   async onSubmitApplication(): Promise<void> {
     this.applyError.set(null);
     this.isSubmitting.set(true);
-    const res = await this.safelink.submitProviderApplication({
+    const res = await this.safemeds.submitProviderApplication({
       businessName: this.businessName(),
       providerType: this.providerType(),
       licenseNumber: this.licenseNumber(),

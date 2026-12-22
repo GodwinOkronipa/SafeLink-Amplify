@@ -1,25 +1,24 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SafeLinkService } from '../../services/safelink.service';
-import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
+import { SafeMedsService } from '../../services/safemeds.service';
+import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
 
 @Component({
-  selector: 'app-threat-intel',
+  selector: 'app-safety-radar',
   standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="sl-section-page" aria-labelledby="intel-page-title">
+    <section class="sl-section-page" aria-labelledby="radar-page-title">
       <header class="sl-section-header">
         <p class="sl-eyebrow">COMMUNITY PHARMACOVIGILANCE · MODERATED SAFETY RADAR</p>
-        <h1 id="intel-page-title" class="sl-page-heading">Medicine Safety Radar</h1>
+        <h1 id="radar-page-title" class="sl-page-heading">Medicine Safety Radar</h1>
         <p class="sl-page-lead">
           Live moderated alerts on unregistered herbal mixtures, suspected counterfeit batches, and heat-degraded cardiovascular drugs across Ghana. Unverified reports are clearly labeled and manufacturers/pharmacies have full appeal rights.
         </p>
       </header>
 
-      <!-- Live Public Health Pulse Strip -->
-      @if (safelink.overview()?.metrics; as m) {
+      @if (safemeds.overview()?.metrics; as m) {
         <div class="sm-pulse-grid" style="margin-bottom: 1.25rem;" aria-label="Safety Radar live metrics">
           <div class="sm-pulse-stat">
             <strong>{{ m.verifiedWarnings }}</strong>
@@ -36,7 +35,6 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         </div>
       }
 
-      <!-- How Community Reports Are Reviewed -->
       <section class="sl-governance-strip" aria-label="How medicine safety alerts are reviewed">
         <h2 class="sl-governance-title">How SafeMeds verifies community alerts</h2>
         <div class="sl-four-col">
@@ -63,8 +61,7 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         </div>
       </section>
 
-      <!-- Aggregated Geographic Trends -->
-      @if (safelink.overview()?.trends; as trends) {
+      @if (safemeds.overview()?.trends; as trends) {
         <section aria-label="Regional public health patterns">
           <h2 class="sl-subhead">Emerging medicine safety patterns</h2>
           <div class="sl-three-col sl-trends-row">
@@ -82,12 +79,11 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         </section>
       }
 
-      <!-- Filters -->
       <div class="sl-filter-row">
         <div class="sl-filter-grow">
-          <label for="intel-filter-q" class="sr-only">Filter medicine records</label>
+          <label for="radar-filter-q" class="sr-only">Filter medicine records</label>
           <input
-            id="intel-filter-q"
+            id="radar-filter-q"
             type="text"
             class="sl-input"
             placeholder="Search medicines, herbal names, FDA #, batches, or regions..."
@@ -96,9 +92,9 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
           />
         </div>
 
-        <label for="intel-filter-type" class="sr-only">Filter by product type</label>
+        <label for="radar-filter-type" class="sr-only">Filter by product type</label>
         <select
-          id="intel-filter-type"
+          id="radar-filter-type"
           class="sl-input sl-select-auto"
           [ngModel]="typeFilter()"
           (ngModelChange)="typeFilter.set($event)"
@@ -109,9 +105,9 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
           <option value="fda_reg">Ghana FDA references</option>
         </select>
 
-        <label for="intel-filter-status" class="sr-only">Filter by verification status</label>
+        <label for="radar-filter-status" class="sr-only">Filter by verification status</label>
         <select
-          id="intel-filter-status"
+          id="radar-filter-status"
           class="sl-input sl-select-auto"
           [ngModel]="statusFilter()"
           (ngModelChange)="statusFilter.set($event)"
@@ -125,7 +121,6 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         </select>
       </div>
 
-      <!-- Moderated Indicator Rows -->
       <div class="sl-table-list">
         @for (ind of filteredIndicators(); track ind.id) {
           <article class="sl-indicator-row">
@@ -146,9 +141,9 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
               <p class="sl-indicator-desc">{{ ind.summary }}</p>
 
               <div class="sl-indicator-specs">
-                <span><strong>Issue:</strong> {{ safelink.categoryLabel(ind.primaryCategory) }}</span>
+                <span><strong>Issue:</strong> {{ safemeds.categoryLabel(ind.primaryCategory) }}</span>
                 <span><strong>Region:</strong> {{ ind.region }}</span>
-                <span><strong>Reviewed:</strong> {{ safelink.formatDate(ind.lastReviewedAt) }}</span>
+                <span><strong>Reviewed:</strong> {{ safemeds.formatDate(ind.lastReviewedAt) }}</span>
                 @if (ind.batchNumber) {
                   <span><strong>Batch:</strong> {{ ind.batchNumber }}</span>
                 }
@@ -188,7 +183,6 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         }
       </div>
 
-      <!-- Appeal / Reassessment Section -->
       <section id="appeal-section" class="sl-surface-card" aria-labelledby="appeal-heading">
         <h2 id="appeal-heading">Request batch review or file a manufacturer/pharmacy appeal</h2>
         <p class="sl-page-lead">
@@ -245,8 +239,8 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
     </section>
   `
 })
-export class ThreatIntelComponent {
-  readonly safelink = inject(SafeLinkService);
+export class SafetyRadarComponent {
+  readonly safemeds = inject(SafeMedsService);
 
   readonly query = signal<string>('');
   readonly typeFilter = signal<string>('all');
@@ -258,12 +252,12 @@ export class ThreatIntelComponent {
   readonly appealError = signal<string | null>(null);
   readonly submittedAppeal = signal<AppealRecord | null>(null);
 
-  readonly filteredIndicators = computed<ThreatIndicator[]>(() => {
+  readonly filteredIndicators = computed<MedicineIndicator[]>(() => {
     const q = this.query().trim().toLowerCase();
     const t = this.typeFilter();
     const s = this.statusFilter();
 
-    return this.safelink.indicators().filter((ind) => {
+    return this.safemeds.indicators().filter((ind) => {
       if (t !== 'all' && ind.type !== t) return false;
       if (s !== 'all' && ind.confidenceStatus !== s) return false;
       if (q) {
@@ -276,10 +270,10 @@ export class ThreatIntelComponent {
 
   constructor() {
     effect(() => {
-      const prefill = this.safelink.prefillAppealIdentifier();
+      const prefill = this.safemeds.prefillAppealIdentifier();
       if (prefill) {
         this.appealIdentifier.set(prefill);
-        this.safelink.prefillAppealIdentifier.set('');
+        this.safemeds.prefillAppealIdentifier.set('');
       }
     });
   }
@@ -295,9 +289,11 @@ export class ThreatIntelComponent {
     return map[type] || type;
   }
 
-  inspectInChecker(ind: ThreatIndicator): void {
-    this.safelink.navigateTo('check');
-    void this.safelink.checkIdentifier(ind.fdaRegNumber && ind.confidenceStatus === 'official' ? ind.fdaRegNumber : ind.maskedIdentifier);
+  inspectInChecker(ind: MedicineIndicator): void {
+    this.safemeds.navigateTo('check');
+    void this.safemeds.checkIdentifier(
+      ind.fdaRegNumber && ind.confidenceStatus === 'official' ? ind.fdaRegNumber : ind.maskedIdentifier
+    );
   }
 
   openAppealFor(identifier: string): void {
@@ -310,7 +306,7 @@ export class ThreatIntelComponent {
   async submitAppeal(): Promise<void> {
     this.appealError.set(null);
     this.isAppealing.set(true);
-    const res = await this.safelink.submitAppeal({
+    const res = await this.safemeds.submitAppeal({
       identifier: this.appealIdentifier().trim(),
       reason: this.appealReason().trim()
     });

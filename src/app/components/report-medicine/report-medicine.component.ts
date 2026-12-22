@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { SafeLinkService } from '../../services/safelink.service';
-import { IncidentReportRecord } from '../../models/safelink.model';
+import { SafeMedsService } from '../../services/safemeds.service';
+import { MedicineReportRecord } from '../../models/safemeds.model';
 
 @Component({
-  selector: 'app-report-incident',
+  selector: 'app-report-medicine',
   standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,7 +18,6 @@ import { IncidentReportRecord } from '../../models/safelink.model';
         </p>
       </header>
 
-      <!-- Direct Ghana FDA Escalation Strip -->
       <div class="sl-notice-strip" role="note">
         <div>
           <strong>Experiencing chest pain, severe dizziness, or an urgent adverse reaction right now?</strong>
@@ -26,7 +25,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             Seek immediate hospital care first. To submit an official adverse drug reaction or counterfeit report to Ghana’s Food and Drugs Authority: Toll-free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong>.
           </p>
         </div>
-        <button type="button" class="sl-btn sl-btn--outline" (click)="safelink.showCsaModal.set(true)">
+        <button type="button" class="sl-btn sl-btn--outline" (click)="safemeds.showFdaModal.set(true)">
           Ghana FDA channels
         </button>
       </div>
@@ -49,7 +48,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
             <div class="sl-assessment-cell">
               <dt>Safety category</dt>
-              <dd>{{ safelink.categoryLabel(done.category) }}</dd>
+              <dd>{{ safemeds.categoryLabel(done.category) }}</dd>
             </div>
             <div class="sl-assessment-cell">
               <dt>Privacy mode</dt>
@@ -61,13 +60,12 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             <button type="button" class="sl-btn sl-btn--primary" (click)="resetForm()">
               Report another medicine
             </button>
-            <button type="button" class="sl-btn sl-btn--outline" (click)="safelink.navigateTo('intel')">
+            <button type="button" class="sl-btn sl-btn--outline" (click)="safemeds.navigateTo('radar')">
               View Safety Radar
             </button>
           </div>
         </article>
       } @else {
-        <!-- Progressive 4-Step Guided Flow -->
         <div class="sl-wizard-card">
           <div class="sl-wizard-progress" aria-label="Reporting progress">
             <div class="sl-wizard-progress__meta">
@@ -79,7 +77,6 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           </div>
 
-          <!-- Step 1: What issue did you observe? -->
           @if (step() === 1) {
             <div class="sl-wizard-body">
               <h2 class="sl-wizard-question">What medicine safety issue did you encounter?</h2>
@@ -103,7 +100,6 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           }
 
-          <!-- Step 2: Where was it sold & product name / FDA # -->
           @if (step() === 2) {
             <div class="sl-wizard-body">
               <h2 class="sl-wizard-question">Where was it sold, and what is the product name or batch?</h2>
@@ -143,7 +139,6 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           }
 
-          <!-- Step 3: Details & region -->
           @if (step() === 3) {
             <div class="sl-wizard-body">
               <h2 class="sl-wizard-question">Share what you observed</h2>
@@ -201,7 +196,6 @@ import { IncidentReportRecord } from '../../models/safelink.model';
             </div>
           }
 
-          <!-- Step 4: Privacy, Consent & Submit -->
           @if (step() === 4) {
             <div class="sl-wizard-body">
               <h2 class="sl-wizard-question">Privacy preference and consent</h2>
@@ -246,7 +240,7 @@ import { IncidentReportRecord } from '../../models/safelink.model';
               }
 
               <div class="sl-review-box">
-                <div><strong>Category:</strong> {{ safelink.categoryLabel(category()) }}</div>
+                <div><strong>Category:</strong> {{ safemeds.categoryLabel(category()) }}</div>
                 <div><strong>Source:</strong> {{ channel() }}</div>
                 <div><strong>Product:</strong> <code>{{ identifier() }}</code></div>
                 <div><strong>Region:</strong> {{ region() }}</div>
@@ -298,8 +292,8 @@ import { IncidentReportRecord } from '../../models/safelink.model';
     </section>
   `
 })
-export class ReportIncidentComponent {
-  readonly safelink = inject(SafeLinkService);
+export class ReportMedicineComponent {
+  readonly safemeds = inject(SafeMedsService);
 
   readonly step = signal<number>(1);
   readonly category = signal<string>('unregistered_herbal');
@@ -314,7 +308,7 @@ export class ReportIncidentComponent {
 
   readonly isSubmitting = signal<boolean>(false);
   readonly formError = signal<string | null>(null);
-  readonly submittedReport = signal<IncidentReportRecord | null>(null);
+  readonly submittedReport = signal<MedicineReportRecord | null>(null);
 
   readonly categories = [
     {
@@ -393,10 +387,10 @@ export class ReportIncidentComponent {
 
   constructor() {
     effect(() => {
-      const prefill = this.safelink.prefillReportIdentifier();
+      const prefill = this.safemeds.prefillReportIdentifier();
       if (prefill) {
         this.identifier.set(prefill);
-        this.safelink.prefillReportIdentifier.set('');
+        this.safemeds.prefillReportIdentifier.set('');
       }
     });
   }
@@ -436,7 +430,7 @@ export class ReportIncidentComponent {
       return;
     }
     this.isSubmitting.set(true);
-    const res = await this.safelink.submitIncidentReport({
+    const res = await this.safemeds.submitMedicineReport({
       identifier: this.identifier().trim(),
       category: this.category(),
       channel: this.channel(),

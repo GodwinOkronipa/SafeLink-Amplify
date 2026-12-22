@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { SafeLinkService } from '../../services/safelink.service';
-import { AcademyLesson } from '../../models/safelink.model';
+import { SafeMedsService } from '../../services/safemeds.service';
+import { AcademyLesson } from '../../models/safemeds.model';
 
 @Component({
-  selector: 'app-safety-academy',
+  selector: 'app-health-academy',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -16,7 +16,6 @@ import { AcademyLesson } from '../../models/safelink.model';
         </p>
       </header>
 
-      <!-- Language & Progress Bar -->
       <div class="sl-academy-bar">
         <div class="sl-seg-row" role="group" aria-label="Select guide language">
           <button
@@ -46,12 +45,12 @@ import { AcademyLesson } from '../../models/safelink.model';
         </div>
 
         <div class="sl-academy-score">
-          <strong>{{ safelink.academyCorrectCount() }} / {{ totalLessons() }}</strong>
+          <strong>{{ safemeds.academyCorrectCount() }} / {{ totalLessons() }}</strong>
           <span>checks completed</span>
         </div>
       </div>
 
-      @if (safelink.academy(); as ac) {
+      @if (safemeds.academy(); as ac) {
         <div class="sl-lessons-grid">
           @for (lesson of ac.lessons; track lesson.id) {
             <article class="sl-lesson-item" [class.is-done]="isLessonDone(lesson.id)">
@@ -145,21 +144,21 @@ import { AcademyLesson } from '../../models/safelink.model';
     </section>
   `
 })
-export class SafetyAcademyComponent {
-  readonly safelink = inject(SafeLinkService);
+export class HealthAcademyComponent {
+  readonly safemeds = inject(SafeMedsService);
 
   readonly language = signal<'en' | 'ewe' | 'twi'>('en');
   readonly expandedId = signal<string>('lesson-heart-otc');
   readonly quizAnswers = signal<Record<string, number>>({});
 
-  readonly totalLessons = computed(() => this.safelink.academy()?.lessons.length ?? 4);
+  readonly totalLessons = computed(() => this.safemeds.academy()?.lessons.length ?? 4);
 
   toggleExpand(lessonId: string): void {
     this.expandedId.update((curr) => (curr === lessonId ? '' : lessonId));
   }
 
   isLessonDone(lessonId: string): boolean {
-    return this.safelink.completedLessonIds().has(lessonId);
+    return this.safemeds.completedLessonIds().has(lessonId);
   }
 
   selectedChoice(lessonId: string): number | null {
@@ -170,7 +169,7 @@ export class SafetyAcademyComponent {
   answerQuiz(lesson: AcademyLesson, idx: number): void {
     this.quizAnswers.update((curr) => ({ ...curr, [lesson.id]: idx }));
     if (idx === lesson.quiz.correctIndex) {
-      this.safelink.markLessonCompleted(lesson.id);
+      this.safemeds.markLessonCompleted(lesson.id);
     }
   }
 }

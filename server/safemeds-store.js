@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   evaluateThreatRisk,
   normalizeIdentifier
-} from './safelink-engine.js';
+} from './safemeds-engine.js';
 import { getPgPool, getLastDbError, isPostgresConfigured } from './db.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -13,7 +13,7 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, 'data');
 const STORE_FILE = path.join(DATA_DIR, 'safemeds-store.json');
 
-const SESSION_SECRET = process.env.SAFELINK_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const SESSION_SECRET = process.env.SAFEMEDS_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 export const GHANA_FDA_CHANNELS = {
   organization: 'Food and Drugs Authority (Ghana FDA)',
@@ -497,7 +497,7 @@ function createInitialSeedData() {
   };
 }
 
-class SafeLinkStore {
+class SafeMedsStore {
   constructor() {
     this.state = this.loadState();
     this.storageMode = isPostgresConfigured() ? 'postgres-pending' : 'json';
@@ -872,7 +872,7 @@ class SafeLinkStore {
   // Admin Auth (scrypt + HMAC-SHA256 Bearer token)
   // -------------------------------------------------------------------------
   getAuthStatus() {
-    const envPass = (process.env.SAFELINK_ADMIN_PASSCODE || '').trim();
+    const envPass = (process.env.SAFEMEDS_ADMIN_PASSCODE || '').trim();
     return {
       envConfigured: envPass.length > 0,
       bootstrapClaimed: Boolean(this.state.adminCredentialHash),
@@ -926,7 +926,7 @@ class SafeLinkStore {
     if (!trimmed) {
       return { ok: false, status: 400, error: 'Please enter the moderator passcode.' };
     }
-    const envPass = (process.env.SAFELINK_ADMIN_PASSCODE || '').trim();
+    const envPass = (process.env.SAFEMEDS_ADMIN_PASSCODE || '').trim();
     if (envPass) {
       const a = Buffer.from(trimmed);
       const b = Buffer.from(envPass);
@@ -1587,9 +1587,9 @@ class SafeLinkStore {
   }
 }
 
-export const safeLinkStore = new SafeLinkStore();
+export const safeMedsStore = new SafeMedsStore();
 
-export function getSafetyAcademyCurriculum() {
+export function getHealthAcademyCurriculum() {
   return {
     title: 'SafeMeds Health Academy',
     subtitle:
