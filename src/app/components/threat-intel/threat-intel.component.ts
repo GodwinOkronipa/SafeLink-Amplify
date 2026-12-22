@@ -18,6 +18,24 @@ import { AppealRecord, ThreatIndicator } from '../../models/safelink.model';
         </p>
       </header>
 
+      <!-- Live Public Health Pulse Strip -->
+      @if (safelink.overview()?.metrics; as m) {
+        <div class="sm-pulse-grid" style="margin-bottom: 1.25rem;" aria-label="Safety Radar live metrics">
+          <div class="sm-pulse-stat">
+            <strong>{{ m.verifiedWarnings }}</strong>
+            <span>Verified Unsafe / Recalls</span>
+          </div>
+          <div class="sm-pulse-stat">
+            <strong>{{ m.underReview }}</strong>
+            <span>Under Active Review</span>
+          </div>
+          <div class="sm-pulse-stat">
+            <strong>{{ m.totalCommunityReports }}</strong>
+            <span>Community Reports</span>
+          </div>
+        </div>
+      }
+
       <!-- How Community Reports Are Reviewed -->
       <section class="sl-governance-strip" aria-label="How medicine safety alerts are reviewed">
         <h2 class="sl-governance-title">How SafeMeds verifies community alerts</h2>

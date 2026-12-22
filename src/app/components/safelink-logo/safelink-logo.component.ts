@@ -15,13 +15,13 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       >
         <path
           d="M20 4L7.5 9.3V19.2C7.5 27.6 12.8 35.1 20 37.5C27.2 35.1 32.5 27.6 32.5 19.2V9.3L20 4Z"
-          fill="#102B50"
-          stroke="#D6AD62"
+          fill="#145D4E"
+          stroke="#7AE0BC"
           stroke-width="1.8"
         />
         <path
           d="M20 13.5V26.5M13.5 20H26.5"
-          stroke="#F2E5C9"
+          stroke="#FAF8F4"
           stroke-width="3"
           stroke-linecap="round"
         />
