@@ -133,20 +133,6 @@ interface StoryCard {
                     <p class="cm-error" role="alert">{{ err }}</p>
                   }
                 </form>
-
-                <div class="cm-examples">
-                  <span class="cm-examples__label">Try:</span>
-                  @for (ex of exampleChecks; track ex.value) {
-                    <button
-                      type="button"
-                      class="cm-example-chip"
-                      [attr.data-tone]="ex.tone"
-                      (click)="runExample(ex.value)"
-                    >
-                      {{ ex.label }}
-                    </button>
-                  }
-                </div>
               </div>
             </div>
 
@@ -1307,13 +1293,6 @@ export class CheckMedicineComponent implements OnDestroy {
     { id: 'kidney', label: 'Kidney' },
     { id: 'pregnancy', label: 'Pregnancy' },
     { id: 'general', label: 'General' }
-  ];
-
-  readonly exampleChecks = [
-    { label: 'Omama Herbal', value: 'Omama Herbal Mixture', tone: 'danger' },
-    { label: 'Nkoyo Tablets', value: 'Nkoyo / Nnompe Nnompe', tone: 'danger' },
-    { label: 'Amlodipine #AM-409', value: 'Amlodipine 10mg Batch AM-409', tone: 'warn' },
-    { label: 'FDA/SD.233-04192', value: 'FDA/SD.233-04192', tone: 'safe' }
   ];
 
   readonly storyCards: StoryCard[] = [
