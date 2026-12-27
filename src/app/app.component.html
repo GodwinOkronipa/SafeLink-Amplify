@@ -152,6 +152,16 @@
       </nav>
 
       <div class="sm-drawer__footer">
+        @if ((pwaCanPromptNative() || pwaIsIos()) && !pwaInstalled()) {
+          <button
+            type="button"
+            class="sm-drawer__util sm-drawer__util--install"
+            (click)="openPwaPrompt()"
+          >
+            <span>Install SafeMeds on this phone</span>
+          </button>
+        }
+
         <button
           type="button"
           class="sm-drawer__util"
@@ -277,4 +287,58 @@
       </div>
     </div>
   </div>
+}
+
+<!-- Calm, Elder-Friendly PWA Install Pop-Up -->
+@if (pwaPromptVisible() && !pwaInstalled()) {
+  <aside
+    class="sm-pwa-card"
+    role="dialog"
+    aria-labelledby="pwa-install-title"
+    aria-describedby="pwa-install-desc"
+  >
+    <div class="sm-pwa-card__head">
+      <div class="sm-pwa-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="7" y="3" width="10" height="18" rx="2.5" />
+          <path d="M12 8v5M9.5 11.5L12 14l2.5-2.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="sm-pwa-card__copy">
+        <strong id="pwa-install-title">Add SafeMeds to your home screen</strong>
+        <p id="pwa-install-desc">
+          @if (pwaIsIos() && !pwaCanPromptNative()) {
+            Tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong> for one-tap medicine checks.
+          } @else {
+            Open SafeMeds with one tap anytime—bigger, clearer, and easy for parents and caregivers to find.
+          }
+        </p>
+      </div>
+      <button
+        type="button"
+        class="sm-pwa-card__close"
+        aria-label="Dismiss install prompt"
+        (click)="dismissPwaPrompt()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="sm-pwa-card__actions">
+      @if (pwaCanPromptNative()) {
+        <button type="button" class="sm-pwa-btn sm-pwa-btn--primary" (click)="installPwa()">
+          Install app
+        </button>
+        <button type="button" class="sm-pwa-btn sm-pwa-btn--ghost" (click)="dismissPwaPrompt()">
+          Not now
+        </button>
+      } @else {
+        <button type="button" class="sm-pwa-btn sm-pwa-btn--primary" (click)="dismissPwaPrompt()">
+          Got it
+        </button>
+      }
+    </div>
+  </aside>
 }

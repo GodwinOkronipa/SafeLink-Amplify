@@ -2,16 +2,75 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <title>SafeMeds Africa — Check any medicine before you take it</title>
+    <title>SafeMeds Africa — Check Any Medicine Before Someone You Love Takes It</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF8F4" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0B1915" media="(prefers-color-scheme: dark)" />
+
+    <!-- Primary SEO -->
     <meta
       name="description"
-      content="SafeMeds Africa helps Ghanaian families and older adults check medicines for safety, heart-risk ingredients, and verified pharmacies — free and easy to use."
+      content="Check medicines, herbal bottles, and Ghana FDA registration numbers against live community warnings and heart or chronic-care risks in English, Twi, and Ewe. Free for families and older adults."
     />
+    <meta
+      name="keywords"
+      content="SafeMeds Africa, Ghana FDA medicine check, counterfeit medicine checker, herbal safety Ghana, hypertension drug interaction, pharmacy verification, Twi Ewe health guide"
+    />
+    <meta name="author" content="SafeMeds Africa" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://preview-lcix--safelink-amplify.amplify.app/" />
+
+    <!-- Open Graph / WhatsApp / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SafeMeds Africa" />
+    <meta property="og:locale" content="en_GH" />
+    <meta property="og:url" content="https://preview-lcix--safelink-amplify.amplify.app/" />
+    <meta property="og:title" content="SafeMeds Africa — Know What’s in the Bottle Before They Take It" />
+    <meta
+      property="og:description"
+      content="Free, elder-friendly medicine safety checks, Ghana FDA warnings, Twi & Ewe guidance, and verified local pharmacists for families across Ghana."
+    />
+    <meta property="og:image" content="https://preview-lcix--safelink-amplify.amplify.app/assets/scenes/scene-1-family.jpg" />
+    <meta property="og:image:alt" content="A Ghanaian family checking medicine safety together at home." />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SafeMeds Africa — Know What’s in the Bottle Before They Take It" />
+    <meta
+      name="twitter:description"
+      content="Check medicines, herbal bottles, and Ghana FDA codes against live community warnings and chronic-care risks in English, Twi, and Ewe."
+    />
+    <meta name="twitter:image" content="https://preview-lcix--safelink-amplify.amplify.app/assets/scenes/scene-1-family.jpg" />
+
+    <!-- PWA & Mobile App -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0D4A3E" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1915" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SafeMeds" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/logo.svg" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SafeMeds Africa",
+        "url": "https://preview-lcix--safelink-amplify.amplify.app/",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "All",
+        "inLanguage": ["en", "ak", "ee"],
+        "description": "Community-powered medicine safety verification, Ghana FDA recall awareness, chronic-care risk guidance, and verified pharmacy directory for families and older adults.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "GHS"
+        }
+      }
+    </script>
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -21,5 +80,15 @@
   </head>
   <body>
     <app-root></app-root>
+    <noscript>
+      SafeMeds Africa requires JavaScript to check medicines and display live community safety warnings.
+    </noscript>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

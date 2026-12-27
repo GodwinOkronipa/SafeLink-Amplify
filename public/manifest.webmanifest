@@ -1,0 +1,22 @@
+{
+  "name": "SafeMeds Africa — Medicine Safety Check",
+  "short_name": "SafeMeds",
+  "description": "Check medicines, herbal bottles, and Ghana FDA numbers against shared community warnings and chronic-care risks in English, Twi, and Ewe.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF8F4",
+  "theme_color": "#0D4A3E",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["health", "medical", "lifestyle"],
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
