@@ -3,8 +3,16 @@
  * - Network-first for HTML navigation requests.
  * - Stale-while-revalidate for static assets (JS, CSS, images, fonts).
  */
-const CACHE_NAME = 'safemeds-static-v1';
-const PRECACHE_URLS = ['/', '/manifest.webmanifest', '/logo.svg'];
+const CACHE_NAME = 'safemeds-static-v2';
+const PRECACHE_URLS = [
+  '/',
+  '/manifest.webmanifest',
+  '/logo.svg',
+  '/logo-app-icon.svg',
+  '/icons/icon-192x192.png',
+  '/icons/icon-512x512.png',
+  '/icons/apple-touch-icon.png'
+];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

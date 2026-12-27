@@ -49,7 +49,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .pt-title {
@@ -137,7 +137,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
 
     .pt-trust-item strong {
       font-size: 1.02rem;
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
     }
 
     .pt-trust-item p {
@@ -177,13 +177,13 @@ import { BusinessProvider } from '../../models/safemeds.model';
     }
 
     .pt-chip:hover {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--accent-fg);
       color: var(--text-primary, #13231f);
     }
 
     .pt-chip.is-selected {
-      background: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
+      border-color: var(--accent-fg);
       color: #ffffff;
     }
 
@@ -215,7 +215,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
     .pt-input:focus,
     .pt-textarea:focus {
       outline: none;
-      border-color: var(--emerald-deep, #0d4a3e);
+      border-color: var(--accent-fg);
       box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.14);
     }
 
@@ -244,7 +244,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
     }
 
     .pt-card.is-featured {
-      border: 1.5px solid var(--emerald-mid, #1a6b5a);
+      border: 1.5px solid var(--border-accent);
       box-shadow: 0 16px 36px -20px rgba(13, 74, 62, 0.24);
     }
 
@@ -310,7 +310,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
       margin: 0;
       font-size: 0.98rem;
       font-weight: 600;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .pt-card__bio {
@@ -398,7 +398,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
       position: absolute;
       left: 0;
       font-weight: 800;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .pt-card__actions {
@@ -443,15 +443,15 @@ import { BusinessProvider } from '../../models/safemeds.model';
     }
 
     .pt-btn--primary {
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
-      border: 1.5px solid var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      border: 1.5px solid var(--border-accent);
     }
 
     .pt-btn--primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      background: var(--emerald-mid, #1a6b5a);
-      border-color: var(--emerald-mid, #1a6b5a);
+      background: var(--btn-primary-bg-hover);
+      border-color: var(--accent-fg);
     }
 
     .pt-btn--outline {
@@ -461,7 +461,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
     }
 
     .pt-btn--outline:hover:not(:disabled) {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--accent-fg);
       background: var(--bg-muted, #eff4f1);
     }
 
@@ -489,8 +489,8 @@ import { BusinessProvider } from '../../models/safemeds.model';
       width: 34px;
       height: 34px;
       border-radius: 999px;
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
       font-family: var(--font-mono, monospace);
       font-size: 0.82rem;
       font-weight: 700;
@@ -534,12 +534,12 @@ import { BusinessProvider } from '../../models/safemeds.model';
     }
 
     .pt-plan-card.is-highlight {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--accent-fg);
       box-shadow: 0 18px 36px -20px rgba(13, 74, 62, 0.24);
     }
 
     .pt-plan-card.is-selected {
-      border-color: var(--emerald-deep, #0d4a3e);
+      border-color: var(--accent-fg);
       box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.16);
     }
 
@@ -547,8 +547,8 @@ import { BusinessProvider } from '../../models/safemeds.model';
       align-self: flex-start;
       padding: 0.25rem 0.7rem;
       border-radius: 999px;
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
       font-size: 0.76rem;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -608,7 +608,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
       position: absolute;
       left: 0;
       font-weight: 800;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     /* Application Form Surface */

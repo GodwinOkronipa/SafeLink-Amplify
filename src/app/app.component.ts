@@ -62,7 +62,7 @@ export class AppComponent implements OnInit, OnDestroy {
       if (this.installShowTimer) clearTimeout(this.installShowTimer);
       this.installShowTimer = setTimeout(() => {
         this.pwaPromptVisible.set(true);
-      }, 2500);
+      }, 12000);
     }
   };
 
@@ -108,7 +108,7 @@ export class AppComponent implements OnInit, OnDestroy {
       if (!this.isRecentlyDismissed()) {
         this.iosPromptTimer = setTimeout(() => {
           this.pwaPromptVisible.set(true);
-        }, 3500);
+        }, 12000);
       }
     }
   }
@@ -177,6 +177,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.safemeds.showFdaModal()) {
+      this.safemeds.showFdaModal.set(false);
+      return;
+    }
     if (this.menuOpen()) {
       this.menuOpen.set(false);
       return;

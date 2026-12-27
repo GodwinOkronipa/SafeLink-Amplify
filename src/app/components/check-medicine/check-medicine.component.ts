@@ -284,7 +284,7 @@ interface StoryCard {
 
     <!-- 4. ACTIVE CHECKING / RESULT WORKSPACE -->
     @if (safemeds.checkPhase() !== 'idle') {
-      <section class="sl-stage">
+      <section class="cm-active-section">
         <div class="sm-workspace cm-workspace">
           <div class="sm-workspace-head">
             <div>
@@ -426,6 +426,9 @@ interface StoryCard {
                       {{ cg.detail }}
                     }
                   </p>
+                  @if (resultLang() !== 'en') {
+                    <p class="cm-audio-note">Audio readout is currently available in English; switch back to English to listen or share this card on WhatsApp.</p>
+                  }
                 </div>
               }
 
@@ -466,8 +469,16 @@ interface StoryCard {
                     <strong>WhatsApp Family Check Card</strong>
                   </div>
                   <div class="sm-family-card__actions">
-                    <button type="button" class="sl-btn sl-btn--primary" (click)="copyFamilyCard(result)">
-                      {{ familyCardCopied() ? 'Copied ✓' : 'Copy for WhatsApp' }}
+                    <a
+                      class="sl-btn sl-btn--primary"
+                      [href]="buildWhatsAppShareUrl(result)"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Send on WhatsApp
+                    </a>
+                    <button type="button" class="sl-btn sl-btn--outline" (click)="copyFamilyCard(result)">
+                      {{ familyCardCopied() ? 'Copied ✓' : 'Copy card' }}
                     </button>
                   </div>
                 </div>
@@ -599,8 +610,24 @@ interface StoryCard {
 
     /* 1. Warm Editorial Hero */
     .cm-hero {
-      padding: 6.25rem 1.25rem 2.75rem;
+      padding: 1.25rem 0 2.75rem;
       background: linear-gradient(180deg, rgba(13, 74, 62, 0.04) 0%, transparent 100%);
+    }
+
+    .cm-active-section {
+      padding: 0.75rem 0 2.5rem;
+    }
+
+    .cm-audio-note {
+      margin: 0.65rem 0 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .cm-btn:has(:focus-visible) {
+      outline: 3px solid var(--accent-fg);
+      outline-offset: 2px;
     }
 
     :host-context([data-theme="dark"]) .cm-hero {
@@ -880,12 +907,12 @@ interface StoryCard {
     .cm-photo-clear {
       border: none;
       background: transparent;
-      color: var(--terracotta);
+      color: var(--state-danger-fg);
       font-family: var(--font-sans);
       font-size: 0.88rem;
       font-weight: 700;
-      min-height: 40px;
-      padding: 0 0.5rem;
+      min-height: 44px;
+      padding: 0 0.65rem;
       cursor: pointer;
     }
 
@@ -1253,7 +1280,7 @@ interface StoryCard {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 42px;
+      min-height: 46px;
       padding: 0.45rem 0.95rem;
       border-radius: 999px;
       background: var(--emerald-deep);
@@ -1275,7 +1302,7 @@ interface StoryCard {
     /* Responsive Mobile Polish */
     @media (max-width: 920px) {
       .cm-hero {
-        padding: 5.4rem 1rem 2rem;
+        padding: 0.75rem 0 2rem;
       }
 
       .cm-hero__inner {
@@ -1330,7 +1357,7 @@ interface StoryCard {
     }
 
     .cm-faq-item.is-open {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--border-accent);
       box-shadow: 0 12px 28px -18px rgba(13, 74, 62, 0.2);
     }
 
@@ -1362,12 +1389,12 @@ interface StoryCard {
     }
 
     .cm-faq-icon {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 999px;
       background: var(--state-safe-bg, #ecf8f3);
       border: 1px solid var(--state-safe-border, #a7dec8);
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1667,6 +1694,10 @@ export class CheckMedicineComponent implements OnDestroy {
     ]
       .filter(Boolean)
       .join('\n');
+  }
+
+  buildWhatsAppShareUrl(result: MedicineCheckResult): string {
+    return `https://wa.me/?text=${encodeURIComponent(this.buildFamilyCardText(result))}`;
   }
 
   copyFamilyCard(result: MedicineCheckResult): void {

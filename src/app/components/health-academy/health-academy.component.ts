@@ -31,7 +31,7 @@ import { AcademyLesson } from '../../models/safemeds.model';
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .ha-title {
@@ -85,8 +85,8 @@ import { AcademyLesson } from '../../models/safemeds.model';
     }
 
     .ha-lang-btn.is-selected {
-      background: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
+      border-color: var(--accent-fg);
       color: #ffffff;
     }
 
@@ -157,7 +157,7 @@ import { AcademyLesson } from '../../models/safemeds.model';
       font-family: var(--font-mono, monospace);
       font-size: 0.82rem;
       font-weight: 700;
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
     }
 
     .ha-done-pill {
@@ -179,9 +179,9 @@ import { AcademyLesson } from '../../models/safemeds.model';
       min-height: 50px;
       padding: 0.65rem 1.35rem;
       border-radius: 12px;
-      border: 1.5px solid var(--emerald-deep, #0d4a3e);
+      border: 1.5px solid var(--border-accent);
       background: var(--bg-surface, #ffffff);
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
       font-family: inherit;
       font-size: 0.98rem;
       font-weight: 600;
@@ -190,8 +190,8 @@ import { AcademyLesson } from '../../models/safemeds.model';
     }
 
     .ha-btn:hover {
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
     }
 
     .ha-card-title {
@@ -224,7 +224,7 @@ import { AcademyLesson } from '../../models/safemeds.model';
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .ha-local-box p {
@@ -321,7 +321,7 @@ import { AcademyLesson } from '../../models/safemeds.model';
     }
 
     .ha-quiz-btn:hover {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--accent-fg);
     }
 
     .ha-quiz-btn.is-correct {

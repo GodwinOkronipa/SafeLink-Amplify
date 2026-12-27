@@ -65,6 +65,14 @@
   --state-info-fg: #0d4a3e;
   --state-info-bg: #eef6f3;
   --state-info-border: #b8d8cd;
+
+  /* Theme-aware brand & button accents (WCAG AAA in light & dark modes) */
+  --accent-fg: #0d4a3e;
+  --accent-fg-mid: #166554;
+  --border-accent: #166554;
+  --btn-primary-bg: #0d4a3e;
+  --btn-primary-bg-hover: #166554;
+  --btn-primary-fg: #ffffff;
 }
 
 [data-theme="dark"] {
@@ -99,6 +107,13 @@
   --state-info-fg: #cdeee2;
   --state-info-bg: rgba(26, 107, 90, 0.3);
   --state-info-border: rgba(122, 224, 188, 0.35);
+
+  --accent-fg: #7ae0bc;
+  --accent-fg-mid: #85e8c8;
+  --border-accent: #7ae0bc;
+  --btn-primary-bg: #7ae0bc;
+  --btn-primary-bg-hover: #97ecd0;
+  --btn-primary-fg: #06211a;
 }
 
 /* ==========================================================================
@@ -299,7 +314,7 @@ textarea {
   color: var(--text-secondary);
   font-size: 0.86rem;
   font-weight: 600;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0.45rem 0.95rem;
   border-radius: var(--radius-pill);
   cursor: pointer;
@@ -1383,6 +1398,10 @@ textarea {
   background: rgba(0, 0, 0, 0.12);
   margin-top: 0.25rem;
   overflow: hidden;
+}
+
+[data-theme="dark"] .sm-risk-bar {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .sm-risk-bar__fill {

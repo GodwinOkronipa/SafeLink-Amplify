@@ -221,7 +221,7 @@
     </div>
 
     <div class="sl-footer__meta">
-      <span>Ghana FDA: Toll-Free <strong>0800 151 000</strong> · WhatsApp <strong>055 111 2224</strong> · SMS <strong>4015</strong></span>
+      <span>Ghana FDA: Toll-Free <a href="tel:0800151000" style="color: inherit; font-weight: 700; text-decoration: underline;">0800 151 000</a> · WhatsApp <a href="https://wa.me/233551112224" target="_blank" rel="noopener noreferrer" style="color: inherit; font-weight: 700; text-decoration: underline;">055 111 2224</a> · SMS <strong>4015</strong></span>
       <span>Public Health Act (Act 851) · Act 843</span>
       <button
         type="button"
@@ -253,11 +253,11 @@
       <dl class="sl-assessment-grid">
         <div class="sl-assessment-cell">
           <dt>Toll-Free &amp; SMS</dt>
-          <dd>{{ safemeds.fdaChannels().phoneAndSms }}</dd>
+          <dd><a href="tel:0800151000" style="color: inherit; font-weight: 700; text-decoration: underline;">{{ safemeds.fdaChannels().phoneAndSms }}</a></dd>
         </div>
         <div class="sl-assessment-cell">
           <dt>WhatsApp Reporting</dt>
-          <dd>{{ safemeds.fdaChannels().whatsapp }}</dd>
+          <dd><a href="https://wa.me/233551112224" target="_blank" rel="noopener noreferrer" style="color: inherit; font-weight: 700; text-decoration: underline;">{{ safemeds.fdaChannels().whatsapp }}</a></dd>
         </div>
         <div class="sl-assessment-cell">
           <dt>Email</dt>
@@ -293,7 +293,7 @@
 @if (pwaPromptVisible() && !pwaInstalled()) {
   <aside
     class="sm-pwa-card"
-    role="dialog"
+    role="region"
     aria-labelledby="pwa-install-title"
     aria-describedby="pwa-install-desc"
   >

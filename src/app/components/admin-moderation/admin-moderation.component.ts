@@ -32,7 +32,7 @@ import { SafeMedsService } from '../../services/safemeds.service';
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .am-title {
@@ -101,7 +101,7 @@ import { SafeMedsService } from '../../services/safemeds.service';
 
     .am-input:focus {
       outline: none;
-      border-color: var(--emerald-deep, #0d4a3e);
+      border-color: var(--accent-fg);
       box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.15);
     }
 
@@ -145,8 +145,8 @@ import { SafeMedsService } from '../../services/safemeds.service';
     }
 
     .am-tab-btn.is-selected {
-      background: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
+      border-color: var(--accent-fg);
       color: #ffffff;
     }
 
@@ -307,18 +307,18 @@ import { SafeMedsService } from '../../services/safemeds.service';
     }
 
     .am-btn--primary {
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
     }
 
     .am-btn--primary:hover:not(:disabled) {
-      background: var(--emerald-mid, #1a6b5a);
+      background: var(--btn-primary-bg-hover);
     }
 
     .am-btn--outline {
       background: var(--bg-surface, #ffffff);
-      color: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
+      border-color: var(--accent-fg);
     }
 
     .am-btn--outline:hover:not(:disabled) {

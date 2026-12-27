@@ -1,5 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="10" fill="#0D4A3E"/>
-  <path d="M20 6L9 10.6V19.4C9 26.8 13.7 33.4 20 35.5C26.3 33.4 31 26.8 31 19.4V10.6L20 6Z" fill="#145D4E" stroke="#7AE0BC" stroke-width="1.6"/>
-  <path d="M20 14V26M14 20H26" stroke="#FAF8F4" stroke-width="3" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <clipPath id="smCap">
+      <rect x="27" y="8" width="46" height="84" rx="23" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#smCap)">
+    <!-- Upper emerald half -->
+    <path
+      d="M27 8 H73 V29 C73 36.5 64 38.2 50 40.5 C36 42.8 29 47 27 56.5 Z"
+      fill="#0D4A3E"
+    />
+    <!-- Lower emerald half (exact 180-deg symmetry around 50,50) -->
+    <path
+      d="M73 92 H27 V71 C27 63.5 36 61.8 50 59.5 C64 57.2 71 53 73 43.5 Z"
+      fill="#0D4A3E"
+    />
+    <!-- Vibrant mint leaf / pulse core (exact 180-deg symmetry, uniform gap) -->
+    <path
+      d="M31.5 58.5 C35.5 47 47 44 68.5 41.5 C64.5 53 53 56 31.5 58.5 Z"
+      fill="#22C58B"
+    />
+  </g>
 </svg>

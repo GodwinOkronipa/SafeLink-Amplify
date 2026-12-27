@@ -194,7 +194,7 @@ export class SafeMedsService {
     } catch (err: unknown) {
       return {
         ok: false,
-        error: this.extractErrorMessage(err, 'Could not submit business application. Please check all required fields.')
+        error: this.extractErrorMessage(err, 'Could not submit Partner application. Please check all required fields.')
       };
     }
   }
@@ -600,7 +600,7 @@ export class SafeMedsService {
   providerTypeLabel(type: string): string {
     const map: Record<string, string> = {
       pharmacy: 'Licensed Pharmacy',
-      pharmacist: 'Tele-Pharmacist / Consultationist',
+      pharmacist: 'Tele-Pharmacist',
       clinic: 'Chronic-Care Clinic',
       distributor: 'Registered Distributor'
     };

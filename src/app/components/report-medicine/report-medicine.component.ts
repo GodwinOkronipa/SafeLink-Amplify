@@ -32,7 +32,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--emerald-mid, #1a6b5a);
+      color: var(--accent-fg);
     }
 
     .rm-title {
@@ -110,7 +110,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
       gap: 1rem;
       font-size: 0.95rem;
       font-weight: 700;
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
     }
 
     .rm-progress-track {
@@ -124,7 +124,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     .rm-progress-fill {
       height: 100%;
       border-radius: 999px;
-      background: var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
       transition: width 240ms ease;
     }
 
@@ -185,18 +185,18 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     }
 
     .rm-choice-card:hover {
-      border-color: var(--emerald-mid, #1a6b5a);
+      border-color: var(--accent-fg);
       background: var(--bg-surface, #ffffff);
     }
 
     .rm-choice-card.is-selected {
-      border-color: var(--emerald-deep, #0d4a3e);
+      border-color: var(--accent-fg);
       background: var(--state-safe-bg, #ecf8f3);
       box-shadow: 0 0 0 2px rgba(13, 74, 62, 0.16);
     }
 
     .rm-choice-card.is-selected strong {
-      color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
     }
 
     .rm-field {
@@ -233,7 +233,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     .rm-input:focus,
     .rm-textarea:focus {
       outline: none;
-      border-color: var(--emerald-deep, #0d4a3e);
+      border-color: var(--accent-fg);
       box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.15);
     }
 
@@ -258,8 +258,8 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     }
 
     .rm-seg-btn.is-selected {
-      background: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      background: var(--btn-primary-bg);
+      border-color: var(--accent-fg);
       color: #ffffff;
     }
 
@@ -294,7 +294,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     .rm-check-chip input {
       width: 19px;
       height: 19px;
-      accent-color: var(--emerald-deep, #0d4a3e);
+      accent-color: var(--accent-fg);
     }
 
     .rm-help {
@@ -335,7 +335,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
       width: 22px;
       height: 22px;
       flex-shrink: 0;
-      accent-color: var(--emerald-deep, #0d4a3e);
+      accent-color: var(--accent-fg);
     }
 
     .rm-error {
@@ -381,18 +381,18 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
     }
 
     .rm-btn--primary {
-      background: var(--emerald-deep, #0d4a3e);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
     }
 
     .rm-btn--primary:hover:not(:disabled) {
-      background: var(--emerald-mid, #1a6b5a);
+      background: var(--btn-primary-bg-hover);
     }
 
     .rm-btn--outline {
       background: var(--bg-surface, #ffffff);
-      color: var(--emerald-deep, #0d4a3e);
-      border-color: var(--emerald-deep, #0d4a3e);
+      color: var(--accent-fg);
+      border-color: var(--accent-fg);
     }
 
     .rm-btn--outline:hover:not(:disabled) {
