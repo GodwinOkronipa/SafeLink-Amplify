@@ -13,12 +13,12 @@
 - [x] **Bedrock integration connected passwordlessly:** `safemeds_ai` (`eu.amazon.nova-lite-v1:0`) connected to `preview` with least-privilege IAM `SessionPolicy` (`BEDROCK_REGION=eu-north-1`, `BEDROCK_MODEL_ID=eu.amazon.nova-lite-v1:0`, zero static AWS keys).
 - [ ] **AWS Bedrock account verification cleared:** Awaiting `aws-verification@amazon.com` on account `706353878561` (`FREE` plan, $120 credits). Once cleared, `POST /api/safemeds/check` flips automatically from `"deterministic-fallback"` to `"amazon-bedrock"` with zero code changes.
 - [x] **Live public URL verified:** HTTP `200` on `/` and scene images; `/api/health` confirms `storage.mode: "postgres"` (`lastError: null`) and `agent.configured: true`; JSON & 4-stage NDJSON stream checks pass end-to-end.
-- [x] **GitHub repo + README:** Public repo with Angular 19 frontend, Node.js API, SQL migrations, Amazon Bedrock Safety Agent, Mermaid architecture diagram, cost breakdown, and local run instructions.
+- [x] **Public GitHub repo + OSI Open Source License + README:** `GodwinOkronipa/SafeLink-Amplify` verified **`PUBLIC`** with **[MIT License](../LICENSE)**, Angular 19 frontend, Node.js API, SQL migrations, Amazon Bedrock Safety Agent, Mermaid architecture diagram, cost breakdown, and local run instructions.
 - [x] **Agent Toolkit skill installed & verified:** `aws-amplify` (`v3`, `aws-core`) confirmed via `aws agent-toolkit list-available-skills --region us-east-1` and installed locally at [`.agents/skills/aws-amplify/SKILL.md`](../.agents/skills/aws-amplify/SKILL.md).
   - *Take a screenshot* of `.agents/skills/aws-amplify/SKILL.md` and/or the CLI output above to attach as proof in your submission.
-- [x] **Article (500+ words) drafted:** [`docs/SUBMISSION_ARTICLE.md`](SUBMISSION_ARTICLE.md) (~1,000 words covering overview, why it matters, two "aha" moments, Agent Toolkit tip, running costs, and lessons learned).
-- [x] **Demo video script (< 3 min) drafted:** [`docs/DEMO_VIDEO_SCRIPT.md`](DEMO_VIDEO_SCRIPT.md) (~2:45 shot-by-shot script).
-- [ ] **Demo video recorded & uploaded:** Record following `docs/DEMO_VIDEO_SCRIPT.md` and keep under **3:00**.
+- [x] **Article (500+ words) drafted:** [`docs/SUBMISSION_ARTICLE.md`](SUBMISSION_ARTICLE.md) (~1,084 words covering overview, why it matters, two "aha" moments, Agent Toolkit tip, running costs, and lessons learned).
+- [x] **Demo video script (< 3 min) drafted:** [`docs/DEMO_VIDEO_SCRIPT.md`](DEMO_VIDEO_SCRIPT.md) (~2:45 script with mandatory verbal mention of **"AWS Amplify your Ideas Competition"** + `#AWSAmplifyCompetition` description block).
+- [ ] **Demo video recorded, uploaded PUBLIC & linked:** Upload to **YouTube, Vimeo, Facebook Video, or Youku** set to **Public**, start the description with **`#AWSAmplifyCompetition`**, include no copyrighted music/third-party trademarks, keep under **3:00**, and paste the link into your Builder Center submission form.
 - [ ] **Original work confirmation:** Confirm SafeMeds Africa has not been published before.
 - [ ] **Builder Center category tag set:** Tag submission with `#social-good`.
 

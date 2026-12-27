@@ -111,3 +111,10 @@ aws amplifygen3 deploy
 - [Architecture & Postgres Schema](docs/ARCHITECTURE.md)
 - [REST & NDJSON API Reference](docs/API.md)
 - [Roadmap](docs/V2_ROADMAP.md)
+- [Brand Identity & Design System](docs/DESIGN.md)
+
+---
+
+## License
+
+Licensed under the **MIT License** (OSI-approved) — see [`LICENSE`](LICENSE) for full details.
