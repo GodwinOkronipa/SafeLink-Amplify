@@ -490,7 +490,7 @@ import { SafeMedsService } from '../../services/safemeds.service';
                 [class.is-selected]="subTab() === 'providers'"
                 (click)="subTab.set('providers')"
               >
-                Businesses <span class="am-count">{{ pendingProvidersCount() }}</span>
+                Partners <span class="am-count">{{ pendingProvidersCount() }}</span>
               </button>
               <button
                 type="button"

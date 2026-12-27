@@ -527,7 +527,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
           </div>
           <h2>Thank you for protecting your community</h2>
           <p class="rm-lead">
-            Your report is saved under reference <strong>{{ done.referenceCode }}</strong>. Moderators will review the details before updating the public Safety Radar.
+            Your report is saved under reference <strong>{{ done.referenceCode }}</strong>. Moderators will review the details before updating the public Safety Updates feed.
           </p>
 
           <dl class="rm-summary-grid">
@@ -550,7 +550,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
               Report another medicine
             </button>
             <button type="button" class="rm-btn rm-btn--outline" (click)="safemeds.navigateTo('radar')">
-              View Safety Radar
+              View Updates
             </button>
           </div>
         </article>
@@ -714,7 +714,7 @@ import { MedicineReportRecord } from '../../models/safemeds.model';
               @if (!isAnonymous()) {
                 <div class="rm-field">
                   <label for="followup-contact-input" class="rm-label">
-                    Private phone or email (kept off the public radar)
+                    Private phone or email (kept off public updates)
                   </label>
                   <input
                     id="followup-contact-input"

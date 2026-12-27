@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject, signal } from '@angular/core';
 import { SafeMedsService } from './services/safemeds.service';
 import { SafeMedsLogoComponent } from './components/safemeds-logo/safemeds-logo.component';
 import { CheckMedicineComponent } from './components/check-medicine/check-medicine.component';
@@ -27,24 +27,37 @@ import { NavTab } from './models/safemeds.model';
 })
 export class AppComponent implements OnInit {
   readonly safemeds = inject(SafeMedsService);
+  readonly menuOpen = signal<boolean>(false);
 
-  readonly desktopNavItems: { id: NavTab; label: string }[] = [
-    { id: 'check', label: 'Check Medicine' },
-    { id: 'radar', label: 'Safety Radar' },
-    { id: 'report', label: 'Report' },
-    { id: 'businesses', label: 'For Businesses' },
-    { id: 'academy', label: 'Learn' }
-  ];
-
-  readonly mobileNavItems: { id: NavTab; label: string }[] = [
-    { id: 'check', label: 'Check' },
-    { id: 'radar', label: 'Radar' },
-    { id: 'report', label: 'Report' },
-    { id: 'businesses', label: 'Providers' },
-    { id: 'academy', label: 'Learn' }
+  readonly navItems: { id: NavTab; label: string; desc: string }[] = [
+    { id: 'check', label: 'Check Medicine', desc: 'Scan a box or search by name & FDA #' },
+    { id: 'radar', label: 'Updates', desc: 'Live safety alerts & community reports' },
+    { id: 'report', label: 'Report', desc: 'Warn families about an unsafe product' },
+    { id: 'businesses', label: 'Partners', desc: 'Verified pharmacies, pharmacists & clinics' },
+    { id: 'academy', label: 'Learn', desc: 'Simple safety guides in English, Twi & Ewe' }
   ];
 
   ngOnInit(): void {
     void this.safemeds.initialize();
+  }
+
+  toggleMenu(): void {
+    this.menuOpen.update((v) => !v);
+  }
+
+  closeMenu(): void {
+    this.menuOpen.set(false);
+  }
+
+  navigateAndClose(tab: NavTab): void {
+    this.menuOpen.set(false);
+    this.safemeds.navigateTo(tab);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.menuOpen()) {
+      this.menuOpen.set(false);
+    }
   }
 }

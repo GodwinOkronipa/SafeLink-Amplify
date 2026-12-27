@@ -228,13 +228,52 @@ interface StoryCard {
                         class="cm-btn cm-btn--primary cm-story-card__cta"
                         (click)="safemeds.navigateTo('businesses')"
                       >
-                        <span>Visit verified pharmacies</span>
+                        <span>Meet verified Partners</span>
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                           <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                       </button>
                     }
                   </div>
+                </article>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ELDER-ACCESSIBLE FAQ ACCORDIONS -->
+        <section class="cm-faq-section" aria-labelledby="home-faq-heading">
+          <div class="cm-container">
+            <div class="cm-faq__head">
+              <p class="cm-stories__eyebrow">Common Questions</p>
+              <h2 id="home-faq-heading" class="cm-stories__title">
+                Clear answers for families &amp; caregivers.
+              </h2>
+            </div>
+
+            <div class="cm-faq-list">
+              @for (item of faqs; track item.id) {
+                <article class="cm-faq-item" [class.is-open]="openFaqId() === item.id">
+                  <h3 class="cm-faq-q">
+                    <button
+                      type="button"
+                      class="cm-faq-trigger"
+                      [attr.aria-expanded]="openFaqId() === item.id"
+                      [attr.aria-controls]="'faq-panel-' + item.id"
+                      (click)="toggleFaq(item.id)"
+                    >
+                      <span>{{ item.question }}</span>
+                      <span class="cm-faq-icon" aria-hidden="true">
+                        {{ openFaqId() === item.id ? '−' : '+' }}
+                      </span>
+                    </button>
+                  </h3>
+
+                  @if (openFaqId() === item.id) {
+                    <div [id]="'faq-panel-' + item.id" class="cm-faq-panel" role="region">
+                      <p>{{ item.answer }}</p>
+                    </div>
+                  }
                 </article>
               }
             </div>
@@ -444,7 +483,7 @@ interface StoryCard {
                       <strong>Consult a verified pharmacist or get sealed FDA-registered refills</strong>
                     </div>
                     <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
-                      View all providers &rarr;
+                      View all Partners &rarr;
                     </button>
                   </div>
                   <div class="sl-two-col">
@@ -1244,8 +1283,90 @@ interface StoryCard {
       }
 
       .cm-page {
-        padding-bottom: 6.5rem;
+        padding-bottom: 3rem;
       }
+    }
+
+    /* FAQ Accordions */
+    .cm-faq-section {
+      padding: 1rem 0 1.5rem;
+    }
+
+    .cm-faq__head {
+      max-width: 680px;
+      margin-bottom: 1.35rem;
+    }
+
+    .cm-faq-list {
+      display: grid;
+      gap: 0.85rem;
+      max-width: 860px;
+    }
+
+    .cm-faq-item {
+      background: var(--bg-surface, #ffffff);
+      border: 1.5px solid var(--border-hairline, #dde5e0);
+      border-radius: 18px;
+      overflow: hidden;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .cm-faq-item.is-open {
+      border-color: var(--emerald-mid, #1a6b5a);
+      box-shadow: 0 12px 28px -18px rgba(13, 74, 62, 0.2);
+    }
+
+    .cm-faq-q {
+      margin: 0;
+    }
+
+    .cm-faq-trigger {
+      width: 100%;
+      min-height: 62px;
+      padding: 1rem 1.3rem;
+      border: none;
+      background: transparent;
+      color: var(--text-primary, #13231f);
+      font-family: inherit;
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      cursor: pointer;
+    }
+
+    .cm-faq-trigger:hover {
+      background: var(--bg-inset, #f6f8f6);
+    }
+
+    .cm-faq-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--state-safe-bg, #ecf8f3);
+      border: 1px solid var(--state-safe-border, #a7dec8);
+      color: var(--emerald-deep, #0d4a3e);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.3rem;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .cm-faq-panel {
+      padding: 0 1.3rem 1.25rem;
+    }
+
+    .cm-faq-panel p {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.65;
+      color: var(--text-secondary, #435751);
     }
 
     @media (max-width: 520px) {
@@ -1278,7 +1399,39 @@ export class CheckMedicineComponent implements OnDestroy {
   readonly safemeds = inject(SafeMedsService);
 
   readonly showSignals = signal<boolean>(false);
+  readonly openFaqId = signal<string | null>('faq-different');
   readonly resultLang = signal<'en' | 'twi' | 'ewe'>('en');
+
+  readonly faqs = [
+    {
+      id: 'faq-different',
+      question: 'How is SafeMeds different from asking an AI chat or searching online?',
+      answer:
+        'Generic chat apps cannot see what Ghanaian families or pharmacists reported yesterday about a loose strip, street herbal bottle, or bad batch. SafeMeds combines Ghana FDA registration format checks, moderated community safety Updates, heart and chronic-care warnings in English, Twi, and Ewe, and verified local Partners you can call right away.'
+    },
+    {
+      id: 'faq-heart',
+      question: 'Why are unregistered herbal bottles and street painkillers risky for heart patients?',
+      answer:
+        'Ghana FDA enforcement tests have repeatedly caught unlicensed herbal mixtures and bus-peddled pain tablets containing hidden prescription steroids and NSAIDs. For someone with high blood pressure or heart disease, hidden NSAIDs and steroids can silently raise blood pressure, cause fluid retention, and weaken prescribed heart medicines like amlodipine.'
+    },
+    {
+      id: 'faq-fda',
+      question: 'How do I check if a medicine box has a Ghana FDA registration number?',
+      answer:
+        'Look on the outer box or bottle label for a printed registration code starting with FDA/SD (orthodox drugs) or FDA/HD (herbal medicines), plus an intact foil seal and clear expiry date. Avoid cut loose strips sold without boxes in open sunlight, and contact Ghana FDA toll-free on 0800 151 000 or WhatsApp 055 111 2224 if anything looks suspicious.'
+    },
+    {
+      id: 'faq-free',
+      question: 'Is SafeMeds free for families, and how are Partners verified?',
+      answer:
+        'Yes—every medicine check, safety update, and family WhatsApp card is 100% free for patients and caregivers. SafeMeds is supported by verified Partners (licensed pharmacies, tele-pharmacists, clinics, and distributors) who pass Pharmacy Council Ghana, HeFRA, or Ghana FDA license checks. Paying never buys approval or hides safety alerts.'
+    }
+  ];
+
+  toggleFaq(id: string): void {
+    this.openFaqId.update((curr) => (curr === id ? null : id));
+  }
   readonly familyCardCopied = signal<boolean>(false);
   readonly isSpeaking = signal<boolean>(false);
 

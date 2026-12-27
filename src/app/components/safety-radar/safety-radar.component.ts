@@ -574,15 +574,15 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
   template: `
     <section class="sr-page" aria-labelledby="radar-page-title">
       <header class="sr-header">
-        <p class="sr-eyebrow">Community safety radar · Ghana</p>
-        <h1 id="radar-page-title" class="sr-title">Medicine Safety Radar</h1>
+        <p class="sr-eyebrow">Community safety updates · Ghana</p>
+        <h1 id="radar-page-title" class="sr-title">Medicine Safety Updates</h1>
         <p class="sr-lead">
           Moderated alerts on unregistered herbal mixtures, suspected counterfeit batches, and heat-damaged heart medicines across Ghana. Unverified reports are clearly labeled, and licensed pharmacies or manufacturers can appeal anytime.
         </p>
       </header>
 
       @if (safemeds.overview()?.metrics; as m) {
-        <div class="sr-pulse-grid" aria-label="Safety Radar live metrics">
+        <div class="sr-pulse-grid" aria-label="Safety updates live metrics">
           <div class="sr-pulse-stat">
             <strong>{{ m.verifiedWarnings }}</strong>
             <span>Verified Unsafe / Recalls</span>
