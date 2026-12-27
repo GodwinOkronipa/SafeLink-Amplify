@@ -7,12 +7,12 @@ Base URL (Local): `http://localhost:3000`
 
 ## Public Endpoints
 
-- `GET /api/health` — Service health & PostgreSQL storage status (`{ status, service, storage }`).
+- `GET /api/health` — Service health, PostgreSQL storage status, and Amazon Bedrock Safety Agent status (`{ status, service, storage, agent }`).
 - `GET /api/safemeds/overview` — Product metrics (moderated indicators, verified warnings, verified providers, regional trends) and Ghana FDA channels.
 - `GET /api/safemeds/academy` — SafeMeds Health Academy lessons (English, Twi, Ewe) and scenario quizzes.
-- `POST /api/safemeds/check-stream` — 4-stage NDJSON streaming medicine/herbal/FDA safety check.
+- `POST /api/safemeds/check-stream` — 4-stage NDJSON streaming medicine/herbal/FDA safety check (rate-limited at `25 checks / 15 min` per IP; invokes the passwordless Amazon Bedrock tool-calling agent when available, with graceful deterministic fallback).
   - Body: `{ "identifier": "Omama Herbal Mixture", "condition": "heart", "imageBase64"?: "...", "imageMimeType"?: "image/jpeg", "imageName"?: "box.jpg" }`
-- `POST /api/safemeds/check` — Synchronous JSON medicine check.
+- `POST /api/safemeds/check` — Synchronous JSON medicine check returning `agentMode` (`"amazon-bedrock"` or `"deterministic-fallback"`), `agentTrace`, `conditionGuidance` (English, Twi, Ewe), and `recommendedProviders`.
 - `GET /api/safemeds/indicators` — Filterable community pharmacovigilance feed (`type`, `status`, `category`, `q`).
 - `POST /api/safemeds/reports` — Submit a community medicine safety report (rate-limited, persisted to PostgreSQL).
 - `POST /api/safemeds/appeals` — Submit a manufacturer/pharmacy batch reassessment appeal (rate-limited, persisted to PostgreSQL).

@@ -360,6 +360,7 @@ export async function handleSafeMedsApiRequest(req, res) {
       result.agentTrace = [
         { tool: 'lookup_community_alerts', summary: result.foundInDatabase ? `Matched ${result.reportCount} report(s)` : 'Checked community database' },
         { tool: 'inspect_label_heuristics', summary: `Evaluated ${result.signals?.length || 0} safety signals` },
+        { tool: 'check_condition_interactions', summary: result.conditionGuidance ? `${result.conditionGuidance.severity.toUpperCase()} impact for ${result.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
         { tool: 'find_verified_partners', summary: `Matched ${result.recommendedProviders?.length || 0} verified Partner(s)` }
       ];
     }
@@ -502,6 +503,7 @@ export async function handleSafeMedsApiRequest(req, res) {
           : [
               { tool: 'lookup_community_alerts', summary: existing ? `Matched ${existing.reportCount} report(s)` : 'Checked community database' },
               { tool: 'inspect_label_heuristics', summary: `Evaluated ${heuristics.signals.length} FDA & ingredient signals` },
+              { tool: 'check_condition_interactions', summary: evaluation.conditionGuidance ? `${evaluation.conditionGuidance.severity.toUpperCase()} impact for ${evaluation.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
               { tool: 'find_verified_partners', summary: `Matched ${recommendedProviders.length} verified Partner(s)` }
             ],
       recommendedProviders,

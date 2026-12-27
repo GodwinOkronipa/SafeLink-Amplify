@@ -9,16 +9,13 @@
 
 ## Official Submission Requirements
 
-- [x] **Amplify deployment (free tier):** Deployed on AWS Amplify Gen 3 (`safelink-amplify`, `eu-north-1`) with `amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs` + Managed PostgreSQL (`@aws-amplifygen3/db-js`).
-- [ ] **Re-deploy latest commit (`main`) with Bedrock connected:** Run `aws login --profile default`, connect Bedrock integration passwordlessly, and deploy to `preview`.
-- [ ] **Live public URL verified:** Confirm HTTP `200` on `/`, `/api/health` (`storage.mode: "postgres"` and `agent.mode: "amazon-bedrock"`), and `POST /api/safemeds/check` returns `agentTrace`.
+- [x] **Amplify deployment (free tier):** Deployed on AWS Amplify Gen 3 (`safelink-amplify`, `eu-north-1`, Deployment `8s8lnhvai1`) with `amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs` + Managed PostgreSQL (`@aws-amplifygen3/db-js`).
+- [x] **Bedrock integration connected passwordlessly:** `safemeds_ai` (`eu.amazon.nova-lite-v1:0`) connected to `preview` with least-privilege IAM `SessionPolicy` (`BEDROCK_REGION=eu-north-1`, `BEDROCK_MODEL_ID=eu.amazon.nova-lite-v1:0`, zero static AWS keys).
+- [ ] **AWS Bedrock account verification cleared:** Awaiting `aws-verification@amazon.com` on account `706353878561` (`FREE` plan, $120 credits). Once cleared, `POST /api/safemeds/check` flips automatically from `"deterministic-fallback"` to `"amazon-bedrock"` with zero code changes.
+- [x] **Live public URL verified:** HTTP `200` on `/` and scene images; `/api/health` confirms `storage.mode: "postgres"` (`lastError: null`) and `agent.configured: true`; JSON & 4-stage NDJSON stream checks pass end-to-end.
 - [x] **GitHub repo + README:** Public repo with Angular 19 frontend, Node.js API, SQL migrations, Amazon Bedrock Safety Agent, Mermaid architecture diagram, cost breakdown, and local run instructions.
-- [x] **Agent Toolkit skill installed & used:** `aws-amplify` skill installed at [`.agents/skills/aws-amplify/SKILL.md`](../.agents/skills/aws-amplify/SKILL.md).
-  - *Proof screenshot command (run after `aws login --profile default`):*
-    ```powershell
-    aws agent-toolkit list-available-skills --region us-east-1 --profile default
-    ```
-    Take a screenshot showing the installed `aws-amplify` skill directory and/or the CLI output to include in your submission.
+- [x] **Agent Toolkit skill installed & verified:** `aws-amplify` (`v3`, `aws-core`) confirmed via `aws agent-toolkit list-available-skills --region us-east-1` and installed locally at [`.agents/skills/aws-amplify/SKILL.md`](../.agents/skills/aws-amplify/SKILL.md).
+  - *Take a screenshot* of `.agents/skills/aws-amplify/SKILL.md` and/or the CLI output above to attach as proof in your submission.
 - [x] **Article (500+ words) drafted:** [`docs/SUBMISSION_ARTICLE.md`](SUBMISSION_ARTICLE.md) (~1,000 words covering overview, why it matters, two "aha" moments, Agent Toolkit tip, running costs, and lessons learned).
 - [x] **Demo video script (< 3 min) drafted:** [`docs/DEMO_VIDEO_SCRIPT.md`](DEMO_VIDEO_SCRIPT.md) (~2:45 shot-by-shot script).
 - [ ] **Demo video recorded & uploaded:** Record following `docs/DEMO_VIDEO_SCRIPT.md` and keep under **3:00**.

@@ -998,12 +998,67 @@ class SafeMedsStore {
     });
     if (exact) return exact;
 
-    // 2. Fuzzy product/batch match (e.g., "Omama", "Nkoyo", "AM-409", "Amlodipine 10mg")
+    // 2. Fuzzy product/batch substring match (e.g., "Omama", "Nkoyo", "AM-409", "Amlodipine 10mg")
     if (needle.length >= 4) {
-      return this.state.indicators.find((ind) => {
+      const subMatch = this.state.indicators.find((ind) => {
         const hay = `${ind.canonical} ${ind.displayValue} ${ind.batchNumber || ''} ${ind.fdaRegNumber || ''}`.toLowerCase();
         return hay.includes(needle) || needle.includes(ind.canonical.toLowerCase());
       });
+      if (subMatch) return subMatch;
+
+      // 3. Distinctive token match so queries like "Nkoyo Tablets", "Omama Mixture",
+      //    "Amlodipine #AM-409", or "Miracle BP Bitters" reliably hit the right alert
+      //    without causing false positives on unrelated drugs like "Paracetamol".
+      const STOP_TOKENS = new Set([
+        'tablet', 'tablets', 'capsule', 'capsules', 'herbal', 'mixture', 'syrup',
+        'pills', 'pill', 'bottle', 'pack', 'medicine', 'drug', 'drugs', 'product',
+        'batch', 'suspected', 'street', 'pain', 'cure', 'bitters', 'drops', 'tonic',
+        'tea', 'powder', 'cream', 'ointment', 'injection', 'official', 'portal',
+        'licensed', 'pharmacy', 'ghana', 'food', 'authority', 'verified', 'reference',
+        'whatsapp', 'report', 'alert', 'safety', 'oral', 'brand'
+      ]);
+      const tokenize = (str) =>
+        String(str || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, ' ')
+          .split(/\s+/)
+          .filter((t) => (t.length >= 4 || /\d/.test(t)) && !STOP_TOKENS.has(t));
+
+      const queryTokens = tokenize(needle);
+      if (queryTokens.length > 0) {
+        let best = null;
+        let bestScore = 0;
+
+        for (const ind of this.state.indicators) {
+          if (ind.id === 'med-fda-official') continue;
+          const indHay = `${ind.canonical} ${ind.displayValue} ${ind.batchNumber || ''} ${ind.fdaRegNumber || ''}`.toLowerCase();
+          const indTokens = new Set(tokenize(indHay));
+          let hits = 0;
+          let bonus = 0;
+
+          for (const qt of queryTokens) {
+            if (indTokens.has(qt)) {
+              hits += 1;
+              if (ind.batchNumber && ind.batchNumber.toLowerCase() === qt) bonus += 4;
+              if (/\d+mg/.test(qt)) bonus += 2;
+              if (qt.length >= 5 && !/\d+mg/.test(qt)) bonus += 1;
+            }
+          }
+
+          // Skip generic dosage-only matches (e.g. "Paracetamol 5mg" must NOT match "Amlodipine 5mg")
+          const nonDosageHits = queryTokens.filter((qt) => indTokens.has(qt) && !/^\d+(mg|ml|g)$/.test(qt)).length;
+          if (hits === 0 || nonDosageHits === 0) continue;
+
+          // Slightly prefer active alerts over official reference when ambiguous
+          const statusBoost = ind.confidenceStatus === 'verified' ? 0.5 : ind.confidenceStatus === 'under_review' ? 0.25 : 0;
+          const totalScore = hits * 2 + bonus + statusBoost;
+          if (totalScore > bestScore) {
+            bestScore = totalScore;
+            best = ind;
+          }
+        }
+        if (best) return best;
+      }
     }
     return undefined;
   }
