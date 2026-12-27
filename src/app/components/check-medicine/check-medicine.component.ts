@@ -521,6 +521,24 @@ interface StoryCard {
                   <span>{{ showSignals() ? 'Hide' : 'View details' }}</span>
                 </button>
                 @if (showSignals()) {
+                  @if (result.agentTrace?.length) {
+                    <div class="cm-agent-trace">
+                      <div class="cm-agent-trace__head">
+                        <span class="sl-meta-kicker">Investigation steps</span>
+                        @if (result.agentMode === 'amazon-bedrock') {
+                          <span class="cm-agent-badge">Amazon Bedrock Safety Agent</span>
+                        }
+                      </div>
+                      <ol class="cm-agent-trace__list">
+                        @for (step of result.agentTrace; track $index) {
+                          <li>
+                            <strong>{{ agentToolLabel(step.tool) }}</strong>
+                            <span>{{ step.summary }}</span>
+                          </li>
+                        }
+                      </ol>
+                    </div>
+                  }
                   <ul class="sl-signal-rows">
                     @for (sig of result.signals; track sig.rule) {
                       <li>
@@ -1369,6 +1387,51 @@ interface StoryCard {
       color: var(--text-secondary, #435751);
     }
 
+    /* Subtle Agent Investigation Trace (inside collapsed accordion) */
+    .cm-agent-trace {
+      padding: 0.9rem 1.05rem;
+      margin-bottom: 0.9rem;
+      border-radius: 14px;
+      background: var(--bg-inset, #f4f7f5);
+      border: 1px solid var(--border-hairline, #dce5e0);
+    }
+
+    .cm-agent-trace__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .cm-agent-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      background: var(--state-safe-bg, #ecf8f3);
+      border: 1px solid var(--state-safe-border, #a3dac5);
+      color: var(--state-safe-fg, #0b5a44);
+    }
+
+    .cm-agent-trace__list {
+      margin: 0;
+      padding-left: 1.25rem;
+      display: grid;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+      line-height: 1.45;
+      color: var(--text-secondary, #374b45);
+    }
+
+    .cm-agent-trace__list li strong {
+      display: block;
+      color: var(--text-primary, #13231f);
+      font-size: 0.88rem;
+    }
+
     @media (max-width: 520px) {
       .cm-scanner-card {
         padding: 1.1rem;
@@ -1613,6 +1676,16 @@ export class CheckMedicineComponent implements OnDestroy {
       this.familyCardCopied.set(true);
       setTimeout(() => this.familyCardCopied.set(false), 3000);
     }
+  }
+
+  agentToolLabel(tool: string): string {
+    const map: Record<string, string> = {
+      lookup_community_alerts: 'Checked community & FDA alert database',
+      inspect_label_heuristics: 'Reviewed label & ingredient cues',
+      check_condition_interactions: 'Assessed health condition impact',
+      find_verified_partners: 'Matched verified pharmacy Partners'
+    };
+    return map[tool] || tool;
   }
 
   productTypeLabel(type: string): string {

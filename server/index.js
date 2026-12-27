@@ -15,6 +15,7 @@ import {
   inspectStructuralHeuristics,
   normalizeIdentifier
 } from './safemeds-engine.js';
+import { getBedrockStatus, runBedrockSafetyAgent } from './safemeds-agent.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -243,7 +244,8 @@ export async function handleSafeMedsApiRequest(req, res) {
     sendJson(res, 200, {
       status: 'ok',
       service: 'SafeMeds Africa',
-      storage: safeMedsStore.getStorageMode()
+      storage: safeMedsStore.getStorageMode(),
+      agent: getBedrockStatus()
     });
     return true;
   }
@@ -302,10 +304,36 @@ export async function handleSafeMedsApiRequest(req, res) {
 
   // Check Medicine / Herbal / Ghana FDA Reg # (JSON)
   if (req.method === 'POST' && lowerPathname === '/api/safemeds/check') {
+    const limit = checkRateLimit(req, 'medicine_check', 25, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: 'Too many safety checks from this connection. Please pause a moment and try again.' },
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+      return true;
+    }
     const body = await readJsonBody(req);
+    const condition = body?.condition || 'heart';
+    let effectiveInput = String(body?.identifier || '').trim();
+    const agentResult = await runBedrockSafetyAgent({
+      query: effectiveInput,
+      condition,
+      imageBase64: body?.imageBase64 || null,
+      imageMimeType: body?.imageMimeType || 'image/jpeg'
+    });
     let visionData = null;
-    let effectiveInput = body?.identifier || '';
-    if (body?.imageBase64) {
+    if (agentResult?.usedBedrock) {
+      effectiveInput = effectiveInput || agentResult.extractedName;
+      visionData = {
+        usedVisionAi: Boolean(body?.imageBase64),
+        fdaRegNumber: agentResult.fdaRegNumber,
+        activeIngredients: agentResult.activeIngredients,
+        visualWarnings: agentResult.visualWarnings,
+        note: 'Verified with the SafeMeds Amazon Bedrock Safety Agent.'
+      };
+    } else if (body?.imageBase64) {
       visionData = await analyzeMedicinePhoto({
         imageBase64: body.imageBase64,
         imageMimeType: body.imageMimeType,
@@ -315,12 +343,25 @@ export async function handleSafeMedsApiRequest(req, res) {
       effectiveInput = effectiveInput || visionData.extractedName;
     }
     const result = safeMedsStore.checkIdentifier(effectiveInput, {
-      condition: body?.condition || 'heart',
+      condition,
       visionData
     });
     if (!result.ok) {
       sendJson(res, 400, { error: result.error });
       return true;
+    }
+    if (agentResult?.usedBedrock) {
+      result.agentMode = 'amazon-bedrock';
+      result.agentTrace = agentResult.trace;
+      if (agentResult.agentSummary) result.summary = agentResult.agentSummary;
+      if (agentResult.nextStep) result.recommendedAction = agentResult.nextStep;
+    } else {
+      result.agentMode = 'deterministic-fallback';
+      result.agentTrace = [
+        { tool: 'lookup_community_alerts', summary: result.foundInDatabase ? `Matched ${result.reportCount} report(s)` : 'Checked community database' },
+        { tool: 'inspect_label_heuristics', summary: `Evaluated ${result.signals?.length || 0} safety signals` },
+        { tool: 'find_verified_partners', summary: `Matched ${result.recommendedProviders?.length || 0} verified Partner(s)` }
+      ];
     }
     sendJson(res, 200, result);
     return true;
@@ -328,6 +369,16 @@ export async function handleSafeMedsApiRequest(req, res) {
 
   // Check Medicine / Herbal / Ghana FDA Reg # (NDJSON stage-by-stage real server stream)
   if (req.method === 'POST' && lowerPathname === '/api/safemeds/check-stream') {
+    const limit = checkRateLimit(req, 'medicine_check', 25, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: 'Too many safety checks from this connection. Please pause a moment and try again.' },
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+      return true;
+    }
     const body = await readJsonBody(req);
     const condition = body?.condition || 'heart';
     res.writeHead(200, {
@@ -339,9 +390,31 @@ export async function handleSafeMedsApiRequest(req, res) {
       res.write(`${JSON.stringify(obj)}\n`);
     };
 
-    let visionData = null;
     let effectiveInput = String(body?.identifier || '').trim();
-    if (body?.imageBase64) {
+    const agentTrace = [];
+    const agentResult = await runBedrockSafetyAgent({
+      query: effectiveInput,
+      condition,
+      imageBase64: body?.imageBase64 || null,
+      imageMimeType: body?.imageMimeType || 'image/jpeg',
+      onToolStep: (step) => {
+        agentTrace.push(step);
+      }
+    });
+
+    let visionData = null;
+    if (agentResult?.usedBedrock) {
+      if (!effectiveInput) {
+        effectiveInput = agentResult.extractedName || 'Scanned Medicine';
+      }
+      visionData = {
+        usedVisionAi: Boolean(body?.imageBase64),
+        fdaRegNumber: agentResult.fdaRegNumber,
+        activeIngredients: agentResult.activeIngredients,
+        visualWarnings: agentResult.visualWarnings,
+        note: 'Verified with the SafeMeds Amazon Bedrock Safety Agent.'
+      };
+    } else if (body?.imageBase64) {
       visionData = await analyzeMedicinePhoto({
         imageBase64: body.imageBase64,
         imageMimeType: body.imageMimeType,
@@ -389,12 +462,15 @@ export async function handleSafeMedsApiRequest(req, res) {
       stage: 'intelligence',
       status: 'done',
       detail:
-        heuristics.signals.length > 0
-          ? `Evaluated ${heuristics.signals.length} safety & condition consequence ${heuristics.signals.length === 1 ? 'signal' : 'signals'} for your health profile.`
-          : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
+        agentResult?.usedBedrock && agentTrace.length > 0
+          ? `Safety Agent completed ${agentTrace.length} live tool steps (${agentTrace.map((t) => t.tool).join(', ')}).`
+          : heuristics.signals.length > 0
+            ? `Evaluated ${heuristics.signals.length} safety & condition consequence ${heuristics.signals.length === 1 ? 'signal' : 'signals'} for your health profile.`
+            : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
     });
 
     const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData });
+    const recommendedProviders = safeMedsStore.getRecommendedProviders(2);
     const result = {
       ok: true,
       query: {
@@ -413,18 +489,33 @@ export async function handleSafeMedsApiRequest(req, res) {
       lastReportedAt: existing?.lastReportedAt || null,
       lastReviewedAt: existing?.lastReviewedAt || null,
       reassessAfter: existing?.reassessAfter || null,
-      summary: existing?.summary || null,
+      summary: (agentResult?.usedBedrock && agentResult.agentSummary) || existing?.summary || null,
       fdaRegNumber: existing?.fdaRegNumber || normalized.fdaRegNumber || visionData?.fdaRegNumber || null,
       activeIngredients: existing?.activeIngredients || visionData?.activeIngredients || null,
       manufacturer: existing?.manufacturer || visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || visionData?.batchNumber || null,
       visionNote: visionData?.note || null,
-      recommendedProviders: safeMedsStore.getRecommendedProviders(2),
+      agentMode: agentResult?.usedBedrock ? 'amazon-bedrock' : 'deterministic-fallback',
+      agentTrace:
+        agentResult?.usedBedrock && agentTrace.length > 0
+          ? agentTrace
+          : [
+              { tool: 'lookup_community_alerts', summary: existing ? `Matched ${existing.reportCount} report(s)` : 'Checked community database' },
+              { tool: 'inspect_label_heuristics', summary: `Evaluated ${heuristics.signals.length} FDA & ingredient signals` },
+              { tool: 'find_verified_partners', summary: `Matched ${recommendedProviders.length} verified Partner(s)` }
+            ],
+      recommendedProviders,
       disclaimer:
         'SafeMeds Africa provides community pharmacovigilance signals and educational risk guidance—not medical diagnosis or laboratory testing. Always consult a licensed pharmacist or doctor, and report unsafe products to Ghana FDA (0800 151 000).',
       fdaReferral: GHANA_FDA_CHANNELS,
       ...evaluation
     };
+    if (agentResult?.usedBedrock && agentResult.agentSummary) {
+      result.summary = agentResult.agentSummary;
+    }
+    if (agentResult?.usedBedrock && agentResult.nextStep) {
+      result.recommendedAction = agentResult.nextStep;
+    }
     emit({
       stage: 'assessment',
       status: 'done',

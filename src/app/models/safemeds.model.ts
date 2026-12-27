@@ -123,6 +123,8 @@ export interface MedicineCheckResult {
   manufacturer?: string | null;
   batchNumber?: string | null;
   visionNote?: string | null;
+  agentMode?: 'amazon-bedrock' | 'deterministic-fallback';
+  agentTrace?: { tool: string; summary: string }[];
   conditionGuidance?: ConditionGuidance;
   recommendedProviders?: BusinessProvider[];
   riskScore: number;

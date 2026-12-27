@@ -9,8 +9,9 @@ flowchart LR
     U[Patient / Family / Pharmacy] --> AMP[AWS Amplify Gen 3 Hosting & WAF]
     AMP -->|"Static SPA (/*)"| SPA["Angular 19 Frontend<br/>dist/safemeds/browser"]
     AMP -->|"API Compute (/api/*)"| API["Node.js Server Adapter<br/>dist/safemeds/server/server.mjs"]
-    API --> ENG["Medicine & Consequence Engine<br/>server/safemeds-engine.js"]
-    API --> STORE["Moderated Store<br/>server/safemeds-store.js"]
+    API --> AGENT["Amazon Bedrock Safety Agent<br/>server/safemeds-agent.js"]
+    AGENT --> ENG["Medicine & Consequence Engine<br/>server/safemeds-engine.js"]
+    AGENT --> STORE["Moderated Store<br/>server/safemeds-store.js"]
     STORE -->|"Server-side @aws-amplifygen3/db-js"| PG[("AWS Amplify Gen 3<br/>Managed PostgreSQL")]
 ```
 
@@ -24,4 +25,4 @@ All schema changes live as ordered SQL files in `migrations/` and are applied au
 ### Security Model (Postgres without Amplify Auth)
 - Every table in `public` has `enable row level security` and **zero `anon` or `authenticated` Data API grants**.
 - Only the server-side Node.js compute connects to PostgreSQL via `@aws-amplifygen3/db-js` (`amplify_admin` over the Amplify Postgres relay), enforcing input validation, IP rate limiting, and moderator passcode verification before any write.
-- Optional multimodal photo label extraction uses server-side `GEMINI_API_KEY` (if configured via `aws amplifygen3 var set GEMINI_API_KEY ... --secret`), falling back gracefully to deterministic Ghana FDA format & Postgres community checks.
+- Primary multi-step investigation and optional photo label reading use the **Amazon Bedrock Safety Agent** (`server/safemeds-agent.js`) via passwordless Amplify Gen 3 integration (`aws amplifygen3 integration connect bedrock`, injecting `BEDROCK_REGION` / `BEDROCK_MODEL_ID` with zero static AWS keys). Falls back gracefully to deterministic Ghana FDA format & PostgreSQL community checks (or optional `GEMINI_API_KEY` OCR if configured) whenever Bedrock is unreachable.

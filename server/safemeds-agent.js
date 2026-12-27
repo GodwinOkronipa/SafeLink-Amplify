@@ -1,0 +1,366 @@
+/**
+ * SafeMeds Africa — Agentic Medicine Safety Investigator (Amazon Bedrock)
+ *
+ * Uses AWS Amplify Gen 3's passwordless Amazon Bedrock integration:
+ *   - BEDROCK_REGION   (injected by `aws amplifygen3 integration connect bedrock`)
+ *   - BEDROCK_MODEL_ID (injected when pinned with --arn) or AI_MODEL_ID
+ *
+ * Executes a real, bounded multi-step tool-calling loop via Bedrock ConverseCommand:
+ *   1. lookup_community_alerts     -> Queries live PostgreSQL for Ghana FDA recalls & family reports
+ *   2. inspect_label_heuristics    -> Evaluates FDA/SD & FDA/HD format, NSAID/steroid & miracle claims
+ *   3. check_condition_interactions -> Maps risks to Heart & BP, Diabetes, Kidney, Pregnancy, General
+ *   4. find_verified_partners      -> Queries live PostgreSQL for PCG/HeFRA-verified Partners
+ *
+ * Safety & Cost Guardrails:
+ *   - Zero static AWS keys (uses IAM-scoped environment role via default credential chain)
+ *   - Max 4 tool iterations per check
+ *   - Tight maxTokens (650) and 15s timeout
+ *   - Strict graceful fallback to deterministic engine if Bedrock is not connected yet
+ */
+
+import {
+  HEALTH_CONDITIONS,
+  buildConditionGuidance,
+  inspectStructuralHeuristics,
+  normalizeIdentifier
+} from './safemeds-engine.js';
+import { safeMedsStore } from './safemeds-store.js';
+
+const DEFAULT_BEDROCK_MODEL = 'eu.amazon.nova-lite-v1:0';
+const MAX_TOOL_STEPS = 4;
+const MAX_OUTPUT_TOKENS = 650;
+
+export function getBedrockStatus() {
+  const region = (process.env.BEDROCK_REGION || '').trim();
+  const modelId = (process.env.BEDROCK_MODEL_ID || process.env.AI_MODEL_ID || DEFAULT_BEDROCK_MODEL).trim();
+  return {
+    configured: Boolean(region),
+    region: region || null,
+    modelId: region ? modelId : null,
+    mode: region ? 'amazon-bedrock' : 'deterministic-fallback'
+  };
+}
+
+const TOOL_SPEC = {
+  tools: [
+    {
+      toolSpec: {
+        name: 'lookup_community_alerts',
+        description:
+          'Queries the SafeMeds PostgreSQL pharmacovigilance database for Ghana FDA recalls, unregistered herbal warnings, and community reports matching a medicine name, herbal brand, batch #, or FDA registration number.',
+        inputSchema: {
+          json: {
+            type: 'object',
+            properties: {
+              query: {
+                type: 'string',
+                description: 'Product name, herbal brand, batch number, or Ghana FDA registration number.'
+              }
+            },
+            required: ['query']
+          }
+        }
+      }
+    },
+    {
+      toolSpec: {
+        name: 'inspect_label_heuristics',
+        description:
+          'Analyzes a medicine name, active ingredients, and optional Ghana FDA registration code for regulatory format compliance, miracle-cure claims, herbal adulteration clues, and NSAID/steroid risks.',
+        inputSchema: {
+          json: {
+            type: 'object',
+            properties: {
+              productName: { type: 'string' },
+              fdaRegNumber: { type: 'string' },
+              activeIngredients: { type: 'string' }
+            },
+            required: ['productName']
+          }
+        }
+      }
+    },
+    {
+      toolSpec: {
+        name: 'check_condition_interactions',
+        description:
+          'Generates condition-specific consequence guidance for a patient profile (heart, diabetes, kidney, pregnancy, or general), including plain English, Twi, and Ewe summaries.',
+        inputSchema: {
+          json: {
+            type: 'object',
+            properties: {
+              productName: { type: 'string' },
+              condition: {
+                type: 'string',
+                enum: ['heart', 'diabetes', 'kidney', 'pregnancy', 'general']
+              }
+            },
+            required: ['productName', 'condition']
+          }
+        }
+      }
+    },
+    {
+      toolSpec: {
+        name: 'find_verified_partners',
+        description:
+          'Looks up Pharmacy Council Ghana, HeFRA, or Ghana FDA-verified SafeMeds Partners (licensed pharmacies, tele-pharmacists, clinics) from PostgreSQL so families get a safe next step.',
+        inputSchema: {
+          json: {
+            type: 'object',
+            properties: {
+              condition: { type: 'string' },
+              limit: { type: 'integer' }
+            }
+          }
+        }
+      }
+    }
+  ]
+};
+
+function executeAgentTool(name, input, context) {
+  const safeInput = input && typeof input === 'object' ? input : {};
+  switch (name) {
+    case 'lookup_community_alerts': {
+      const q = String(safeInput.query || context.query || '').trim();
+      const normalized = normalizeIdentifier(q);
+      const match = normalized.valid ? safeMedsStore.findMatchingIndicator(normalized) : null;
+      if (!match) {
+        return {
+          found: false,
+          query: q,
+          message: 'No prior community alerts or Ghana FDA recalls matched this exact query in PostgreSQL.'
+        };
+      }
+      return {
+        found: true,
+        id: match.id,
+        displayValue: match.displayValue,
+        confidenceStatus: match.confidenceStatus,
+        reportCount: match.reportCount,
+        fdaRegNumber: match.fdaRegNumber,
+        activeIngredients: match.activeIngredients,
+        region: match.region,
+        summary: match.summary,
+        batchNumber: match.batchNumber
+      };
+    }
+
+    case 'inspect_label_heuristics': {
+      const nameVal = String(safeInput.productName || context.query || '').trim();
+      const normalized = normalizeIdentifier(nameVal);
+      const visionProxy = {
+        fdaRegNumber: safeInput.fdaRegNumber || context.fdaRegNumber || null,
+        activeIngredients: safeInput.activeIngredients || null
+      };
+      const result = inspectStructuralHeuristics(normalized.valid ? normalized : null, visionProxy);
+      return {
+        heuristicPoints: result.heuristicPoints,
+        isHerbalLike: Boolean(result.isHerbalLike),
+        matchedCardiac: result.matchedCardiac || [],
+        matchedNsaid: result.matchedNsaid || [],
+        signals: result.signals
+      };
+    }
+
+    case 'check_condition_interactions': {
+      const cond = HEALTH_CONDITIONS[safeInput.condition] ? safeInput.condition : context.condition;
+      const normalized = normalizeIdentifier(String(safeInput.productName || context.query || 'medicine'));
+      const existing = normalized.valid ? safeMedsStore.findMatchingIndicator(normalized) : null;
+      const heuristics = inspectStructuralHeuristics(normalized.valid ? normalized : null, null);
+      const guidance = buildConditionGuidance(cond, normalized.valid ? normalized : null, existing, heuristics);
+      return {
+        condition: guidance.conditionLabel,
+        severity: guidance.severity,
+        headline: guidance.headline,
+        detail: guidance.detail
+      };
+    }
+
+    case 'find_verified_partners': {
+      const limit = Math.min(3, Math.max(1, Number(safeInput.limit) || 2));
+      const partners = safeMedsStore.getRecommendedProviders(limit).map((p) => ({
+        businessName: p.businessName,
+        licenseNumber: p.licenseNumber,
+        city: p.city,
+        specialty: p.specialty,
+        consultationFee: p.consultationFee
+      }));
+      return { partners };
+    }
+
+    default:
+      return { error: `Unknown tool: ${name}` };
+  }
+}
+
+function mapImageFormat(mimeType) {
+  const m = String(mimeType || '').toLowerCase();
+  if (m.includes('png')) return 'png';
+  if (m.includes('webp')) return 'webp';
+  if (m.includes('gif')) return 'gif';
+  return 'jpeg';
+}
+
+/**
+ * Runs the SafeMeds multi-step agentic safety investigation using Amazon Bedrock.
+ * Calls `onToolStep({ tool, input, summary })` for live UI streaming.
+ * Returns null gracefully if Bedrock is not configured or fails, so the caller can fall back.
+ */
+export async function runBedrockSafetyAgent({
+  query,
+  condition = 'heart',
+  imageBase64 = null,
+  imageMimeType = 'image/jpeg',
+  onToolStep = null
+}) {
+  const status = getBedrockStatus();
+  if (!status.configured) {
+    return null;
+  }
+
+  let sdk;
+  try {
+    sdk = await import('@aws-sdk/client-bedrock-runtime');
+  } catch (err) {
+    console.warn('[SafeMeds Agent] Bedrock SDK not installed:', err?.message || err);
+    return null;
+  }
+
+  const { BedrockRuntimeClient, ConverseCommand } = sdk;
+  const client = new BedrockRuntimeClient({ region: status.region });
+  const condMeta = HEALTH_CONDITIONS[condition] || HEALTH_CONDITIONS.heart;
+
+  const systemPrompt = [
+    'You are the SafeMeds Africa Medicine Safety Agent assisting families and older adults in Ghana.',
+    `The user is checking a medicine for someone with: ${condMeta.label} (${condition}).`,
+    'You MUST call your tools to gather evidence before answering:',
+    '1. Always call lookup_community_alerts with the product name or FDA number (if a photo is attached, read the label carefully first).',
+    '2. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
+    '3. Always call check_condition_interactions for the patient condition.',
+    '4. Call find_verified_partners when the product is unregistered, recalled, caution-level, or involves chronic care.',
+    'Safety rules: Never diagnose diseases or claim laboratory chemical authentication from a photo. Be calm, warm, direct, and easy for an elderly reader to understand.',
+    'End with a concise JSON object (no markdown fences) containing:',
+    '{"extractedName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "agentSummary": string, "nextStep": string, "visualWarnings": string[]}'
+  ].join('\n');
+
+  const userContent = [];
+  if (imageBase64) {
+    const cleanB64 = String(imageBase64).replace(/^data:[^;]+;base64,/, '');
+    userContent.push({
+      image: {
+        format: mapImageFormat(imageMimeType),
+        source: { bytes: Buffer.from(cleanB64, 'base64') }
+      }
+    });
+  }
+  userContent.push({
+    text: query
+      ? `Investigate this medicine for a ${condMeta.label} patient: "${query}".`
+      : `Read the attached medicine packaging photo and investigate its safety for a ${condMeta.label} patient.`
+  });
+
+  const messages = [{ role: 'user', content: userContent }];
+  const trace = [];
+  const context = { query, condition, fdaRegNumber: null };
+
+  try {
+    let finalText = '';
+
+    for (let step = 0; step < MAX_TOOL_STEPS; step++) {
+      const command = new ConverseCommand({
+        modelId: status.modelId,
+        system: [{ text: systemPrompt }],
+        messages,
+        toolConfig: TOOL_SPEC,
+        inferenceConfig: {
+          maxTokens: MAX_OUTPUT_TOKENS,
+          temperature: 0.1
+        }
+      });
+
+      const response = await client.send(command, {
+        abortSignal: AbortSignal.timeout(15000)
+      });
+      const outputMessage = response?.output?.message;
+      if (!outputMessage) break;
+      messages.push(outputMessage);
+
+      const contentBlocks = outputMessage.content || [];
+      const toolUses = contentBlocks.filter((b) => b.toolUse);
+      const textBlocks = contentBlocks.filter((b) => typeof b.text === 'string');
+
+      if (textBlocks.length > 0) {
+        finalText = textBlocks.map((b) => b.text).join('\n').trim();
+      }
+
+      if (toolUses.length === 0 || response.stopReason === 'end_turn') {
+        break;
+      }
+
+      const toolResults = [];
+      for (const block of toolUses) {
+        const { toolUseId, name, input } = block.toolUse;
+        const result = executeAgentTool(name, input, context);
+
+        if (name === 'lookup_community_alerts' && result?.fdaRegNumber) {
+          context.fdaRegNumber = result.fdaRegNumber;
+        }
+
+        const stepSummary =
+          name === 'lookup_community_alerts'
+            ? result.found
+              ? `Found ${result.reportCount} report(s) for ${result.displayValue}`
+              : 'No matching recall in community database'
+            : name === 'inspect_label_heuristics'
+              ? `Evaluated ${result.signals?.length || 0} FDA & ingredient safety signals`
+              : name === 'check_condition_interactions'
+                ? `${result.severity?.toUpperCase()} impact for ${result.condition}`
+                : `Matched ${result.partners?.length || 0} license-verified Partner(s)`;
+
+        trace.push({ tool: name, summary: stepSummary });
+        if (typeof onToolStep === 'function') {
+          onToolStep({ tool: name, summary: stepSummary });
+        }
+
+        toolResults.push({
+          toolResult: {
+            toolUseId,
+            content: [{ json: result }]
+          }
+        });
+      }
+
+      messages.push({ role: 'user', content: toolResults });
+    }
+
+    let parsed = null;
+    const jsonMatch = finalText.match(/\{[\s\S]*\}/);
+    if (jsonMatch) {
+      try {
+        parsed = JSON.parse(jsonMatch[0]);
+      } catch {
+        parsed = null;
+      }
+    }
+
+    return {
+      usedBedrock: true,
+      modelId: status.modelId,
+      region: status.region,
+      extractedName: parsed?.extractedName ? String(parsed.extractedName).trim() : query || 'Scanned Medicine',
+      fdaRegNumber: parsed?.fdaRegNumber ? String(parsed.fdaRegNumber).trim() : context.fdaRegNumber,
+      activeIngredients: parsed?.activeIngredients ? String(parsed.activeIngredients).trim() : null,
+      agentSummary: parsed?.agentSummary ? String(parsed.agentSummary).trim() : null,
+      nextStep: parsed?.nextStep ? String(parsed.nextStep).trim() : null,
+      visualWarnings: Array.isArray(parsed?.visualWarnings)
+        ? parsed.visualWarnings.map((w) => String(w)).slice(0, 4)
+        : [],
+      trace
+    };
+  } catch (err) {
+    console.warn('[SafeMeds Agent] Bedrock call failed, falling back gracefully:', err?.message || err);
+    return null;
+  }
+}
