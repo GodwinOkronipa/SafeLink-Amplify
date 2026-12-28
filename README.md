@@ -1,6 +1,6 @@
 # SafeMeds Africa — Know Before You Take
 
-> **Community-powered medicine safety, Ghana FDA verification, heart & chronic-care consequence checks, an Amazon Bedrock Safety Agent, and a verified pharmacy Partner directory — built on AWS Amplify Gen 3 for the `#social-good` (Health) category.**
+> **Community-powered medicine safety,  FDA verification, heart & chronic-care consequence checks, an Amazon Bedrock Safety Agent, and a verified pharmacy Partner directory — built on AWS Amplify Gen 3 for the `#social-good` (Health) category.**
 
 [![AWS Amplify Gen 3](https://img.shields.io/badge/Hosted_on-AWS_Amplify_Gen_3-FF9900?logo=amazonwebservices&logoColor=white)](https://preview-lcix--safelink-amplify.amplify.app)
 [![Managed Postgres](https://img.shields.io/badge/Database-Amplify_PostgreSQL-336791?logo=postgresql&logoColor=white)](https://preview-lcix--safelink-amplify.amplify.app/api/health)
