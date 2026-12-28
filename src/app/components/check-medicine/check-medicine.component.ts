@@ -451,6 +451,25 @@ interface StoryCard {
                   <dt>Last reviewed</dt>
                   <dd>{{ safemeds.formatDate(result.lastReviewedAt) }}</dd>
                 </div>
+                @if (result.sourceLabel || result.isIllustrativeExample) {
+                  <div class="sl-assessment-cell sl-assessment-cell--wide">
+                    <dt>Source</dt>
+                    <dd>
+                      @if (result.sourceUrl) {
+                        <a
+                          [href]="result.sourceUrl"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style="color: var(--accent-fg); font-weight: 700; text-decoration: underline;"
+                        >
+                          {{ result.sourceLabel || 'Official regulatory source' }} &nearr;
+                        </a>
+                      } @else {
+                        <span>{{ result.sourceLabel || 'Illustrative pilot example' }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
                 <div class="sl-assessment-cell sl-assessment-cell--wide">
                   <dt>Recommended next step</dt>
                   <dd class="sl-next-action-text">{{ result.recommendedAction }}</dd>

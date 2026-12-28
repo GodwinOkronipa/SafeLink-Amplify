@@ -563,7 +563,9 @@ class SafeMedsStore {
           activeIngredients: row.active_ingredients || null,
           manufacturer: row.manufacturer || null,
           batchNumber: row.batch_number || null,
-          conditionRisks: row.condition_risks || {}
+          conditionRisks: row.condition_risks || {},
+          sourceLabel: row.source_label || null,
+          sourceUrl: row.source_url || null
         })),
         reports: repRes.rows.map((row) => ({
           id: row.id,
@@ -1093,6 +1095,8 @@ class SafeMedsStore {
       manufacturer: ind.manufacturer || null,
       batchNumber: ind.batchNumber || null,
       isIllustrativeExample: Boolean(ind.isIllustrativeExample),
+      sourceLabel: ind.sourceLabel || null,
+      sourceUrl: ind.sourceUrl || null,
       lastReportedAt: ind.lastReportedAt,
       lastReviewedAt: ind.lastReviewedAt,
       reassessAfter: ind.reassessAfter,
@@ -1127,6 +1131,8 @@ class SafeMedsStore {
       foundInDatabase: Boolean(existing),
       indicatorId: existing?.id || null,
       isIllustrativeExample: Boolean(existing?.isIllustrativeExample),
+      sourceLabel: existing?.sourceLabel || null,
+      sourceUrl: existing?.sourceUrl || null,
       reportCount: existing?.reportCount || 0,
       categoryBreakdown: existing?.categoryBreakdown || {},
       channels: existing?.channels || [],

@@ -484,6 +484,8 @@ export async function handleSafeMedsApiRequest(req, res) {
       foundInDatabase: Boolean(existing),
       indicatorId: existing?.id || null,
       isIllustrativeExample: Boolean(existing?.isIllustrativeExample),
+      sourceLabel: existing?.sourceLabel || null,
+      sourceUrl: existing?.sourceUrl || null,
       reportCount: existing?.reportCount || 0,
       categoryBreakdown: existing?.categoryBreakdown || {},
       channels: existing?.channels || [],

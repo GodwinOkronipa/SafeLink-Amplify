@@ -792,13 +792,21 @@ import { BusinessProvider } from '../../models/safemeds.model';
           </div>
         </div>
 
+        <p style="margin: 0 0 1rem; font-size: 0.92rem; color: var(--text-secondary);">
+          <strong>Directory transparency:</strong> Established Accra pharmacies below are listed from public branch directories with their published phone numbers and addresses. Call directly to confirm stock, hours, and current licensing. Official <em>Verified Partner</em> status applies only to onboarded pharmacies whose licenses have been confirmed by SafeMeds.
+        </p>
+
         <div class="pt-grid">
           @for (prov of filteredProviders(); track prov.id) {
-            <article class="pt-card" [class.is-featured]="prov.tier === 'featured_consult'">
+            <article class="pt-card" [class.is-featured]="prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult'">
               <div class="pt-card__top">
                 <div class="pt-badges">
-                  <span class="pt-badge-verified">&#10003; Verified Partner</span>
-                  @if (prov.tier === 'featured_consult') {
+                  @if (prov.licenseNumber === 'Public directory listing') {
+                    <span class="pt-badge-verified">Public Directory · Accra</span>
+                  } @else {
+                    <span class="pt-badge-verified">&#10003; Verified Partner</span>
+                  }
+                  @if (prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult') {
                     <span class="pt-badge-featured">Featured Care Partner</span>
                   }
                 </div>

@@ -712,6 +712,21 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
                 @if (ind.batchNumber) {
                   <span><strong>Batch:</strong> <span class="mono-code">{{ ind.batchNumber }}</span></span>
                 }
+                @if (ind.sourceUrl && ind.sourceLabel) {
+                  <span>
+                    <strong>Source:</strong>
+                    <a
+                      [href]="ind.sourceUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style="color: var(--accent-fg); font-weight: 700; text-decoration: underline;"
+                    >
+                      {{ ind.sourceLabel }} &nearr;
+                    </a>
+                  </span>
+                } @else if (ind.isIllustrativeExample) {
+                  <span><strong>Note:</strong> Illustrative pilot example</span>
+                }
               </div>
             </div>
 
@@ -743,7 +758,14 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
           </article>
         } @empty {
           <div class="sr-empty">
-            No medicine safety records match your current filters. Try clearing your search or selecting "All verification states".
+            <p style="margin: 0 0 0.75rem;">No medicine safety records match your current filters.</p>
+            <button
+              type="button"
+              class="sr-btn sr-btn--outline"
+              (click)="query.set(''); typeFilter.set('all'); statusFilter.set('all')"
+            >
+              Clear filters
+            </button>
           </div>
         }
       </div>

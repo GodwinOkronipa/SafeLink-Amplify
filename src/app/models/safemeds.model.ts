@@ -110,6 +110,8 @@ export interface MedicineCheckResult {
   foundInDatabase: boolean;
   indicatorId: string | null;
   isIllustrativeExample: boolean;
+  sourceLabel?: string | null;
+  sourceUrl?: string | null;
   reportCount: number;
   categoryBreakdown: Record<string, number>;
   channels: string[];
@@ -159,6 +161,8 @@ export interface MedicineIndicator {
   manufacturer?: string | null;
   batchNumber?: string | null;
   isIllustrativeExample: boolean;
+  sourceLabel?: string | null;
+  sourceUrl?: string | null;
   lastReportedAt: string | null;
   lastReviewedAt: string | null;
   reassessAfter: string | null;
