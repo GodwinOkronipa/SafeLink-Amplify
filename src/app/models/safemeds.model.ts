@@ -100,7 +100,7 @@ export interface BusinessPlan {
 export interface MedicineCheckResult {
   ok: boolean;
   assessmentState?: AssessmentState;
-  sourceLabel?: string;
+  sourceLabel?: string | null;
   query: {
     type: 'medicine' | 'herbal' | 'fda_reg' | 'url' | 'phone';
     displayValue: string;
@@ -110,7 +110,6 @@ export interface MedicineCheckResult {
   foundInDatabase: boolean;
   indicatorId: string | null;
   isIllustrativeExample: boolean;
-  sourceLabel?: string | null;
   sourceUrl?: string | null;
   reportCount: number;
   categoryBreakdown: Record<string, number>;
