@@ -515,6 +515,12 @@ export async function handleSafeMedsApiRequest(req, res) {
       fdaReferral: GHANA_FDA_CHANNELS,
       ...evaluation
     };
+    if (existing?.sourceLabel) {
+      result.sourceLabel = existing.sourceLabel;
+    }
+    if (existing?.sourceUrl) {
+      result.sourceUrl = existing.sourceUrl;
+    }
     if (agentResult?.usedBedrock && agentResult.agentSummary) {
       result.summary = agentResult.agentSummary;
     }

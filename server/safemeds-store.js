@@ -1150,7 +1150,9 @@ class SafeMedsStore {
       disclaimer:
         'SafeMeds Africa provides community pharmacovigilance signals and educational risk guidance—not medical diagnosis or lab testing. Always consult a licensed pharmacist or doctor, and report unsafe products to the Ghana FDA (0800 151 000).',
       csaReferral: GHANA_FDA_CHANNELS,
-      ...evaluation
+      ...evaluation,
+      ...(existing?.sourceLabel ? { sourceLabel: existing.sourceLabel } : {}),
+      ...(existing?.sourceUrl ? { sourceUrl: existing.sourceUrl } : {})
     };
   }
 
