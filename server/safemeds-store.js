@@ -1288,6 +1288,22 @@ class SafeMedsStore {
     return undefined;
   }
 
+  getRecentReportsForIndicator(indicatorId, limit = 4) {
+    if (!indicatorId) return [];
+    return this.state.reports
+      .filter((r) => r.indicatorId === indicatorId && r.moderationStatus !== 'dismissed')
+      .slice(0, limit)
+      .map((r) => ({
+        referenceCode: r.referenceCode,
+        region: r.region,
+        channel: r.channel,
+        category: r.category,
+        summary: r.summary,
+        createdAt: r.createdAt,
+        moderationStatus: r.moderationStatus
+      }));
+  }
+
   toPublicIndicator(ind, includeFullValue = false) {
     const normalizedProxy = {
       type: ind.type,
@@ -1396,6 +1412,7 @@ class SafeMedsStore {
       manufacturer: existing?.manufacturer || options.visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || options.visionData?.batchNumber || null,
       visionNote: options.visionData?.note || null,
+      communityReports: existing ? this.getRecentReportsForIndicator(existing.id, 4) : [],
       matchedLocation: options.location ? String(options.location).trim() : null,
       recommendedProviders: this.getRecommendedProviders(3, options.location || ''),
       disclaimer:

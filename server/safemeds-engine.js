@@ -537,6 +537,47 @@ export function buildConditionGuidance(conditionId, normalized, indicatorRecord,
 }
 
 /**
+ * Asymmetric-Safety Condition Contraindication Check:
+ * Even a genuine, FDA-registered drug can be harmful to a specific patient profile
+ * (e.g., NSAIDs/steroids for Heart & BP, Kidney, or Pregnancy).
+ */
+function evaluateConditionContraindication(conditionId, heuristics) {
+  const matchedNsaid = heuristics?.matchedNsaid || [];
+  const isHerbalLike = Boolean(heuristics?.isHerbalLike);
+
+  if (matchedNsaid.length > 0 && (conditionId === 'heart' || conditionId === 'kidney' || conditionId === 'pregnancy')) {
+    const drugName = matchedNsaid.join(', ');
+    const reasonMap = {
+      heart: `${drugName} (NSAID/steroid) can sharply raise blood pressure, cause fluid retention, and block prescribed heart medications — even when the pack is genuine and FDA-registered.`,
+      kidney: `${drugName} (NSAID/steroid) can trigger acute kidney injury or worsen liver/renal strain — even when the medicine is genuine.`,
+      pregnancy: `${drugName} (NSAID/steroid) carries serious pregnancy risks and should not be taken without direct doctor approval — even when genuine.`
+    };
+    return {
+      isContraindicated: true,
+      points: 38,
+      rule: `Condition contraindication (${HEALTH_CONDITIONS[conditionId].shortLabel})`,
+      detail: reasonMap[conditionId],
+      advice: `Do NOT take ${drugName} for ${HEALTH_CONDITIONS[conditionId].label} without your doctor's approval. Ask a licensed pharmacist below for a condition-safe alternative.`
+    };
+  }
+
+  if (isHerbalLike && (conditionId === 'heart' || conditionId === 'diabetes' || conditionId === 'kidney' || conditionId === 'pregnancy')) {
+    return {
+      isContraindicated: false,
+      points: 16,
+      rule: `Unverified herbal/OTC caution for ${HEALTH_CONDITIONS[conditionId].shortLabel}`,
+      detail: `Herbal mixtures and street OTC tonics frequently contain undisclosed active ingredients or alcohol bases that clash with ${HEALTH_CONDITIONS[conditionId].label} care.`,
+      advice: `Avoid combining unverified herbal products with ${HEALTH_CONDITIONS[conditionId].label} treatment until a licensed pharmacist reviews the exact label.`
+    };
+  }
+
+  return null;
+}
+
+const SAFETY_FIRST_POLICY_NOTE =
+  'Safety-First Principle: SafeMeds never clears a medicine as "100% safe" from a photo or FDA code alone. When evidence is incomplete, we err on the side of caution—a quick pharmacist check is safe, whereas a missed harmful drug can be life-threatening.';
+
+/**
  * Transparent Rules-Based Medicine Safety Classification Engine
  */
 export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
@@ -544,42 +585,62 @@ export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
   const visionData = options.visionData || null;
   const heuristics = inspectStructuralHeuristics(normalized, visionData);
   const conditionGuidance = buildConditionGuidance(conditionId, normalized, indicatorRecord, heuristics);
+  const contraindication = evaluateConditionContraindication(conditionId, heuristics);
 
-  if (heuristics.isOfficialSafeDomain || indicatorRecord?.confidenceStatus === 'official') {
+  if (heuristics.isOfficialSafeDomain) {
     return {
       assessmentState: 'official',
       sourceLabel: 'SafeMeds Ghana FDA Reference & Pharmacy Registry',
       riskScore: 0,
       riskLevel: 'official',
       confidenceStatus: 'official',
-      statusLabel: 'FDA Registered / Official Reference',
+      statusLabel: 'Official Ghana FDA Portal',
       recommendedAction:
-        'Matches an official Ghana FDA reference format. Confirm intact blister foil, expiry date, and ask a licensed pharmacist about interactions with your current prescriptions.',
+        'This is the official Food and Drugs Authority (Ghana) portal. Use it or call 0800 151 000 to verify product registrations and recalls.',
+      safetyPolicyNote: SAFETY_FIRST_POLICY_NOTE,
+      conditionGuidance,
+      signals: heuristics.signals
+    };
+  }
+
+  // Only treat an official medicine record as low-risk if there is NO condition contraindication
+  if (indicatorRecord?.confidenceStatus === 'official' && !contraindication?.isContraindicated) {
+    return {
+      assessmentState: 'official',
+      sourceLabel: 'SafeMeds Ghana FDA Reference & Pharmacy Registry',
+      riskScore: 12,
+      riskLevel: 'official',
+      confidenceStatus: 'official',
+      statusLabel: 'FDA Format Recognized — Confirm Seal & Pharmacist',
+      recommendedAction:
+        'Matches a Ghana FDA reference format, but a code alone does not prove a physical pack is authentic. Check for an intact blister foil, clear expiry date, and confirm safe dosing for your condition with a licensed pharmacist.',
+      safetyPolicyNote: SAFETY_FIRST_POLICY_NOTE,
       conditionGuidance,
       signals:
         heuristics.signals.length > 0
           ? heuristics.signals
           : [
               {
-                rule: 'Verified Ghana FDA reference',
+                rule: 'Ghana FDA reference format',
                 points: 0,
                 impact: 'safe',
-                detail: 'Matches an official Ghana FDA registered medicine or authority portal.'
+                detail: 'Matches an official Ghana FDA registered reference format; physical packaging and pharmacist confirmation are still required.'
               }
             ]
     };
   }
 
-  if (indicatorRecord?.confidenceStatus === 'cleared') {
+  if (indicatorRecord?.confidenceStatus === 'cleared' && !contraindication?.isContraindicated) {
     return {
       assessmentState: 'no_reports',
       sourceLabel: 'SafeMeds Moderation Review & Appeal Record',
-      riskScore: Math.min(15, heuristics.heuristicPoints),
+      riskScore: Math.max(15, Math.min(30, heuristics.heuristicPoints)),
       riskLevel: 'low',
       confidenceStatus: 'cleared',
-      statusLabel: 'Cleared after pharmacist & moderator review',
+      statusLabel: 'Prior Alert Cleared — Still Verify Seal & Dose',
       recommendedAction:
-        'Prior community reports were cleared after reassessment. Always buy sealed packs from licensed pharmacies.',
+        'Prior community reports were cleared after moderator review. Still confirm intact pharmacy packaging, expiry date, and suitability for your condition.',
+      safetyPolicyNote: SAFETY_FIRST_POLICY_NOTE,
       conditionGuidance,
       signals: [
         {
@@ -654,6 +715,16 @@ export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
     });
   }
 
+  if (contraindication) {
+    score += contraindication.points;
+    signals.push({
+      rule: contraindication.rule,
+      points: contraindication.points,
+      impact: contraindication.isContraindicated ? 'danger' : 'warn',
+      detail: contraindication.detail
+    });
+  }
+
   if (heuristics.heuristicPoints > 0) {
     score += heuristics.heuristicPoints;
     signals.push(...heuristics.signals);
@@ -661,59 +732,70 @@ export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
 
   const finalScore = Math.max(0, Math.min(100, Math.round(score)));
 
+  // Asymmetric safety: NEVER return 0 risk / "Safe" for an unknown product.
   if (!indicatorRecord && finalScore === 0) {
     return {
-      assessmentState: 'no_reports',
-      sourceLabel: 'SafeMeds Community Database + Ghana FDA Format Check',
-      riskScore: 0,
+      assessmentState: 'insufficient_info',
+      sourceLabel: 'SafeMeds Community Database + Safety-First Check',
+      riskScore: 25,
       riskLevel: 'unknown',
       confidenceStatus: 'unverified',
-      statusLabel: 'No community alerts on file yet',
+      statusLabel: 'Unverified — Do Not Assume Safe',
       recommendedAction:
-        'No alerts on file does NOT guarantee a medicine is FDA-approved. Check the box for a Ghana FDA number (e.g. FDA/SD...) and ask a verified pharmacist below before taking it.',
+        'SafeMeds has no verification record for this product yet. Never assume an unverified medicine is safe—check for a Ghana FDA number (FDA/SD or FDA/HD), intact foil seal, and confirm with a licensed pharmacist below before taking it.',
+      safetyPolicyNote: SAFETY_FIRST_POLICY_NOTE,
       conditionGuidance,
       signals: [
         {
-          rule: 'Community database check',
-          points: 0,
-          impact: 'neutral',
-          detail: 'No prior SafeMeds community warnings match this exact name or batch yet.'
+          rule: 'No verification record on file (asymmetric safety caution)',
+          points: 25,
+          impact: 'warn',
+          detail: 'Absence of a community recall does NOT prove a medicine is genuine or safe for your health condition.'
         }
       ]
     };
   }
 
   let assessmentState = 'insufficient_info';
-  let riskLevel = 'low';
-  let statusLabel = 'Unverified — check FDA registration';
+  let riskLevel = 'elevated';
+  let statusLabel = 'Unverified — Confirm With a Pharmacist';
   let recommendedAction =
-    'Verify the Ghana FDA registration number on the package or consult a verified pharmacist before taking.';
+    contraindication?.advice ||
+    'Verify the Ghana FDA registration number on the package and ask a licensed pharmacist below before taking.';
   const sourceLabel = indicatorRecord
-    ? 'SafeMeds Community Pharmacovigilance + FDA Rules'
-    : 'SafeMeds Label & Consequence Rules (No community reports yet)';
+    ? 'SafeMeds Community Pharmacovigilance + Clinical Rules'
+    : 'SafeMeds Label, Condition & Safety-First Rules';
 
-  if (status === 'verified' || finalScore >= 60) {
+  if (status === 'verified' || contraindication?.isContraindicated || finalScore >= 60) {
     assessmentState = status === 'verified' ? 'verified_threat' : 'suspicious';
     riskLevel = 'high';
-    statusLabel = status === 'verified' ? 'Unsafe / FDA Alert Verified' : 'High Risk — Unregistered or Flagged';
+    statusLabel =
+      status === 'verified'
+        ? 'Unsafe / FDA Alert Verified'
+        : contraindication?.isContraindicated
+          ? `High Risk — Unsafe for ${HEALTH_CONDITIONS[conditionId].shortLabel}`
+          : 'High Risk — Unregistered or Flagged';
     recommendedAction =
+      contraindication?.advice ||
       'Do NOT take this product without speaking to a doctor or licensed pharmacist. If already taken and you feel unwell (dizziness, palpitations, chest pain), seek medical care and report to Ghana FDA (0800 151 000).';
   } else if (finalScore >= 22 || status === 'under_review' || reportCount >= 2) {
     assessmentState = 'suspicious';
     riskLevel = 'elevated';
     statusLabel = 'Caution — Community Warnings / Unverified';
     recommendedAction =
-      'Pause before taking. Show this pack to a licensed pharmacist and switch to a sealed, FDA-registered alternative from a verified pharmacy below.';
+      contraindication?.advice ||
+      'Pause before taking. Show this pack to a licensed pharmacist and switch to a sealed, FDA-registered alternative from a nearby pharmacy below.';
   }
 
   return {
     assessmentState,
     sourceLabel,
-    riskScore: finalScore,
+    riskScore: Math.max(20, finalScore),
     riskLevel,
     confidenceStatus: status,
     statusLabel,
     recommendedAction,
+    safetyPolicyNote: SAFETY_FIRST_POLICY_NOTE,
     conditionGuidance,
     signals
   };

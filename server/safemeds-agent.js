@@ -137,6 +137,7 @@ function executeAgentTool(name, input, context) {
           message: 'No prior community alerts or Ghana FDA recalls matched this exact query in PostgreSQL.'
         };
       }
+      const recentReports = safeMedsStore.getRecentReportsForIndicator(match.id, 4);
       return {
         found: true,
         id: match.id,
@@ -147,7 +148,8 @@ function executeAgentTool(name, input, context) {
         activeIngredients: match.activeIngredients,
         region: match.region,
         summary: match.summary,
-        batchNumber: match.batchNumber
+        batchNumber: match.batchNumber,
+        recentReports
       };
     }
 
@@ -244,13 +246,17 @@ export async function runBedrockSafetyAgent({
     `The user is checking a medicine for someone with: ${condMeta.label} (${condition}).`,
     `Patient location: ${location || 'Accra, Ghana'}.`,
     'You MUST call your tools to gather evidence before answering:',
-    '1. Always call lookup_community_alerts with the product name or FDA number (if a photo is attached, read the label carefully first).',
+    '1. Always call lookup_community_alerts with the product name or FDA number (if a photo is attached, understand the full visual context first: what the product is, whether pills are loose/unlabeled or sealed in a pharmacy blister, expiry/batch legibility, damaged seals, discoloration, or street/herbal packaging).',
     '2. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
     '3. Always call check_condition_interactions for the patient condition.',
-    '4. Call find_verified_partners when the product is unregistered, recalled, caution-level, or involves chronic care.',
-    'Safety rules: Never diagnose diseases or claim laboratory chemical authentication from a photo. Be calm, warm, direct, and easy for an elderly reader to understand.',
+    '4. Always call find_verified_partners so the family has nearby licensed pharmacies in their area.',
+    'Clinical & Asymmetric Safety Rules:',
+    '- NEVER declare a medicine "100% safe" or clear it from a photo or FDA format alone. A false negative (calling a harmful or fake drug safe) can be fatal; erring on the side of caution is protective.',
+    '- Understand what the drug actually is and advise the patient directly: even a genuine FDA-registered drug (like diclofenac, ibuprofen, or steroids) can be dangerous for Heart & BP, Kidney, or Pregnancy patients.',
+    '- When lookup_community_alerts returns recentReports or reportCount > 0, explicitly summarize what other Ghanaians/pharmacists reported so the user understands WHY people flagged it.',
+    '- Never diagnose diseases or claim laboratory chemical authentication from a photo. Be calm, warm, direct, and easy for an elderly reader to understand.',
     'End with a concise JSON object (no markdown fences) containing:',
-    '{"extractedName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "agentSummary": string, "nextStep": string, "visualWarnings": string[]}'
+    '{"extractedName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "visualContext": string|null, "drugClassAdvice": string|null, "agentSummary": string, "nextStep": string, "visualWarnings": string[]}'
   ].join('\n');
 
   const userContent = [];
@@ -360,6 +366,8 @@ export async function runBedrockSafetyAgent({
       extractedName: parsed?.extractedName ? String(parsed.extractedName).trim() : query || 'Scanned Medicine',
       fdaRegNumber: parsed?.fdaRegNumber ? String(parsed.fdaRegNumber).trim() : context.fdaRegNumber,
       activeIngredients: parsed?.activeIngredients ? String(parsed.activeIngredients).trim() : null,
+      visualContext: parsed?.visualContext ? String(parsed.visualContext).trim() : null,
+      drugClassAdvice: parsed?.drugClassAdvice ? String(parsed.drugClassAdvice).trim() : null,
       agentSummary: parsed?.agentSummary ? String(parsed.agentSummary).trim() : null,
       nextStep: parsed?.nextStep ? String(parsed.nextStep).trim() : null,
       visualWarnings: Array.isArray(parsed?.visualWarnings)

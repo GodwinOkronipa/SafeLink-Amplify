@@ -128,6 +128,18 @@ export interface MedicineCheckResult {
   manufacturer?: string | null;
   batchNumber?: string | null;
   visionNote?: string | null;
+  visualContext?: string | null;
+  drugClassAdvice?: string | null;
+  safetyPolicyNote?: string | null;
+  communityReports?: {
+    referenceCode: string;
+    region: string;
+    channel: string;
+    category: string;
+    summary: string;
+    createdAt: string;
+    moderationStatus: string;
+  }[];
   agentMode?: 'amazon-bedrock' | 'deterministic-fallback';
   agentTrace?: { tool: string; summary: string }[];
   conditionGuidance?: ConditionGuidance;

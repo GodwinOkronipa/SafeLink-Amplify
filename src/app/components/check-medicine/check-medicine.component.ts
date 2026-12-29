@@ -497,6 +497,50 @@ interface StoryCard {
                 <p class="sl-result-narrative cm-result-narrative">{{ result.summary }}</p>
               }
 
+              @if (result.visualContext || result.drugClassAdvice) {
+                <div class="sm-consequence-card" data-severity="caution">
+                  <div class="sm-consequence-card__head">
+                    <div>
+                      <span class="sl-meta-kicker">SAFETY AGENT CONTEXT &amp; ADVICE</span>
+                      <h3>What the Safety Agent observed</h3>
+                    </div>
+                  </div>
+                  @if (result.visualContext) {
+                    <p class="sm-consequence-text"><strong>Packaging &amp; visual context:</strong> {{ result.visualContext }}</p>
+                  }
+                  @if (result.drugClassAdvice) {
+                    <p class="sm-consequence-text"><strong>Clinical advice:</strong> {{ result.drugClassAdvice }}</p>
+                  }
+                </div>
+              }
+
+              @if (result.communityReports?.length) {
+                <div class="sm-consequence-card" data-severity="danger">
+                  <div class="sm-consequence-card__head">
+                    <div>
+                      <span class="sl-meta-kicker">WHAT OTHER PEOPLE REPORTED ({{ result.communityReports!.length }})</span>
+                      <h3>Community safety reports on file</h3>
+                    </div>
+                  </div>
+                  <div style="display: grid; gap: 0.6rem; margin-top: 0.35rem;">
+                    @for (rep of result.communityReports!; track rep.referenceCode) {
+                      <div style="padding: 0.7rem 0.85rem; border-radius: 12px; background: var(--bg-inset); border: 1px solid var(--border-hairline);">
+                        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.2rem;">
+                          {{ rep.region }} &middot; {{ rep.channel }} &middot; {{ rep.referenceCode }}
+                        </div>
+                        <p style="margin: 0; font-size: 0.94rem; line-height: 1.48; color: var(--text-primary);">{{ rep.summary }}</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (result.safetyPolicyNote) {
+                <p style="margin: 0; padding: 0.8rem 1rem; border-radius: 12px; background: var(--bg-inset); border: 1px solid var(--border-hairline); font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary);">
+                  {{ result.safetyPolicyNote }}
+                </p>
+              }
+
               <!-- WhatsApp Family Check Card -->
               <div class="sm-family-card">
                 <div class="sm-family-card__head">

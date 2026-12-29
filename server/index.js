@@ -354,6 +354,8 @@ export async function handleSafeMedsApiRequest(req, res) {
     if (agentResult?.usedBedrock) {
       result.agentMode = 'amazon-bedrock';
       result.agentTrace = agentResult.trace;
+      if (agentResult.visualContext) result.visualContext = agentResult.visualContext;
+      if (agentResult.drugClassAdvice) result.drugClassAdvice = agentResult.drugClassAdvice;
       if (agentResult.agentSummary) result.summary = agentResult.agentSummary;
       if (agentResult.nextStep) result.recommendedAction = agentResult.nextStep;
     } else {
@@ -502,6 +504,9 @@ export async function handleSafeMedsApiRequest(req, res) {
       manufacturer: existing?.manufacturer || visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || visionData?.batchNumber || null,
       visionNote: visionData?.note || null,
+      visualContext: agentResult?.visualContext || null,
+      drugClassAdvice: agentResult?.drugClassAdvice || null,
+      communityReports: existing ? safeMedsStore.getRecentReportsForIndicator(existing.id, 4) : [],
       agentMode: agentResult?.usedBedrock ? 'amazon-bedrock' : 'deterministic-fallback',
       agentTrace:
         agentResult?.usedBedrock && agentTrace.length > 0
