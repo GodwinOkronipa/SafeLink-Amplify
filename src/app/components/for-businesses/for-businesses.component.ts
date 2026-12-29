@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { SafeMedsService } from '../../services/safemeds.service';
 import { BusinessProvider } from '../../models/safemeds.model';
@@ -947,6 +948,35 @@ import { BusinessProvider } from '../../models/safemeds.model';
       text-decoration: underline;
     }
 
+    .pt-map-frame {
+      width: 100%;
+      height: 300px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-inset);
+    }
+
+    .pt-map-frame iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .pt-map-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-top: 0.85rem;
+    }
+
+    .pt-map-note {
+      margin: 0.5rem 0 0;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
     .pt-nearby {
       display: grid;
       gap: 0.9rem;
@@ -1142,6 +1172,42 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 </div>
               </section>
             }
+
+            <section class="pt-detail-section" aria-label="Google Maps location">
+              <h2>Location on Google Maps</h2>
+              <div class="pt-map-frame">
+                @if (selectedPartnerMapUrl(); as mapUrl) {
+                  <iframe
+                    [src]="mapUrl"
+                    [title]="'Google Maps location for ' + prov.businessName"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen
+                  ></iframe>
+                }
+              </div>
+              <div class="pt-map-actions">
+                <a
+                  class="pt-btn pt-btn--primary"
+                  [href]="buildGoogleMapsSearchUrl(prov)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open in Google Maps &nearr;
+                </a>
+                <a
+                  class="pt-btn pt-btn--outline"
+                  [href]="buildGoogleMapsDirectionsUrl(prov)"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Get Directions &nearr;
+                </a>
+              </div>
+              <p class="pt-map-note">
+                Real map pin &amp; Street View available directly inside Google Maps. Storefront photos appear automatically in Google Maps when opened.
+              </p>
+            </section>
 
             <div class="pt-safety-box">
               <strong>Before leaving the counter:</strong> Check that every pack has an intact foil seal, a clear expiry date, and a Ghana FDA registration number (<code>FDA/SD</code> or <code>FDA/HD</code>). For recalls or suspicious batches, call Ghana FDA toll-free on <a href="tel:0800151000">0800 151 000</a>.
@@ -1637,6 +1703,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
 })
 export class ForBusinessesComponent implements OnInit, OnDestroy {
   readonly safemeds = inject(SafeMedsService);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly mode = signal<'directory' | 'apply'>('directory');
   readonly selectedPartnerId = signal<string | null>(null);
@@ -1696,6 +1763,24 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  readonly selectedPartnerMapUrl = computed<SafeResourceUrl | null>(() => {
+    const prov = this.selectedPartner();
+    if (!prov) return null;
+    const q = `${prov.businessName}, ${prov.city}, ${prov.region}, Ghana`;
+    const url = `https://maps.google.com/maps?q=${encodeURIComponent(q)}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  });
+
+  buildGoogleMapsSearchUrl(prov: BusinessProvider): string {
+    const q = `${prov.businessName}, ${prov.city}, ${prov.region}, Ghana`;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  }
+
+  buildGoogleMapsDirectionsUrl(prov: BusinessProvider): string {
+    const dest = `${prov.businessName}, ${prov.city}, ${prov.region}, Ghana`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}`;
   }
 
   buildPartnerWhatsAppUrl(prov: BusinessProvider): string {
