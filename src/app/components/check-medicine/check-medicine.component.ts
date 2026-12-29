@@ -586,6 +586,62 @@ interface StoryCard {
                 </div>
               }
 
+              @if (result.drugReference; as ref) {
+                <div class="sm-consequence-card" data-severity="caution">
+                  <div class="sm-consequence-card__head">
+                    <div>
+                      <span class="sl-meta-kicker">PUBLIC DRUG REFERENCE</span>
+                      <h3>About {{ ref.title }}</h3>
+                    </div>
+                  </div>
+                  <p class="sm-consequence-text">{{ ref.summary }}</p>
+                  @if (ref.url) {
+                    <a
+                      [href]="ref.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style="font-size: 0.88rem; font-weight: 700; color: var(--accent-fg); text-decoration: underline;"
+                    >
+                      Read public reference &nearr;
+                    </a>
+                  }
+                </div>
+              }
+
+              @if (result.webSearchResults?.length) {
+                <div class="sm-consequence-card" data-severity="caution">
+                  <div class="sm-consequence-card__head">
+                    <div>
+                      <span class="sl-meta-kicker">LIVE WEB &amp; GHANA NEWS SOURCES ({{ result.webSearchResults!.length }})</span>
+                      <h3>External news &amp; safety mentions</h3>
+                    </div>
+                  </div>
+                  <div style="display: grid; gap: 0.55rem; margin-top: 0.35rem;">
+                    @for (item of result.webSearchResults!; track item.url) {
+                      <a
+                        [href]="item.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="display: block; padding: 0.7rem 0.85rem; border-radius: 12px; background: var(--bg-inset); border: 1px solid var(--border-hairline); text-decoration: none; color: inherit;"
+                      >
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.2rem;">
+                          <span>{{ item.source }}</span>
+                          @if (item.publishedAt) {
+                            <span>&middot; {{ item.publishedAt }}</span>
+                          }
+                          @if (item.isWarningSignal) {
+                            <span style="padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--state-danger-bg); color: var(--state-danger-fg); border: 1px solid var(--state-danger-border); font-size: 0.72rem;">Warning mention</span>
+                          }
+                        </div>
+                        <div style="font-size: 0.94rem; font-weight: 700; line-height: 1.4; color: var(--text-primary);">
+                          {{ item.title }} &nearr;
+                        </div>
+                      </a>
+                    }
+                  </div>
+                </div>
+              }
+
               @if (result.safetyPolicyNote) {
                 <p style="margin: 0; padding: 0.8rem 1rem; border-radius: 12px; background: var(--bg-inset); border: 1px solid var(--border-hairline); font-size: 0.88rem; line-height: 1.5; color: var(--text-secondary);">
                   {{ result.safetyPolicyNote }}

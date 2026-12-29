@@ -24,8 +24,9 @@ function createInitialStages(): CheckStageItem[] {
   return [
     { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'pending' },
     { key: 'reports', label: 'Checking Ghana FDA alerts & community safety records', status: 'pending' },
+    { key: 'web_search', label: 'Searching live web & Ghana news sources', status: 'pending' },
     { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
-    { key: 'assessment', label: 'Preparing safety verdict & verified pharmacy alternatives', status: 'pending' }
+    { key: 'assessment', label: 'Preparing safety verdict & nearby pharmacy options', status: 'pending' }
   ];
 }
 
@@ -359,8 +360,9 @@ export class SafeMedsService {
     this.checkStages.set([
       { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'active' },
       { key: 'reports', label: 'Checking Ghana FDA alerts & community safety records', status: 'pending' },
+      { key: 'web_search', label: 'Searching live web & Ghana news sources', status: 'pending' },
       { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
-      { key: 'assessment', label: 'Preparing safety verdict & verified pharmacy alternatives', status: 'pending' }
+      { key: 'assessment', label: 'Preparing safety verdict & nearby pharmacy options', status: 'pending' }
     ]);
 
     if (typeof window !== 'undefined') {
@@ -419,6 +421,9 @@ export class SafeMedsService {
             this.updateStage('reports', 'active');
             await this.pauseForTransition(190);
           } else if (event.stage === 'reports') {
+            this.updateStage('web_search', 'active');
+            await this.pauseForTransition(190);
+          } else if (event.stage === 'web_search') {
             this.updateStage('intelligence', 'active');
             await this.pauseForTransition(210);
           } else if (event.stage === 'intelligence') {

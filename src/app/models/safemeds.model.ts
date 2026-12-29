@@ -19,7 +19,7 @@ export type AssessmentState =
 
 export type RiskLevel = 'high' | 'elevated' | 'low' | 'official' | 'unknown';
 
-export type CheckStageKey = 'validate' | 'reports' | 'intelligence' | 'assessment';
+export type CheckStageKey = 'validate' | 'reports' | 'web_search' | 'intelligence' | 'assessment';
 
 export interface CheckStageItem {
   key: CheckStageKey;
@@ -140,6 +140,18 @@ export interface MedicineCheckResult {
     createdAt: string;
     moderationStatus: string;
   }[];
+  webSearchResults?: {
+    title: string;
+    source: string;
+    publishedAt: string | null;
+    url: string;
+    isWarningSignal: boolean;
+  }[];
+  drugReference?: {
+    title: string;
+    summary: string;
+    url: string | null;
+  } | null;
   agentMode?: 'amazon-bedrock' | 'deterministic-fallback';
   agentTrace?: { tool: string; summary: string }[];
   conditionGuidance?: ConditionGuidance;

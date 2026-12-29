@@ -16,6 +16,7 @@ import {
   normalizeIdentifier
 } from './safemeds-engine.js';
 import { getBedrockStatus, runBedrockSafetyAgent } from './safemeds-agent.js';
+import { searchWebSafetyNews } from './safemeds-web-search.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -443,15 +444,21 @@ export async function handleSafeMedsApiRequest(req, res) {
       });
       effectiveInput = effectiveInput || visionData.extractedName;
     }
+    const webSearch =
+      agentResult?.webSearch ||
+      (await searchWebSafetyNews(effectiveInput, { condition }));
     const result = safeMedsStore.checkIdentifier(effectiveInput, {
       condition,
       location,
-      visionData
+      visionData,
+      webSearch
     });
     if (!result.ok) {
       sendJson(res, 400, { error: result.error });
       return true;
     }
+    result.webSearchResults = webSearch?.results || [];
+    result.drugReference = webSearch?.drugReference || null;
     if (agentResult?.usedBedrock) {
       result.agentMode = 'amazon-bedrock';
       result.agentTrace = agentResult.trace;
@@ -463,6 +470,7 @@ export async function handleSafeMedsApiRequest(req, res) {
       result.agentMode = 'deterministic-fallback';
       result.agentTrace = [
         { tool: 'lookup_community_alerts', summary: result.foundInDatabase ? `Matched ${result.reportCount} report(s)` : 'Checked community database' },
+        { tool: 'search_web_safety_news', summary: webSearch?.results?.length ? `Found ${webSearch.results.length} live web/news source(s)` : 'Searched live Ghana news & web' },
         { tool: 'inspect_label_heuristics', summary: `Evaluated ${result.signals?.length || 0} safety signals` },
         { tool: 'check_condition_interactions', summary: result.conditionGuidance ? `${result.conditionGuidance.severity.toUpperCase()} impact for ${result.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
         { tool: 'find_verified_partners', summary: `Matched ${result.recommendedProviders?.length || 0} pharmacy option(s)${location ? ` near ${location}` : ''}` }
@@ -564,6 +572,19 @@ export async function handleSafeMedsApiRequest(req, res) {
         : 'No prior community warnings found in the SafeMeds database.'
     });
 
+    const webSearch =
+      agentResult?.webSearch ||
+      (await searchWebSafetyNews(normalized.displayValue || effectiveInput, { condition }));
+    emit({
+      stage: 'web_search',
+      status: 'done',
+      detail: webSearch?.results?.length
+        ? `Reviewed ${webSearch.results.length} live web & news ${webSearch.results.length === 1 ? 'source' : 'sources'}${webSearch.hasWarningNews ? ' (safety warning mentions found)' : ''}.`
+        : webSearch?.drugReference
+          ? `Found public drug reference for ${webSearch.drugReference.title}.`
+          : 'Searched public web & Ghana news sources (no recall articles found).'
+    });
+
     const heuristics = inspectStructuralHeuristics(normalized, visionData);
     emit({
       stage: 'intelligence',
@@ -576,7 +597,7 @@ export async function handleSafeMedsApiRequest(req, res) {
             : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
     });
 
-    const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData });
+    const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData, webSearch });
     const recommendedProviders = safeMedsStore.getRecommendedProviders(3, location);
     const result = {
       ok: true,
@@ -608,12 +629,15 @@ export async function handleSafeMedsApiRequest(req, res) {
       visualContext: agentResult?.visualContext || null,
       drugClassAdvice: agentResult?.drugClassAdvice || null,
       communityReports: existing ? safeMedsStore.getRecentReportsForIndicator(existing.id, 4) : [],
+      webSearchResults: webSearch?.results || [],
+      drugReference: webSearch?.drugReference || null,
       agentMode: agentResult?.usedBedrock ? 'amazon-bedrock' : 'deterministic-fallback',
       agentTrace:
         agentResult?.usedBedrock && agentTrace.length > 0
           ? agentTrace
           : [
               { tool: 'lookup_community_alerts', summary: existing ? `Matched ${existing.reportCount} report(s)` : 'Checked community database' },
+              { tool: 'search_web_safety_news', summary: webSearch?.results?.length ? `Found ${webSearch.results.length} live web/news source(s)` : 'Searched live Ghana news & web' },
               { tool: 'inspect_label_heuristics', summary: `Evaluated ${heuristics.signals.length} FDA & ingredient signals` },
               { tool: 'check_condition_interactions', summary: evaluation.conditionGuidance ? `${evaluation.conditionGuidance.severity.toUpperCase()} impact for ${evaluation.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
               { tool: 'find_verified_partners', summary: `Matched ${recommendedProviders.length} pharmacy option(s)${location ? ` near ${location}` : ''}` }

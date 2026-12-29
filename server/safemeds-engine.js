@@ -583,6 +583,7 @@ const SAFETY_FIRST_POLICY_NOTE =
 export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
   const conditionId = options.condition || 'heart';
   const visionData = options.visionData || null;
+  const webSearch = options.webSearch || null;
   const heuristics = inspectStructuralHeuristics(normalized, visionData);
   const conditionGuidance = buildConditionGuidance(conditionId, normalized, indicatorRecord, heuristics);
   const contraindication = evaluateConditionContraindication(conditionId, heuristics);
@@ -712,6 +713,20 @@ export function evaluateThreatRisk(normalized, indicatorRecord, options = {}) {
       points: catPoints,
       impact: 'danger',
       detail: 'Reports involve adulterated ingredients, suspected counterfeits, unregistered herbal blends, or adverse reactions.'
+    });
+  }
+
+  if (webSearch?.hasWarningNews) {
+    const flagged = (webSearch.results || []).filter((r) => r.isWarningSignal).slice(0, 2);
+    score += 24;
+    signals.push({
+      rule: 'Live web & news safety warning',
+      points: 24,
+      impact: 'danger',
+      detail:
+        flagged.length > 0
+          ? `Public news sources mention warnings/recalls: "${flagged[0].title}" (${flagged[0].source}).`
+          : 'Live web & news search detected public safety or recall mentions for this product.'
     });
   }
 

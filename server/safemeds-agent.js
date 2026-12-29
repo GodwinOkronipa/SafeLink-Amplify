@@ -25,9 +25,10 @@ import {
   normalizeIdentifier
 } from './safemeds-engine.js';
 import { safeMedsStore } from './safemeds-store.js';
+import { searchWebSafetyNews } from './safemeds-web-search.js';
 
 const DEFAULT_BEDROCK_MODEL = 'eu.amazon.nova-lite-v1:0';
-const MAX_TOOL_STEPS = 4;
+const MAX_TOOL_STEPS = 5;
 const MAX_OUTPUT_TOKENS = 650;
 
 export function getBedrockStatus() {
@@ -102,6 +103,25 @@ const TOOL_SPEC = {
     },
     {
       toolSpec: {
+        name: 'search_web_safety_news',
+        description:
+          'Searches live public web and Ghana news sources (Ghana FDA announcements, WHO notices, local news outlets, and drug reference summaries) for recalls, fake-drug warnings, or safety news about a product so SafeMeds is not the only source of truth.',
+        inputSchema: {
+          json: {
+            type: 'object',
+            properties: {
+              productName: {
+                type: 'string',
+                description: 'Medicine name, herbal product name, or active ingredient to search on the live web.'
+              }
+            },
+            required: ['productName']
+          }
+        }
+      }
+    },
+    {
+      toolSpec: {
         name: 'find_verified_partners',
         description:
           'Looks up publicly listed pharmacies and verified SafeMeds directory entries in Ghana from PostgreSQL, prioritized by optional Accra neighborhood/locality, so families get a nearby safe next step.',
@@ -123,9 +143,32 @@ const TOOL_SPEC = {
   ]
 };
 
-function executeAgentTool(name, input, context) {
+async function executeAgentTool(name, input, context) {
   const safeInput = input && typeof input === 'object' ? input : {};
   switch (name) {
+    case 'search_web_safety_news': {
+      const target = String(safeInput.productName || context.query || '').trim();
+      const webRes = await searchWebSafetyNews(target, {
+        condition: context.condition,
+        fdaRegNumber: context.fdaRegNumber
+      });
+      context.webSearch = webRes;
+      return {
+        query: webRes.query,
+        hasWarningNews: webRes.hasWarningNews,
+        newsCount: webRes.results.length,
+        articles: webRes.results.map((r) => ({
+          title: r.title,
+          source: r.source,
+          publishedAt: r.publishedAt,
+          isWarningSignal: r.isWarningSignal
+        })),
+        drugReference: webRes.drugReference
+          ? { title: webRes.drugReference.title, summary: webRes.drugReference.summary }
+          : null
+      };
+    }
+
     case 'lookup_community_alerts': {
       const q = String(safeInput.query || context.query || '').trim();
       const normalized = normalizeIdentifier(q);
@@ -247,9 +290,10 @@ export async function runBedrockSafetyAgent({
     `Patient location: ${location || 'Accra, Ghana'}.`,
     'You MUST call your tools to gather evidence before answering:',
     '1. Always call lookup_community_alerts with the product name or FDA number (if a photo is attached, understand the full visual context first: what the product is, whether pills are loose/unlabeled or sealed in a pharmacy blister, expiry/batch legibility, damaged seals, discoloration, or street/herbal packaging).',
-    '2. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
-    '3. Always call check_condition_interactions for the patient condition.',
-    '4. Always call find_verified_partners so the family has nearby licensed pharmacies in their area.',
+    '2. Always call search_web_safety_news with the product name so SafeMeds is not the only source of truth—check live Ghana news, FDA announcements, WHO alerts, and public drug references.',
+    '3. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
+    '4. Always call check_condition_interactions for the patient condition.',
+    '5. Always call find_verified_partners so the family has nearby licensed pharmacies in their area.',
     'Clinical & Asymmetric Safety Rules:',
     '- NEVER declare a medicine "100% safe" or clear it from a photo or FDA format alone. A false negative (calling a harmful or fake drug safe) can be fatal; erring on the side of caution is protective.',
     '- Understand what the drug actually is and advise the patient directly: even a genuine FDA-registered drug (like diclofenac, ibuprofen, or steroids) can be dangerous for Heart & BP, Kidney, or Pregnancy patients.',
@@ -316,7 +360,7 @@ export async function runBedrockSafetyAgent({
       const toolResults = [];
       for (const block of toolUses) {
         const { toolUseId, name, input } = block.toolUse;
-        const result = executeAgentTool(name, input, context);
+        const result = await executeAgentTool(name, input, context);
 
         if (name === 'lookup_community_alerts' && result?.fdaRegNumber) {
           context.fdaRegNumber = result.fdaRegNumber;
@@ -327,11 +371,17 @@ export async function runBedrockSafetyAgent({
             ? result.found
               ? `Found ${result.reportCount} report(s) for ${result.displayValue}`
               : 'No matching recall in community database'
-            : name === 'inspect_label_heuristics'
-              ? `Evaluated ${result.signals?.length || 0} FDA & ingredient safety signals`
-              : name === 'check_condition_interactions'
-                ? `${result.severity?.toUpperCase()} impact for ${result.condition}`
-                : `Matched ${result.partners?.length || 0} nearby pharmacy option(s)${result.locationUsed ? ` near ${result.locationUsed}` : ''}`;
+            : name === 'search_web_safety_news'
+              ? result.newsCount > 0
+                ? `Found ${result.newsCount} live web/news source(s)${result.hasWarningNews ? ' (warning signals detected)' : ''}`
+                : result.drugReference
+                  ? `Found drug reference for ${result.drugReference.title}`
+                  : 'Searched live Ghana news & web sources'
+              : name === 'inspect_label_heuristics'
+                ? `Evaluated ${result.signals?.length || 0} FDA & ingredient safety signals`
+                : name === 'check_condition_interactions'
+                  ? `${result.severity?.toUpperCase()} impact for ${result.condition}`
+                  : `Matched ${result.partners?.length || 0} nearby pharmacy option(s)${result.locationUsed ? ` near ${result.locationUsed}` : ''}`;
 
         trace.push({ tool: name, summary: stepSummary });
         if (typeof onToolStep === 'function') {
@@ -373,6 +423,7 @@ export async function runBedrockSafetyAgent({
       visualWarnings: Array.isArray(parsed?.visualWarnings)
         ? parsed.visualWarnings.map((w) => String(w)).slice(0, 4)
         : [],
+      webSearch: context.webSearch || null,
       trace
     };
   } catch (err) {
