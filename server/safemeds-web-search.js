@@ -105,7 +105,7 @@ async function fetchGoogleNews(query, maxItems = 4) {
       'User-Agent': 'SafeMedsAfrica/2.0 (https://safemeds.amplify.app)',
       Accept: 'application/rss+xml, application/xml, text/xml'
     },
-    signal: AbortSignal.timeout(4500)
+    signal: AbortSignal.timeout(12000)
   });
   if (!res.ok) return [];
   const xml = await res.text();
@@ -129,7 +129,7 @@ async function fetchDrugReference(productName) {
         'User-Agent': 'SafeMedsAfrica/2.0 (https://safemeds.amplify.app)',
         Accept: 'application/json'
       },
-      signal: AbortSignal.timeout(3500)
+      signal: AbortSignal.timeout(9000)
     });
     if (!res.ok) return null;
     const data = await res.json();
@@ -178,6 +178,9 @@ export async function searchWebSafetyNews(productName, options = {}) {
 
     if (results.length === 0) {
       results = await fetchGoogleNews(fallbackQuery, 4).catch(() => []);
+    }
+    if (results.length === 0) {
+      results = await fetchGoogleNews(`${cleanName} Ghana`, 4).catch(() => []);
     }
   } catch {
     results = [];

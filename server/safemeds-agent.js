@@ -29,7 +29,7 @@ import { searchWebSafetyNews } from './safemeds-web-search.js';
 
 const DEFAULT_BEDROCK_MODEL = 'eu.amazon.nova-lite-v1:0';
 const MAX_TOOL_STEPS = 5;
-const MAX_OUTPUT_TOKENS = 650;
+const MAX_OUTPUT_TOKENS = 800;
 
 export function getBedrockStatus() {
   const region = (process.env.BEDROCK_REGION || '').trim();
@@ -339,7 +339,7 @@ export async function runBedrockSafetyAgent({
       });
 
       const response = await client.send(command, {
-        abortSignal: AbortSignal.timeout(15000)
+        abortSignal: AbortSignal.timeout(25000)
       });
       const outputMessage = response?.output?.message;
       if (!outputMessage) break;

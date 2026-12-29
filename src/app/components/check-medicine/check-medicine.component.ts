@@ -379,15 +379,58 @@ interface StoryCard {
                     [class.is-done]="stage.status === 'done'"
                     [class.is-error]="stage.status === 'error'"
                   >
-                    <span class="sl-stage-marker" aria-hidden="true">
+                    <span
+                      class="sl-stage-marker cm-stage-anim-badge"
+                      [class.is-active]="stage.status === 'active'"
+                      [class.is-done]="stage.status === 'done'"
+                      aria-hidden="true"
+                    >
                       @if (stage.status === 'done') {
-                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
-                          <path d="M3.5 8.2L6.5 11.2L12.5 5" stroke-linecap="round" stroke-linejoin="round" />
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" class="cm-anim-svg">
+                          <path d="M4.5 10.5L8.2 14.2L15.5 6.5" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
-                      } @else if (stage.status === 'active') {
-                        <span class="sl-pulse-dot"></span>
+                      } @else if (stage.key === 'validate') {
+                        <!-- Step 1: Medicine Label Scanner with animated laser beam -->
+                        <svg viewBox="0 0 36 36" fill="none" class="cm-anim-svg" [class.is-running]="stage.status === 'active'">
+                          <path d="M7 12V8.5A1.5 1.5 0 0 1 8.5 7H12M24 7h3.5A1.5 1.5 0 0 1 29 8.5V12M29 24v3.5a1.5 1.5 0 0 1-1.5 1.5H24M12 29H8.5A1.5 1.5 0 0 1 7 27.5V24" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                          <rect x="11.5" y="11.5" width="13" height="13" rx="3" stroke="currentColor" stroke-width="1.5" opacity="0.45" />
+                          <path d="M14.5 16h7M14.5 20h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity="0.65" />
+                          <line x1="8" y1="18" x2="28" y2="18" stroke="var(--mint-accent, #22C58B)" stroke-width="2.2" stroke-linecap="round" class="cm-anim-scanline" />
+                        </svg>
+                      } @else if (stage.key === 'reports') {
+                        <!-- Step 2: Community Safety Shield with expanding radar rings -->
+                        <svg viewBox="0 0 36 36" fill="none" class="cm-anim-svg" [class.is-running]="stage.status === 'active'">
+                          <circle cx="18" cy="18" r="13" stroke="var(--mint-accent, #22C58B)" stroke-width="1.6" class="cm-anim-radar" />
+                          <path d="M18 7.5L26.5 11v6.5c0 5.1-3.5 9.4-8.5 11-5-1.6-8.5-5.9-8.5-11V11L18 7.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                          <circle cx="18" cy="16" r="2.2" fill="currentColor" />
+                          <path d="M14 22.5c.8-2 2.2-3 4-3s3.2 1 4 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                        </svg>
+                      } @else if (stage.key === 'web_search') {
+                        <!-- Step 3: Spinning Wireframe Globe + Tapping Mouse Cursor in corner -->
+                        <svg viewBox="0 0 36 36" fill="none" class="cm-anim-svg" [class.is-running]="stage.status === 'active'">
+                          <g class="cm-anim-globe-group">
+                            <circle cx="16.5" cy="16.5" r="10.5" stroke="currentColor" stroke-width="1.8" />
+                            <ellipse cx="16.5" cy="16.5" rx="4.8" ry="10.5" stroke="currentColor" stroke-width="1.4" class="cm-anim-meridian" />
+                            <path d="M6.5 16.5h20M8.5 11.5h16M8.5 21.5h16" stroke="currentColor" stroke-width="1.3" opacity="0.7" />
+                          </g>
+                          <circle cx="25.5" cy="24.5" r="4" stroke="var(--mint-accent, #22C58B)" stroke-width="1.6" class="cm-anim-click-ripple" />
+                          <path d="M23.5 21.5L31 24.8l-3.2 1.1-1.1 3.2-3.2-7.6Z" fill="var(--mint-accent, #22C58B)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" class="cm-anim-cursor" />
+                        </svg>
+                      } @else if (stage.key === 'intelligence') {
+                        <!-- Step 4: Heart / Clinical ECG Pulse Waveform -->
+                        <svg viewBox="0 0 36 36" fill="none" class="cm-anim-svg" [class.is-running]="stage.status === 'active'">
+                          <path d="M18 28.5s-9.5-5.7-9.5-12.5a5.5 5.5 0 0 1 9.5-3.7A5.5 5.5 0 0 1 27.5 16c0 6.8-9.5 12.5-9.5 12.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" class="cm-anim-heart" />
+                          <path d="M9.5 18.5h4.2l2.1-4.5 2.7 7.5 2-3h5.5" stroke="var(--mint-accent, #22C58B)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="cm-anim-ecg" />
+                        </svg>
                       } @else {
-                        <span class="sl-pending-dot"></span>
+                        <!-- Step 5: Bouncing Pharmacy Map Pin + Verdict Star -->
+                        <svg viewBox="0 0 36 36" fill="none" class="cm-anim-svg" [class.is-running]="stage.status === 'active'">
+                          <ellipse cx="18" cy="29" rx="7" ry="2.2" fill="currentColor" opacity="0.22" class="cm-anim-pin-shadow" />
+                          <g class="cm-anim-pin">
+                            <path d="M18 6.5a8.5 8.5 0 0 0-8.5 8.5c0 5.8 8.5 13 8.5 13s8.5-7.2 8.5-13A8.5 8.5 0 0 0 18 6.5Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" />
+                            <path d="M18 11.8v6.4M14.8 15h6.4" stroke="var(--mint-accent, #22C58B)" stroke-width="2.2" stroke-linecap="round" />
+                          </g>
+                        </svg>
                       }
                     </span>
                     <div class="sl-stage-content">
@@ -1260,6 +1303,143 @@ interface StoryCard {
     .cm-submit-btn {
       width: 100%;
       min-height: 54px;
+    }
+
+    /* Custom Animated Stage Icons (replacing plain dots) */
+    .cm-stage-anim-badge {
+      width: 44px !important;
+      height: 44px !important;
+      border-radius: 14px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--bg-inset);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-muted);
+      transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+    }
+
+    .cm-stage-anim-badge.is-active {
+      background: var(--state-safe-bg);
+      border-color: var(--emerald-deep);
+      color: var(--emerald-deep);
+      box-shadow: 0 0 0 4px rgba(13, 74, 62, 0.12);
+    }
+
+    :host-context([data-theme="dark"]) .cm-stage-anim-badge.is-active {
+      border-color: var(--mint-accent);
+      color: var(--mint-accent);
+      box-shadow: 0 0 0 4px rgba(122, 224, 188, 0.16);
+    }
+
+    .cm-stage-anim-badge.is-done {
+      background: var(--emerald-deep);
+      border-color: var(--emerald-deep);
+      color: #ffffff;
+    }
+
+    :host-context([data-theme="dark"]) .cm-stage-anim-badge.is-done {
+      background: var(--mint-accent);
+      border-color: var(--mint-accent);
+      color: #06211a;
+    }
+
+    .cm-anim-svg {
+      width: 30px;
+      height: 30px;
+      overflow: visible;
+    }
+
+    /* Step 1: Laser scan beam */
+    .cm-anim-svg.is-running .cm-anim-scanline {
+      animation: smScanBeam 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    @keyframes smScanBeam {
+      0%, 100% { transform: translateY(-7px); opacity: 0.55; }
+      50% { transform: translateY(7px); opacity: 1; }
+    }
+
+    /* Step 2: Community shield radar pulse */
+    .cm-anim-svg.is-running .cm-anim-radar {
+      transform-origin: 18px 18px;
+      animation: smRadarWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes smRadarWave {
+      0% { transform: scale(0.75); opacity: 0.9; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+
+    /* Step 3: Spinning globe + tapping cursor */
+    .cm-anim-svg.is-running .cm-anim-meridian {
+      transform-origin: 16.5px 16.5px;
+      animation: smGlobeSpin 3.0s ease-in-out infinite;
+    }
+    @keyframes smGlobeSpin {
+      0% { transform: scaleX(1); }
+      50% { transform: scaleX(0.18); }
+      100% { transform: scaleX(1); }
+    }
+    .cm-anim-svg.is-running .cm-anim-cursor {
+      transform-origin: 24px 22px;
+      animation: smCursorTap 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    @keyframes smCursorTap {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      45% { transform: translate(-2px, -2px) scale(0.88); }
+      65% { transform: translate(0, 0) scale(1); }
+    }
+    .cm-anim-svg.is-running .cm-anim-click-ripple {
+      transform-origin: 25.5px 24.5px;
+      animation: smClickRipple 2.1s ease-out infinite;
+    }
+    @keyframes smClickRipple {
+      0%, 35% { transform: scale(0.4); opacity: 0; }
+      50% { transform: scale(0.85); opacity: 0.95; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    /* Step 4: Heart + ECG draw */
+    .cm-anim-svg.is-running .cm-anim-heart {
+      transform-origin: 18px 18px;
+      animation: smHeartBeat 2.0s ease-in-out infinite;
+    }
+    @keyframes smHeartBeat {
+      0%, 100% { transform: scale(1); }
+      25% { transform: scale(1.08); }
+      45% { transform: scale(0.98); }
+      65% { transform: scale(1.06); }
+    }
+    .cm-anim-svg.is-running .cm-anim-ecg {
+      stroke-dasharray: 28;
+      animation: smEcgDraw 2.2s linear infinite;
+    }
+    @keyframes smEcgDraw {
+      0% { stroke-dashoffset: 28; }
+      100% { stroke-dashoffset: -28; }
+    }
+
+    /* Step 5: Bouncing pharmacy map pin */
+    .cm-anim-svg.is-running .cm-anim-pin {
+      animation: smPinDrop 2.0s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    @keyframes smPinDrop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3.5px); }
+    }
+    .cm-anim-svg.is-running .cm-anim-pin-shadow {
+      transform-origin: 18px 29px;
+      animation: smPinShadow 2.0s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+    }
+    @keyframes smPinShadow {
+      0%, 100% { transform: scaleX(1); opacity: 0.25; }
+      50% { transform: scaleX(0.72); opacity: 0.12; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cm-anim-svg * {
+        animation: none !important;
+      }
     }
 
     .cm-search-input {

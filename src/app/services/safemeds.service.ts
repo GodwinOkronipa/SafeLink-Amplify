@@ -22,11 +22,11 @@ import {
 
 function createInitialStages(): CheckStageItem[] {
   return [
-    { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'pending' },
-    { key: 'reports', label: 'Checking Ghana FDA alerts & community safety records', status: 'pending' },
-    { key: 'web_search', label: 'Searching live web & Ghana news sources', status: 'pending' },
-    { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
-    { key: 'assessment', label: 'Preparing safety verdict & nearby pharmacy options', status: 'pending' }
+    { key: 'validate', label: 'Looking at your medicine', status: 'pending' },
+    { key: 'reports', label: 'Checking community warnings', status: 'pending' },
+    { key: 'web_search', label: 'Checking Ghana news & FDA alerts', status: 'pending' },
+    { key: 'intelligence', label: 'Checking what it means for your health', status: 'pending' },
+    { key: 'assessment', label: 'Finding trusted pharmacies near you', status: 'pending' }
   ];
 }
 
@@ -358,11 +358,11 @@ export class SafeMedsService {
     this.checkResult.set(null);
     this.checkPhase.set('checking');
     this.checkStages.set([
-      { key: 'validate', label: 'Reading medicine label & Ghana FDA format', status: 'active' },
-      { key: 'reports', label: 'Checking Ghana FDA alerts & community safety records', status: 'pending' },
-      { key: 'web_search', label: 'Searching live web & Ghana news sources', status: 'pending' },
-      { key: 'intelligence', label: 'Analyzing active ingredients & health-condition consequences', status: 'pending' },
-      { key: 'assessment', label: 'Preparing safety verdict & nearby pharmacy options', status: 'pending' }
+      { key: 'validate', label: 'Looking at your medicine', status: 'active' },
+      { key: 'reports', label: 'Checking community warnings', status: 'pending' },
+      { key: 'web_search', label: 'Checking Ghana news & FDA alerts', status: 'pending' },
+      { key: 'intelligence', label: 'Checking what it means for your health', status: 'pending' },
+      { key: 'assessment', label: 'Finding trusted pharmacies near you', status: 'pending' }
     ]);
 
     if (typeof window !== 'undefined') {
@@ -419,16 +419,16 @@ export class SafeMedsService {
 
           if (event.stage === 'validate') {
             this.updateStage('reports', 'active');
-            await this.pauseForTransition(190);
+            await this.pauseForTransition(950);
           } else if (event.stage === 'reports') {
             this.updateStage('web_search', 'active');
-            await this.pauseForTransition(190);
+            await this.pauseForTransition(1050);
           } else if (event.stage === 'web_search') {
             this.updateStage('intelligence', 'active');
-            await this.pauseForTransition(210);
+            await this.pauseForTransition(1050);
           } else if (event.stage === 'intelligence') {
             this.updateStage('assessment', 'active');
-            await this.pauseForTransition(210);
+            await this.pauseForTransition(950);
           } else if (event.stage === 'assessment' && event.result) {
             finalResult = event.result;
           }

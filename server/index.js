@@ -328,7 +328,7 @@ export async function handleSafeMedsApiRequest(req, res) {
           'User-Agent': 'SafeMedsAfrica/2.0 (https://safemeds.amplify.app)',
           'Accept-Language': 'en'
         },
-        signal: AbortSignal.timeout(6000)
+        signal: AbortSignal.timeout(12000)
       });
       if (osmRes.ok) {
         const osmData = await osmRes.json();
@@ -555,10 +555,10 @@ export async function handleSafeMedsApiRequest(req, res) {
       stage: 'validate',
       status: 'done',
       detail: visionData
-        ? visionData.note
+        ? 'Photo received — checking label details.'
         : normalized.fdaRegNumber
-          ? `Recognized Ghana FDA registration format (${normalized.fdaRegNumber}).`
-          : `Parsed product identifier "${normalized.displayValue}" (${normalized.type}).`
+          ? `Found Ghana FDA number (${normalized.fdaRegNumber}).`
+          : `Checking "${normalized.displayValue}".`
     });
 
     const existing = safeMedsStore.findMatchingIndicator(normalized);
@@ -567,9 +567,9 @@ export async function handleSafeMedsApiRequest(req, res) {
       status: 'done',
       detail: existing
         ? existing.confidenceStatus === 'official'
-          ? 'Matched verified Ghana FDA official reference record.'
-          : `Matched ${existing.reportCount} moderated community pharmacovigilance ${existing.reportCount === 1 ? 'report' : 'reports'}.`
-        : 'No prior community warnings found in the SafeMeds database.'
+          ? 'Found an official Ghana FDA reference.'
+          : `Found ${existing.reportCount} family & pharmacist ${existing.reportCount === 1 ? 'warning' : 'warnings'} on file.`
+        : 'No family warnings on file yet.'
     });
 
     const webSearch =
@@ -579,10 +579,10 @@ export async function handleSafeMedsApiRequest(req, res) {
       stage: 'web_search',
       status: 'done',
       detail: webSearch?.results?.length
-        ? `Reviewed ${webSearch.results.length} live web & news ${webSearch.results.length === 1 ? 'source' : 'sources'}${webSearch.hasWarningNews ? ' (safety warning mentions found)' : ''}.`
+        ? `Found ${webSearch.results.length} recent news & safety ${webSearch.results.length === 1 ? 'mention' : 'mentions'}${webSearch.hasWarningNews ? ' — warning noticed' : ''}.`
         : webSearch?.drugReference
-          ? `Found public drug reference for ${webSearch.drugReference.title}.`
-          : 'Searched public web & Ghana news sources (no recall articles found).'
+          ? `Found medicine details for ${webSearch.drugReference.title}.`
+          : 'Checked recent Ghana health news.'
     });
 
     const heuristics = inspectStructuralHeuristics(normalized, visionData);
@@ -590,11 +590,9 @@ export async function handleSafeMedsApiRequest(req, res) {
       stage: 'intelligence',
       status: 'done',
       detail:
-        agentResult?.usedBedrock && agentTrace.length > 0
-          ? `Safety Agent completed ${agentTrace.length} live tool steps (${agentTrace.map((t) => t.tool).join(', ')}).`
-          : heuristics.signals.length > 0
-            ? `Evaluated ${heuristics.signals.length} safety & condition consequence ${heuristics.signals.length === 1 ? 'signal' : 'signals'} for your health profile.`
-            : 'Reviewed FDA registration cues and chronic-care interaction safeguards.'
+        heuristics.signals.length > 0
+          ? `Reviewed ${heuristics.signals.length} important health & safety ${heuristics.signals.length === 1 ? 'point' : 'points'} for you.`
+          : 'Checked how this medicine fits your health needs.'
     });
 
     const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData, webSearch });
