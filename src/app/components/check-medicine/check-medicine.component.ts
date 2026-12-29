@@ -81,7 +81,7 @@ interface StoryCard {
                         (ngModelChange)="onLocationSelect($event)"
                       >
                         <option value="">Any area in Accra</option>
-                        <option value="__gps__">Use my current location (OpenStreetMap)</option>
+                        <option value="__gps__">Use current location</option>
                         @for (area of safemeds.accraLocalities; track area) {
                           <option [value]="area">{{ area }}</option>
                         }
@@ -987,14 +987,19 @@ interface StoryCard {
     /* Scanner Card */
     .cm-scanner-card {
       margin-top: 0.35rem;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
       background: var(--bg-surface);
       border: 1px solid var(--border-hairline);
       border-radius: 22px;
-      padding: 1.4rem;
+      padding: 1.25rem;
       box-shadow: var(--shadow-subtle);
       display: flex;
       flex-direction: column;
-      gap: 1.1rem;
+      gap: 0.95rem;
     }
 
     .cm-condition-group {
@@ -1057,13 +1062,17 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-location-controls {
-      display: flex;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: center;
       gap: 0.45rem;
-      flex-wrap: wrap;
+      width: 100%;
+      min-width: 0;
     }
 
     .cm-gps-btn {
@@ -1120,9 +1129,12 @@ interface StoryCard {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.45rem;
-      min-height: 152px;
-      padding: 1.35rem 1.15rem;
+      gap: 0.35rem;
+      width: 100%;
+      max-width: 100%;
+      box-sizing: border-box;
+      min-height: 120px;
+      padding: 1rem 0.95rem;
       border-radius: 18px;
       border: 1.5px dashed var(--border-accent);
       background: linear-gradient(155deg, rgba(13, 74, 62, 0.06) 0%, rgba(34, 197, 139, 0.09) 100%);
@@ -1169,16 +1181,16 @@ interface StoryCard {
     .cm-viewfinder--br { bottom: 10px; right: 10px; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 5px 0; }
 
     .cm-camera-lens {
-      width: 62px;
-      height: 62px;
+      width: 52px;
+      height: 52px;
       border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: var(--emerald-deep);
       color: #ffffff;
-      box-shadow: 0 0 0 7px rgba(13, 74, 62, 0.14), 0 8px 18px rgba(13, 74, 62, 0.24);
-      margin-bottom: 0.25rem;
+      box-shadow: 0 0 0 6px rgba(13, 74, 62, 0.14), 0 6px 14px rgba(13, 74, 62, 0.22);
+      margin-bottom: 0.18rem;
       transition: transform 160ms ease;
     }
 
@@ -1189,23 +1201,23 @@ interface StoryCard {
     :host-context([data-theme="dark"]) .cm-camera-lens {
       background: var(--mint-accent);
       color: #06211a;
-      box-shadow: 0 0 0 7px rgba(122, 224, 188, 0.18), 0 8px 18px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 0 0 6px rgba(122, 224, 188, 0.18), 0 6px 14px rgba(0, 0, 0, 0.35);
     }
 
     .cm-camera-lens svg {
-      width: 30px;
-      height: 30px;
+      width: 25px;
+      height: 25px;
     }
 
     .cm-camera-hero__title {
-      font-size: 1.06rem;
+      font-size: 1rem;
       font-weight: 800;
       color: var(--text-primary);
       letter-spacing: -0.01em;
     }
 
     .cm-camera-hero__sub {
-      font-size: 0.86rem;
+      font-size: 0.83rem;
       color: var(--text-secondary);
       line-height: 1.35;
     }
@@ -1958,10 +1970,12 @@ interface StoryCard {
 
     .cm-location-row {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-top: 0.15rem;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.45rem;
+      margin-top: 0.1rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-location-label {
@@ -1970,15 +1984,20 @@ interface StoryCard {
     }
 
     .cm-location-select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
       min-height: 44px;
-      padding: 0.45rem 0.85rem;
+      padding: 0.45rem 0.75rem;
       border-radius: 12px;
       border: 1.5px solid var(--border-strong);
       background: var(--bg-surface);
       color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       font-weight: 600;
+      text-overflow: ellipsis;
       cursor: pointer;
     }
 
