@@ -408,7 +408,7 @@ import { AcademyLesson, BusinessProvider } from '../../models/safemeds.model';
 
       @if (!safemeds.isAdminAuthenticated()) {
         <div class="am-auth-card">
-          @if (safemeds.adminAuthStatus()?.requiresSetup) {
+          @if (safemeds.adminAuthStatus()?.requiresSetup && safemeds.adminAuthStatus()?.authMode === 'passcode') {
             <p class="am-eyebrow">First-time setup</p>
             <h2>Create admin passcode</h2>
             <p class="am-lead">
@@ -437,21 +437,35 @@ import { AcademyLesson, BusinessProvider } from '../../models/safemeds.model';
               </button>
             </form>
           } @else {
-            <p class="am-eyebrow">Sign in required</p>
+            <p class="am-eyebrow">AWS Amplify Auth</p>
             <h2>Admin sign-in</h2>
             <p class="am-lead">
-              Enter your passcode to manage pharmacies, logs, learning lessons, reports, and safety alerts.
+              Sign in with your authorized SafeMeds admin email and password.
             </p>
             <form class="am-form" (ngSubmit)="onLogin()" novalidate>
               <div class="am-field">
-                <label for="admin-login-pass" class="am-label">Admin passcode</label>
+                <label for="admin-login-email" class="am-label">Admin email</label>
+                <input
+                  id="admin-login-email"
+                  name="adminEmail"
+                  type="email"
+                  autocomplete="email"
+                  class="am-input"
+                  placeholder="you@example.com"
+                  [ngModel]="emailInput()"
+                  (ngModelChange)="emailInput.set($event)"
+                  required
+                />
+              </div>
+              <div class="am-field">
+                <label for="admin-login-pass" class="am-label">Password</label>
                 <input
                   id="admin-login-pass"
-                  name="loginPasscode"
+                  name="adminPassword"
                   type="password"
                   autocomplete="current-password"
                   class="am-input"
-                  placeholder="Enter admin passcode"
+                  placeholder="Enter password"
                   [ngModel]="passcodeInput()"
                   (ngModelChange)="passcodeInput.set($event)"
                   required
@@ -496,9 +510,14 @@ import { AcademyLesson, BusinessProvider } from '../../models/safemeds.model';
                 Appeals <span class="am-count">{{ pendingAppealsCount() }}</span>
               </button>
             </div>
-            <button type="button" class="am-btn am-btn--outline am-lock-btn" (click)="safemeds.logoutAdmin()">
-              Lock console
-            </button>
+            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+              @if (safemeds.adminEmail(); as email) {
+                <span class="am-note" style="font-weight: 600;">{{ email }}</span>
+              }
+              <button type="button" class="am-btn am-btn--outline am-lock-btn" (click)="safemeds.logoutAdmin()">
+                Sign out
+              </button>
+            </div>
           </div>
 
           <!-- 1. OVERVIEW & LOGS -->
@@ -961,6 +980,7 @@ import { AcademyLesson, BusinessProvider } from '../../models/safemeds.model';
 export class AdminModerationComponent {
   readonly safemeds = inject(SafeMedsService);
 
+  readonly emailInput = signal<string>('');
   readonly passcodeInput = signal<string>('');
   readonly authError = signal<string | null>(null);
   readonly isAuthBusy = signal<boolean>(false);
@@ -1073,7 +1093,7 @@ export class AdminModerationComponent {
   async onLogin(): Promise<void> {
     this.authError.set(null);
     this.isAuthBusy.set(true);
-    const res = await this.safemeds.loginAdmin(this.passcodeInput());
+    const res = await this.safemeds.loginAdmin(this.emailInput().trim(), this.passcodeInput());
     this.isAuthBusy.set(false);
     if (!res.ok) {
       this.authError.set(res.error || 'Sign-in failed.');

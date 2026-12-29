@@ -504,6 +504,7 @@ function createInitialSeedData() {
 
   return {
     adminCredentialHash: null,
+    adminEmails: ['godwinokronipa1@gmail.com'],
     indicators,
     reports,
     appeals,
@@ -570,8 +571,22 @@ class SafeMedsStore {
         academyRows = null;
       }
 
+      let adminEmails = ['godwinokronipa1@gmail.com'];
+      try {
+        const admRes = await pool.query('select email from public.admin_users order by email asc');
+        const rows = admRes.rows
+          .map((r) => String(r.email || '').trim().toLowerCase())
+          .filter(Boolean);
+        if (rows.length > 0) {
+          adminEmails = rows;
+        }
+      } catch {
+        // Table not yet migrated; keep default allow-list
+      }
+
       this.state = {
         adminCredentialHash: settingsRes.rows[0]?.value || null,
+        adminEmails,
         indicators: indRes.rows.map((row) => ({
           id: row.id,
           type: row.type,
@@ -986,14 +1001,106 @@ class SafeMedsStore {
   }
 
   // -------------------------------------------------------------------------
-  // Admin Auth (scrypt + HMAC-SHA256 Bearer token)
+  // Admin Auth (AWS Amplify Gen 3 Auth + legacy passcode fallback)
   // -------------------------------------------------------------------------
+  isAmplifyAuthConfigured() {
+    const url = String(process.env.AMPLIFY_BACKEND_URL || '').trim();
+    const key = String(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '').trim();
+    return Boolean(url && key);
+  }
+
+  getAuthorizedAdminEmails() {
+    const fromState = Array.isArray(this.state.adminEmails)
+      ? this.state.adminEmails
+      : ['godwinokronipa1@gmail.com'];
+    const fromEnv = String(process.env.SAFEMEDS_ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    return Array.from(
+      new Set([...fromState.map((s) => String(s || '').trim().toLowerCase()).filter(Boolean), ...fromEnv])
+    );
+  }
+
   getAuthStatus() {
+    if (this.isAmplifyAuthConfigured()) {
+      return {
+        authMode: 'amplify-auth',
+        envConfigured: true,
+        bootstrapClaimed: true,
+        requiresSetup: false
+      };
+    }
     const envPass = (process.env.SAFEMEDS_ADMIN_PASSCODE || '').trim();
     return {
+      authMode: 'passcode',
       envConfigured: envPass.length > 0,
       bootstrapClaimed: Boolean(this.state.adminCredentialHash),
       requiresSetup: envPass.length === 0 && !this.state.adminCredentialHash
+    };
+  }
+
+  async loginAdminWithAmplifyAuth(email, password) {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const rawPassword = String(password || '');
+    if (!normalizedEmail || !rawPassword) {
+      return { ok: false, status: 400, error: 'Please enter both your admin email and password.' };
+    }
+    if (!this.getAuthorizedAdminEmails().includes(normalizedEmail)) {
+      return { ok: false, status: 403, error: 'This email is not authorized for SafeMeds Admin access.' };
+    }
+    const backendUrl = String(process.env.AMPLIFY_BACKEND_URL || '').trim().replace(/\/+$/, '');
+    const publishableKey = String(process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY || '').trim();
+    if (!backendUrl || !publishableKey) {
+      return { ok: false, status: 503, error: 'AWS Amplify Auth is not configured on this server.' };
+    }
+
+    let answer;
+    try {
+      answer = await fetch(`${backendUrl}/auth/sign-in/email`, {
+        method: 'POST',
+        headers: {
+          apikey: publishableKey,
+          'content-type': 'application/json',
+          origin: new URL(backendUrl).origin
+        },
+        body: JSON.stringify({ email: normalizedEmail, password: rawPassword })
+      });
+    } catch {
+      return { ok: false, status: 502, error: 'Could not reach the authentication service. Please try again.' };
+    }
+
+    if (!answer.ok) {
+      const errBody = await answer.json().catch(() => ({}));
+      const code = String(errBody?.code || '');
+      if (code === 'INVALID_EMAIL_OR_PASSWORD' || answer.status === 401) {
+        return { ok: false, status: 401, error: 'Invalid email or password.' };
+      }
+      return {
+        ok: false,
+        status: answer.status || 401,
+        error: String(errBody?.message || 'Sign-in failed. Please verify your credentials.')
+      };
+    }
+
+    const data = await answer.json().catch(() => ({}));
+    const auditEntry = {
+      id: `log-${crypto.randomBytes(4).toString('hex')}`,
+      timestamp: new Date().toISOString(),
+      action: 'admin_sign_in',
+      target: normalizedEmail,
+      note: 'Signed in via AWS Amplify Gen 3 Auth'
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.insertAuditLogInDb(auditEntry);
+    this.persist();
+    return {
+      ok: true,
+      token: this.issueAdminToken(normalizedEmail),
+      user: {
+        email: normalizedEmail,
+        name: data?.user?.name || 'SafeMeds Admin'
+      }
     };
   }
 
@@ -1062,9 +1169,10 @@ class SafeMedsStore {
     return { ok: true, token: this.issueAdminToken() };
   }
 
-  issueAdminToken() {
+  issueAdminToken(email = 'moderator') {
     const payload = {
       role: 'moderator',
+      email,
       iat: Date.now(),
       exp: Date.now() + 8 * 60 * 60 * 1000
     };

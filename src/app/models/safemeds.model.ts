@@ -273,6 +273,7 @@ export interface HealthAcademyData {
 }
 
 export interface AdminAuthStatus {
+  authMode?: 'amplify-auth' | 'passcode';
   envConfigured: boolean;
   bootstrapClaimed: boolean;
   requiresSetup: boolean;

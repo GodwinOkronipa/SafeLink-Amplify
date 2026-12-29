@@ -627,6 +627,16 @@ export async function handleSafeMedsApiRequest(req, res) {
       return true;
     }
     const body = await readJsonBody(req);
+    if (safeMedsStore.isAmplifyAuthConfigured() || body?.email) {
+      const result = await safeMedsStore.loginAdminWithAmplifyAuth(body?.email, body?.password);
+      if (!result.ok) {
+        sendJson(res, result.status || 401, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 200, { token: result.token, user: result.user });
+      return true;
+    }
     const result = safeMedsStore.loginAdmin(body?.passcode);
     if (!result.ok) {
       sendJson(res, result.status || 401, { error: result.error });

@@ -9,5 +9,13 @@
     "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint dist/safemeds/server/server.mjs --route /api --static-dir dist/safemeds/browser",
     "output_directory": ".amplify"
   },
-  "backend": {}
+  "backend": {
+    "auth": {
+      "appName": "SafeMeds Africa",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8
+      }
+    }
+  }
 }

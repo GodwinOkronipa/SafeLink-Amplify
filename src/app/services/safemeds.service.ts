@@ -82,6 +82,7 @@ export class SafeMedsService {
 
   // Admin Auth (Bearer token kept strictly in JS memory)
   private readonly adminToken = signal<string | null>(null);
+  readonly adminEmail = signal<string | null>(null);
   readonly isAdminAuthenticated = computed(() => Boolean(this.adminToken()));
   readonly adminAuthStatus = signal<AdminAuthStatus | null>(null);
   readonly adminQueue = signal<AdminQueueData | null>(null);
@@ -524,21 +525,35 @@ export class SafeMedsService {
     }
   }
 
-  async loginAdmin(passcode: string): Promise<{ ok: boolean; error?: string }> {
+  async loginAdmin(emailOrPasscode: string, password?: string): Promise<{ ok: boolean; error?: string }> {
     try {
+      const payload =
+        password !== undefined
+          ? { email: emailOrPasscode, password }
+          : { passcode: emailOrPasscode };
       const res = await firstValueFrom(
-        this.http.post<{ token: string }>('/api/admin/login', { passcode })
+        this.http.post<{ token: string; user?: { email?: string; name?: string } }>('/api/admin/login', payload)
       );
       this.adminToken.set(res.token);
+      if (password !== undefined) {
+        this.adminEmail.set(res.user?.email || emailOrPasscode);
+      }
       await this.loadAdminQueue();
       return { ok: true };
     } catch (err: unknown) {
-      return { ok: false, error: this.extractErrorMessage(err, 'Invalid moderator passcode.') };
+      return {
+        ok: false,
+        error: this.extractErrorMessage(
+          err,
+          password !== undefined ? 'Invalid email or password.' : 'Invalid moderator passcode.'
+        )
+      };
     }
   }
 
   logoutAdmin(): void {
     this.adminToken.set(null);
+    this.adminEmail.set(null);
     this.adminQueue.set(null);
   }
 

@@ -1529,17 +1529,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
               <span class="pt-row-body">
                 <strong class="pt-row-title">{{ prov.businessName }}</strong>
                 <span class="pt-row-pills">
-                  @if (prov.licenseNumber === 'Public directory listing') {
-                    <span class="pt-row-pill">Free Listing</span>
-                  } @else {
-                    <span class="pt-row-pill">&#10003; Verified</span>
-                  }
-                  @if (prov.locality) {
-                    <span class="pt-row-pill">{{ prov.locality }}</span>
-                  }
-                  @if (prov.websiteUrl) {
-                    <span class="pt-row-pill pt-row-pill--featured">Website</span>
-                  }
+                  <span class="pt-row-pill">{{ prov.locality || prov.city }}</span>
                 </span>
                 <span class="pt-row-sub">{{ prov.city }} &middot; {{ prov.specialty }}</span>
               </span>
