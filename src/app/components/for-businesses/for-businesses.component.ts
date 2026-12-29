@@ -1463,8 +1463,16 @@ import { BusinessProvider } from '../../models/safemeds.model';
           <button
             type="button"
             class="pt-chip"
+            [disabled]="safemeds.isLocating()"
+            (click)="safemeds.detectCurrentLocation()"
+          >
+            {{ safemeds.isLocating() ? 'Locating...' : 'Near me (GPS)' }}
+          </button>
+          <button
+            type="button"
+            class="pt-chip"
             [class.is-selected]="!safemeds.selectedLocation()"
-            (click)="safemeds.selectedLocation.set('')"
+            (click)="safemeds.setManualLocation('')"
           >
             All Accra
           </button>
@@ -1473,7 +1481,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
               type="button"
               class="pt-chip"
               [class.is-selected]="safemeds.selectedLocation() === area"
-              (click)="safemeds.selectedLocation.set(area)"
+              (click)="safemeds.setManualLocation(area)"
             >
               {{ area }}
             </button>

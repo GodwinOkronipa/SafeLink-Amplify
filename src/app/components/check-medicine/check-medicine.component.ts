@@ -70,22 +70,104 @@ interface StoryCard {
                   </div>
                 </div>
 
-                <div class="cm-location-row">
-                  <label for="medicine-area-select" class="cm-label cm-location-label">Near area (optional)</label>
-                  <select
-                    id="medicine-area-select"
-                    class="cm-location-select"
-                    [ngModel]="safemeds.selectedLocation()"
-                    (ngModelChange)="safemeds.selectedLocation.set($event)"
-                  >
-                    <option value="">Any area in Accra</option>
-                    @for (area of safemeds.accraLocalities; track area) {
-                      <option [value]="area">{{ area }}</option>
-                    }
-                  </select>
+                <div class="cm-location-block">
+                  <div class="cm-location-row">
+                    <label for="medicine-area-select" class="cm-label cm-location-label">Near area (optional)</label>
+                    <div class="cm-location-controls">
+                      <select
+                        id="medicine-area-select"
+                        class="cm-location-select"
+                        [ngModel]="safemeds.selectedLocation()"
+                        (ngModelChange)="onLocationSelect($event)"
+                      >
+                        <option value="">Any area in Accra</option>
+                        <option value="__gps__">Use my current location (OpenStreetMap)</option>
+                        @for (area of safemeds.accraLocalities; track area) {
+                          <option [value]="area">{{ area }}</option>
+                        }
+                      </select>
+                      <button
+                        type="button"
+                        class="cm-gps-btn"
+                        [disabled]="safemeds.isLocating()"
+                        (click)="safemeds.detectCurrentLocation()"
+                        title="Detect my current location with OpenStreetMap"
+                      >
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2" stroke-linecap="round" />
+                          <circle cx="10" cy="10" r="4.2" />
+                          <circle cx="10" cy="10" r="1.4" fill="currentColor" stroke="none" />
+                        </svg>
+                        <span>{{ safemeds.isLocating() ? 'Locating...' : 'Use GPS' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                  @if (safemeds.detectedAreaLabel(); as detected) {
+                    <p class="cm-location-note" role="status">{{ detected }}</p>
+                  }
+                  @if (safemeds.locationError(); as locErr) {
+                    <p class="cm-location-err" role="alert">{{ locErr }}</p>
+                  }
                 </div>
 
                 <form class="cm-form" (ngSubmit)="onSubmit()" novalidate>
+                  <!-- PRIMARY CAMERA-FIRST SCANNER HERO -->
+                  @if (pendingImagePreview(); as preview) {
+                    <div class="cm-camera-hero cm-camera-hero--attached">
+                      <img [src]="preview" alt="Uploaded medicine label preview" class="cm-camera-hero__thumb" />
+                      <div class="cm-camera-hero__preview-body">
+                        <span class="cm-camera-hero__ready">Photo ready to inspect &#10003;</span>
+                        <strong>{{ pendingImageName() }}</strong>
+                        <div class="cm-camera-hero__preview-actions">
+                          <label class="cm-camera-mini-btn">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              capture="environment"
+                              class="sr-only"
+                              (change)="onPhotoSelected($event)"
+                            />
+                            Retake
+                          </label>
+                          <button type="button" class="cm-camera-mini-btn cm-camera-mini-btn--danger" (click)="clearPhoto()">
+                            Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  } @else {
+                    <label class="cm-camera-hero" title="Take or upload a photo of the medicine box or bottle">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        class="sr-only"
+                        (change)="onPhotoSelected($event)"
+                      />
+                      <span class="cm-viewfinder cm-viewfinder--tl" aria-hidden="true"></span>
+                      <span class="cm-viewfinder cm-viewfinder--tr" aria-hidden="true"></span>
+                      <span class="cm-viewfinder cm-viewfinder--bl" aria-hidden="true"></span>
+                      <span class="cm-viewfinder cm-viewfinder--br" aria-hidden="true"></span>
+
+                      <span class="cm-camera-lens" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                          <path
+                            d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-1.8a1.5 1.5 0 0 1 1.25-.7h2.1a1.5 1.5 0 0 1 1.25.7L15.5 6h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"
+                            stroke-linejoin="round"
+                          />
+                          <circle cx="12" cy="13" r="3.6" />
+                          <circle cx="17.2" cy="9.2" r="0.8" fill="currentColor" stroke="none" />
+                        </svg>
+                      </span>
+                      <span class="cm-camera-hero__title">Snap a photo of the medicine</span>
+                      <span class="cm-camera-hero__sub">Box, bottle, blister pack, or herbal label</span>
+                    </label>
+                  }
+
+                  <div class="cm-or-divider" aria-hidden="true">
+                    <span>or type the name or FDA #</span>
+                  </div>
+
                   <label for="medicine-lookup-input" class="sr-only">
                     Enter a medicine name, herbal bottle, or Ghana FDA number
                   </label>
@@ -102,47 +184,16 @@ interface StoryCard {
                     spellcheck="false"
                   />
 
-                  <div class="cm-action-row">
-                    <label class="cm-btn cm-btn--secondary" title="Take or upload a photo of the medicine box or bottle">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        class="sr-only"
-                        (change)="onPhotoSelected($event)"
-                      />
-                      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                        <path
-                          d="M3 6.5A1.5 1.5 0 0 1 4.5 5H6.8l1-1.5h4.4l1 1.5h2.3A1.5 1.5 0 0 1 17 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z"
-                          stroke-linejoin="round"
-                        />
-                        <circle cx="10" cy="10.5" r="2.6" />
-                      </svg>
-                      <span>{{ pendingImageName() ? 'Photo attached' : 'Take / upload photo' }}</span>
-                    </label>
-
-                    <button
-                      type="submit"
-                      class="cm-btn cm-btn--primary"
-                      [disabled]="safemeds.isChecking()"
-                    >
-                      <span>Check medicine</span>
-                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
-                      </svg>
-                    </button>
-                  </div>
-
-                  @if (pendingImagePreview(); as preview) {
-                    <div class="cm-photo-preview">
-                      <img [src]="preview" alt="Uploaded medicine label preview" />
-                      <div class="cm-photo-preview__meta">
-                        <strong>{{ pendingImageName() }}</strong>
-                        <span>Ready to check against Ghana FDA alerts &amp; community warnings.</span>
-                      </div>
-                      <button type="button" class="cm-photo-clear" (click)="clearPhoto()">Remove</button>
-                    </div>
-                  }
+                  <button
+                    type="submit"
+                    class="cm-btn cm-btn--primary cm-submit-btn"
+                    [disabled]="safemeds.isChecking()"
+                  >
+                    <span>Check medicine</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M3.5 8h9M8.5 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </button>
 
                   @if (safemeds.checkError(); as err) {
                     <p class="cm-error" role="alert">{{ err }}</p>
@@ -581,9 +632,10 @@ interface StoryCard {
                         id="verdict-area-select"
                         class="cm-location-select cm-location-select--compact"
                         [ngModel]="safemeds.selectedLocation()"
-                        (ngModelChange)="safemeds.selectedLocation.set($event)"
+                        (ngModelChange)="onLocationSelect($event)"
                       >
                         <option value="">Any Accra area</option>
+                        <option value="__gps__">Use my current location</option>
                         @for (area of safemeds.accraLocalities; track area) {
                           <option [value]="area">{{ area }}</option>
                         }
@@ -900,6 +952,258 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
+    }
+
+    .cm-location-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .cm-location-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .cm-gps-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 40px;
+      padding: 0 0.8rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-accent);
+      background: var(--state-safe-bg);
+      color: var(--accent-fg);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 140ms ease, transform 140ms ease;
+    }
+
+    .cm-gps-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .cm-gps-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .cm-gps-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .cm-location-note {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent-fg);
+    }
+
+    .cm-location-err {
+      margin: 0;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--state-danger-fg);
+    }
+
+    /* Camera-First Viewfinder Hero */
+    .cm-camera-hero {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 152px;
+      padding: 1.35rem 1.15rem;
+      border-radius: 18px;
+      border: 1.5px dashed var(--border-accent);
+      background: linear-gradient(155deg, rgba(13, 74, 62, 0.06) 0%, rgba(34, 197, 139, 0.09) 100%);
+      text-align: center;
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .cm-camera-hero:hover {
+      transform: translateY(-1px);
+      border-style: solid;
+      border-color: var(--emerald-deep);
+      box-shadow: 0 10px 24px rgba(13, 74, 62, 0.12);
+    }
+
+    :host-context([data-theme="dark"]) .cm-camera-hero {
+      background: linear-gradient(155deg, rgba(122, 224, 188, 0.08) 0%, rgba(13, 74, 62, 0.28) 100%);
+      border-color: rgba(122, 224, 188, 0.45);
+    }
+
+    :host-context([data-theme="dark"]) .cm-camera-hero:hover {
+      border-color: var(--mint-accent);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .cm-viewfinder {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: var(--emerald-deep);
+      border-style: solid;
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    :host-context([data-theme="dark"]) .cm-viewfinder {
+      border-color: var(--mint-accent);
+      opacity: 0.65;
+    }
+
+    .cm-viewfinder--tl { top: 10px; left: 10px; border-width: 2.5px 0 0 2.5px; border-radius: 5px 0 0 0; }
+    .cm-viewfinder--tr { top: 10px; right: 10px; border-width: 2.5px 2.5px 0 0; border-radius: 0 5px 0 0; }
+    .cm-viewfinder--bl { bottom: 10px; left: 10px; border-width: 0 0 2.5px 2.5px; border-radius: 0 0 0 5px; }
+    .cm-viewfinder--br { bottom: 10px; right: 10px; border-width: 0 2.5px 2.5px 0; border-radius: 0 0 5px 0; }
+
+    .cm-camera-lens {
+      width: 62px;
+      height: 62px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--emerald-deep);
+      color: #ffffff;
+      box-shadow: 0 0 0 7px rgba(13, 74, 62, 0.14), 0 8px 18px rgba(13, 74, 62, 0.24);
+      margin-bottom: 0.25rem;
+      transition: transform 160ms ease;
+    }
+
+    .cm-camera-hero:hover .cm-camera-lens {
+      transform: scale(1.05);
+    }
+
+    :host-context([data-theme="dark"]) .cm-camera-lens {
+      background: var(--mint-accent);
+      color: #06211a;
+      box-shadow: 0 0 0 7px rgba(122, 224, 188, 0.18), 0 8px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .cm-camera-lens svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .cm-camera-hero__title {
+      font-size: 1.06rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .cm-camera-hero__sub {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .cm-camera-hero--attached {
+      flex-direction: row;
+      text-align: left;
+      min-height: 112px;
+      border-style: solid;
+      cursor: default;
+      gap: 0.95rem;
+      padding: 0.95rem 1rem;
+    }
+
+    .cm-camera-hero__thumb {
+      width: 78px;
+      height: 78px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+    }
+
+    .cm-camera-hero__preview-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .cm-camera-hero__ready {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-fg);
+    }
+
+    .cm-camera-hero__preview-body strong {
+      font-size: 0.95rem;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cm-camera-hero__preview-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.2rem;
+    }
+
+    .cm-camera-mini-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 0 0.8rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cm-camera-mini-btn--danger {
+      color: var(--state-danger-fg);
+      border-color: var(--state-danger-border);
+      background: var(--state-danger-bg);
+    }
+
+    .cm-or-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .cm-or-divider::before,
+    .cm-or-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-hairline);
+    }
+
+    .cm-submit-btn {
+      width: 100%;
+      min-height: 54px;
     }
 
     .cm-search-input {
@@ -1833,6 +2137,14 @@ export class CheckMedicineComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.stopSpeak();
+  }
+
+  onLocationSelect(value: string): void {
+    if (value === '__gps__') {
+      void this.safemeds.detectCurrentLocation();
+      return;
+    }
+    this.safemeds.setManualLocation(value);
   }
 
   setLang(lang: 'en' | 'twi' | 'ewe'): void {

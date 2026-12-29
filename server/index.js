@@ -267,6 +267,107 @@ export async function handleSafeMedsApiRequest(req, res) {
     return true;
   }
 
+  // OpenStreetMap Nominatim Reverse Geocode -> Map GPS coordinates to closest Accra DB locality
+  if (req.method === 'GET' && lowerPathname === '/api/safemeds/reverse-geocode') {
+    const limit = checkRateLimit(req, 'reverse_geocode', 20, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      sendJson(
+        res,
+        429,
+        { error: 'Too many location lookups. Please select your area from the list.' },
+        { 'Retry-After': String(limit.retryAfterSec) }
+      );
+      return true;
+    }
+    const lat = Number(url.searchParams.get('lat'));
+    const lon = Number(url.searchParams.get('lon'));
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      sendJson(res, 400, { error: 'Valid latitude and longitude coordinates are required.' });
+      return true;
+    }
+
+    const ACCRA_LOCALITY_COORDS = [
+      { name: 'Osu', lat: 5.556, lon: -0.1753 },
+      { name: 'Labone', lat: 5.5678, lon: -0.1707 },
+      { name: 'Cantonments', lat: 5.5764, lon: -0.1768 },
+      { name: 'West Airport', lat: 5.6037, lon: -0.1818 },
+      { name: 'East Legon', lat: 5.6358, lon: -0.1558 },
+      { name: 'Madina', lat: 5.6766, lon: -0.1669 },
+      { name: 'Spintex', lat: 5.6327, lon: -0.1004 }
+    ];
+
+    const haversineKm = (lat1, lon1, lat2, lon2) => {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    };
+
+    let nearest = ACCRA_LOCALITY_COORDS[0];
+    let nearestDist = Infinity;
+    for (const loc of ACCRA_LOCALITY_COORDS) {
+      const d = haversineKm(lat, lon, loc.lat, loc.lon);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearest = loc;
+      }
+    }
+
+    let detectedArea = null;
+    let displayName = null;
+    let source = 'gps-nearest-fallback';
+
+    try {
+      const osmUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=15&addressdetails=1`;
+      const osmRes = await fetch(osmUrl, {
+        headers: {
+          'User-Agent': 'SafeMedsAfrica/2.0 (https://safemeds.amplify.app)',
+          'Accept-Language': 'en'
+        },
+        signal: AbortSignal.timeout(6000)
+      });
+      if (osmRes.ok) {
+        const osmData = await osmRes.json();
+        const addr = osmData?.address || {};
+        detectedArea =
+          addr.neighbourhood ||
+          addr.suburb ||
+          addr.quarter ||
+          addr.city_district ||
+          addr.town ||
+          addr.city ||
+          addr.county ||
+          null;
+        displayName = osmData?.display_name || null;
+        source = 'openstreetmap-nominatim';
+      }
+    } catch {
+      // Fall back cleanly to GPS nearest Accra locality
+    }
+
+    // Prefer exact text match against our DB localities if Nominatim named one directly
+    let matchedLocality = nearest.name;
+    const osmHaystack = `${detectedArea || ''} ${displayName || ''}`.toLowerCase();
+    for (const loc of ACCRA_LOCALITY_COORDS) {
+      if (osmHaystack.includes(loc.name.toLowerCase())) {
+        matchedLocality = loc.name;
+        break;
+      }
+    }
+
+    sendJson(res, 200, {
+      ok: true,
+      detectedArea: detectedArea || matchedLocality,
+      matchedLocality,
+      distanceKm: Math.round(nearestDist * 10) / 10,
+      source
+    });
+    return true;
+  }
+
   // Verified Business Providers & Pricing Plans
   if (req.method === 'GET' && lowerPathname === '/api/safemeds/providers') {
     const providers = safeMedsStore.listPublicProviders({

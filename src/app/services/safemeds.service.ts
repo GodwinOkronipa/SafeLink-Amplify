@@ -43,6 +43,9 @@ export class SafeMedsService {
   // Health Condition Consequence Lens (defaults to Heart & Blood Pressure)
   readonly selectedCondition = signal<HealthConditionId>('heart');
   readonly selectedLocation = signal<string>('');
+  readonly isLocating = signal<boolean>(false);
+  readonly detectedAreaLabel = signal<string | null>(null);
+  readonly locationError = signal<string | null>(null);
   readonly accraLocalities = [
     'Osu',
     'East Legon',
@@ -252,6 +255,67 @@ export class SafeMedsService {
 
   clearRecentChecks(): void {
     this.recentChecks.set([]);
+  }
+
+  setManualLocation(area: string): void {
+    this.locationError.set(null);
+    this.detectedAreaLabel.set(null);
+    this.selectedLocation.set(area);
+  }
+
+  async detectCurrentLocation(): Promise<void> {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.locationError.set('Location detection is not supported on this browser. Please pick an area manually.');
+      return;
+    }
+
+    this.isLocating.set(true);
+    this.locationError.set(null);
+
+    try {
+      const coords = await new Promise<GeolocationCoordinates>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve(pos.coords),
+          (err) => reject(err),
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 120000 }
+        );
+      });
+
+      const res = await firstValueFrom(
+        this.http.get<{
+          ok: boolean;
+          detectedArea: string;
+          matchedLocality: string;
+          distanceKm: number;
+          source: string;
+        }>(`/api/safemeds/reverse-geocode?lat=${coords.latitude}&lon=${coords.longitude}`)
+      );
+
+      if (res?.ok && res.matchedLocality) {
+        this.selectedLocation.set(res.matchedLocality);
+        const same =
+          res.detectedArea &&
+          res.detectedArea.trim().toLowerCase() === res.matchedLocality.trim().toLowerCase();
+        this.detectedAreaLabel.set(
+          same || !res.detectedArea
+            ? `${res.matchedLocality} (via OpenStreetMap)`
+            : `${res.detectedArea} → showing nearest: ${res.matchedLocality}`
+        );
+      } else {
+        this.locationError.set('Could not match your location. Please select an Accra area from the list.');
+      }
+    } catch (err: unknown) {
+      const code = (err as { code?: number })?.code;
+      if (code === 1) {
+        this.locationError.set('Location access was denied. You can still pick your area manually.');
+      } else if (code === 3) {
+        this.locationError.set('Location lookup timed out. Please try again or pick an area manually.');
+      } else {
+        this.locationError.set('Unable to detect your location right now. Please select an area from the list.');
+      }
+    } finally {
+      this.isLocating.set(false);
+    }
   }
 
   private prefersReducedMotion(): boolean {
