@@ -1,6 +1,6 @@
 # API Reference — SafeMeds Africa
 
-Base URL (Preview): `https://preview-lcix--safelink-amplify.amplify.app`  
+Base URL (Preview): `https://safemeds.amplify.app`  
 Base URL (Local): `http://localhost:3000`
 
 ---

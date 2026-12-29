@@ -1,19 +1,19 @@
 # SafeMeds Africa — Hackathon Submission Checklist
 
 **Selected Builder Center Category Tag:** `#social-good` *(Health focus)*  
-**Live App URL:** https://preview-lcix--safelink-amplify.amplify.app  
-**GitHub Repo:** https://github.com/GodwinOkronipa/SafeLink-Amplify  
+**Live App URL:** https://safemeds.amplify.app  
+**GitHub Repo:** https://github.com/GodwinOkronipa/safemeds-africa  
 **Hackathon Livestream:** https://www.youtube.com/live/RudxRQam15s?si=E9kmWxC7eAX_b4nb
 
 ---
 
 ## Official Submission Requirements
 
-- [x] **Amplify deployment (free tier):** Deployed on AWS Amplify Gen 3 (`safelink-amplify`, `eu-north-1`, Deployment `8s8lnhvai1`) with `amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs` + Managed PostgreSQL (`@aws-amplifygen3/db-js`).
+- [x] **Amplify deployment (free tier):** Deployed on AWS Amplify Gen 3 (`safemeds`, `eu-north-1`, Deployment `8s8lnhvai1`) with `amplify.jsonc` + `@aws-amplifygen3/adapter-nodejs` + Managed PostgreSQL (`@aws-amplifygen3/db-js`).
 - [x] **Bedrock integration connected passwordlessly:** `safemeds_ai` (`eu.amazon.nova-lite-v1:0`) connected to `preview` with least-privilege IAM `SessionPolicy` (`BEDROCK_REGION=eu-north-1`, `BEDROCK_MODEL_ID=eu.amazon.nova-lite-v1:0`, zero static AWS keys).
 - [ ] **AWS Bedrock account verification cleared:** Awaiting `aws-verification@amazon.com` on account `706353878561` (`FREE` plan, $120 credits). Once cleared, `POST /api/safemeds/check` flips automatically from `"deterministic-fallback"` to `"amazon-bedrock"` with zero code changes.
 - [x] **Live public URL verified:** HTTP `200` on `/` and scene images; `/api/health` confirms `storage.mode: "postgres"` (`lastError: null`) and `agent.configured: true`; JSON & 4-stage NDJSON stream checks pass end-to-end.
-- [x] **Public GitHub repo + OSI Open Source License + README:** `GodwinOkronipa/SafeLink-Amplify` verified **`PUBLIC`** with **[MIT License](../LICENSE)**, Angular 19 frontend, Node.js API, SQL migrations, Amazon Bedrock Safety Agent, Mermaid architecture diagram, cost breakdown, and local run instructions.
+- [x] **Public GitHub repo + OSI Open Source License + README:** `GodwinOkronipa/safemeds-africa` verified **`PUBLIC`** with **[MIT License](../LICENSE)**, Angular 19 frontend, Node.js API, SQL migrations, Amazon Bedrock Safety Agent, Mermaid architecture diagram, cost breakdown, and local run instructions.
 - [x] **Agent Toolkit skill installed & verified:** `aws-amplify` (`v3`, `aws-core`) confirmed via `aws agent-toolkit list-available-skills --region us-east-1` and installed locally at [`.agents/skills/aws-amplify/SKILL.md`](../.agents/skills/aws-amplify/SKILL.md).
   - *Take a screenshot* of `.agents/skills/aws-amplify/SKILL.md` and/or the CLI output above to attach as proof in your submission.
 - [x] **Article (500+ words) drafted:** [`docs/SUBMISSION_ARTICLE.md`](SUBMISSION_ARTICLE.md) (~1,084 words covering overview, why it matters, two "aha" moments, Agent Toolkit tip, running costs, and lessons learned).

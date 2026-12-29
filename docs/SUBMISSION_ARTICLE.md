@@ -1,8 +1,8 @@
 # Before My Dad Takes Another Pill: Building SafeMeds Africa with AWS Amplify Gen 3 and Amazon Bedrock
 
 **Category:** `#social-good` (Health)  
-**Live App:** https://preview-lcix--safelink-amplify.amplify.app  
-**GitHub:** https://github.com/GodwinOkronipa/SafeLink-Amplify  
+**Live App:** https://safemeds.amplify.app  
+**GitHub:** https://github.com/GodwinOkronipa/safemeds-africa  
 **Hackathon Livestream:** https://www.youtube.com/live/RudxRQam15s?si=E9kmWxC7eAX_b4nb
 
 ---

@@ -2,14 +2,14 @@
 
 > **Community-powered medicine safety,  FDA verification, heart & chronic-care consequence checks, an Amazon Bedrock Safety Agent, and a verified pharmacy Partner directory — built on AWS Amplify Gen 3 for the `#social-good` (Health) category.**
 
-[![AWS Amplify Gen 3](https://img.shields.io/badge/Hosted_on-AWS_Amplify_Gen_3-FF9900?logo=amazonwebservices&logoColor=white)](https://preview-lcix--safelink-amplify.amplify.app)
-[![Managed Postgres](https://img.shields.io/badge/Database-Amplify_PostgreSQL-336791?logo=postgresql&logoColor=white)](https://preview-lcix--safelink-amplify.amplify.app/api/health)
+[![AWS Amplify Gen 3](https://img.shields.io/badge/Hosted_on-AWS_Amplify_Gen_3-FF9900?logo=amazonwebservices&logoColor=white)](https://safemeds.amplify.app)
+[![Managed Postgres](https://img.shields.io/badge/Database-Amplify_PostgreSQL-336791?logo=postgresql&logoColor=white)](https://safemeds.amplify.app/api/health)
 [![Amazon Bedrock](https://img.shields.io/badge/AI_Agent-Amazon_Bedrock-232F3E?logo=amazonwebservices&logoColor=white)](server/safemeds-agent.js)
 [![Angular 19](https://img.shields.io/badge/Frontend-Angular_19-DD0031?logo=angular&logoColor=white)](https://angular.dev)
 
 - **Category Tag:** `#social-good` (Health)
-- **Live App (AWS Amplify Gen 3 — `eu-north-1`):** https://preview-lcix--safelink-amplify.amplify.app
-- **GitHub Repository:** https://github.com/GodwinOkronipa/SafeLink-Amplify
+- **Live App (AWS Amplify Gen 3 — `eu-north-1`):** https://safemeds.amplify.app
+- **GitHub Repository:** https://github.com/GodwinOkronipa/safemeds-africa
 - **Hackathon Livestream:** https://www.youtube.com/live/RudxRQam15s?si=E9kmWxC7eAX_b4nb
 - **Submission Article (500+ words):** [`docs/SUBMISSION_ARTICLE.md`](docs/SUBMISSION_ARTICLE.md)
 - **Demo Video Script (< 3 min):** [`docs/DEMO_VIDEO_SCRIPT.md`](docs/DEMO_VIDEO_SCRIPT.md)
@@ -98,7 +98,7 @@ npm start
 
 # 3. Connect passwordless Amazon Bedrock integration (Amplify Gen 3 preview)
 aws bedrock list-inference-profiles --type-equals SYSTEM_DEFINED --region eu-north-1
-aws amplifygen3 integration connect bedrock --name safemeds_ai --app safelink-amplify --env preview --arn <nova-lite-profile-arn>
+aws amplifygen3 integration connect bedrock --name safemeds_ai --app safemeds --env preview --arn <nova-lite-profile-arn>
 
 # 4. Deploy to AWS Amplify Gen 3 preview (applies SQL migrations automatically)
 aws amplifygen3 deploy

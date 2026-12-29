@@ -21,8 +21,8 @@ SafeMeds Africa was built for the AWS Amplify your Ideas Competition (#social-go
 
 An elder-friendly medicine safety portal built on AWS Amplify Gen 3, Managed PostgreSQL, and Amazon Bedrock that helps families and aging parents check medicines, herbal bottles, and Ghana FDA registration numbers against shared community warnings in English, Twi, and Ewe.
 
-Live App: https://preview-lcix--safelink-amplify.amplify.app
-GitHub Repository (MIT License): https://github.com/GodwinOkronipa/SafeLink-Amplify
+Live App: https://safemeds.amplify.app
+GitHub Repository (MIT License): https://github.com/GodwinOkronipa/safemeds-africa
 Category: #social-good
 
 Note: No copyrighted music is used. Pilot batch examples and partner profiles are illustrative demonstration records. Official Ghana FDA helpline: 0800 151 000.
@@ -69,14 +69,14 @@ Note: No copyrighted music is used. Pilot batch examples and partner profiles ar
   > "SafeMeds is 100% free for families. It's sustained by **Partners**—licensed pharmacies and tele-pharmacists verified by Pharmacy Council Ghana credentials, never buying safety approval. It also ships as an installable mobile app with a clean top-right drawer, high-contrast light and dark modes, large tap targets, and plain-language FAQs."
 
 ### 2:20 – 2:45 | Architecture, Cost & Close (*Agent Toolkit + Competition Wrap-Up*)
-- **On screen:** Quick 8-second cut to the public GitHub repo showing the **MIT License**, Mermaid architecture diagram, and `.agents/skills/aws-amplify/SKILL.md`, then finish on the live URL `https://preview-lcix--safelink-amplify.amplify.app` and **`#social-good`**.
+- **On screen:** Quick 8-second cut to the public GitHub repo showing the **MIT License**, Mermaid architecture diagram, and `.agents/skills/aws-amplify/SKILL.md`, then finish on the live URL `https://safemeds.amplify.app` and **`#social-good`**.
 - **Voiceover:**
   > "Built with the **aws-amplify** skill from the **Agent Toolkit for AWS**, hosted on **Amplify Gen 3** with **Managed PostgreSQL** and passwordless **Amazon Bedrock** integration—costing roughly 15 to 30 cents per thousand checks under strict rate limits and zero static keys. That's SafeMeds Africa for the **AWS Amplify your Ideas Competition**—know before you take."
 
 ---
 
 ## Final Pre-Upload Check
-- [ ] Run one live check on `https://preview-lcix--safelink-amplify.amplify.app` before recording so Postgres is warm.
+- [ ] Run one live check on `https://safemeds.amplify.app` before recording so Postgres is warm.
 - [ ] Check duration is **≤ 2:55**.
 - [ ] Confirm `#AWSAmplifyCompetition` is literally the **first word** of your description.
 - [ ] Confirm visibility is **PUBLIC**.

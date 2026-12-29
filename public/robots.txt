@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://preview-lcix--safelink-amplify.amplify.app/sitemap.xml
+Sitemap: https://safemeds.amplify.app/sitemap.xml
