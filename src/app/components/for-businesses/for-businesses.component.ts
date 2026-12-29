@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SafeMedsService } from '../../services/safemeds.service';
 import { BusinessProvider } from '../../models/safemeds.model';
@@ -669,12 +669,305 @@ import { BusinessProvider } from '../../models/safemeds.model';
       font-size: 1rem;
     }
 
+    /* Compact Select-a-Pharmacy Row Cards (inspired by minimalist mobile booking rows) */
+    .pt-select-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem 1rem;
+      margin-bottom: -1rem;
+    }
+
+    .pt-select-kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .pt-select-hint {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .pt-transparency-note {
+      margin: -1.1rem 0 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .pt-row-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .pt-row-card {
+      width: 100%;
+      min-height: 92px;
+      padding: 1rem 1.1rem;
+      border-radius: 22px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      box-shadow: 0 6px 20px -16px rgba(13, 74, 62, 0.18);
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.9rem;
+      text-align: left;
+      font-family: inherit;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .pt-row-card:hover,
+    .pt-row-card:focus-visible {
+      border-color: var(--border-accent);
+      box-shadow: 0 12px 28px -18px rgba(13, 74, 62, 0.28);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .pt-row-card:focus-visible {
+      outline: 3px solid var(--accent-fg);
+      outline-offset: 2px;
+    }
+
+    .pt-row-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 999px;
+      background: var(--state-safe-bg);
+      border: 1px solid var(--state-safe-border);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pt-row-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .pt-row-body {
+      min-width: 0;
+      display: grid;
+      gap: 0.26rem;
+    }
+
+    .pt-row-title {
+      font-size: 1.04rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .pt-row-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .pt-row-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--state-safe-bg);
+      color: var(--state-safe-fg);
+      border: 1px solid var(--state-safe-border);
+    }
+
+    .pt-row-pill--featured {
+      background: var(--state-warn-bg);
+      color: var(--state-warn-fg);
+      border-color: var(--state-warn-border);
+    }
+
+    .pt-row-sub {
+      font-size: 0.87rem;
+      line-height: 1.38;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .pt-row-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.28rem;
+      min-height: 44px;
+      padding: 0 1.05rem;
+      border-radius: 999px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Dedicated Partner Detail Page */
+    .pt-detail-page {
+      display: grid;
+      gap: 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .pt-detail-back {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 46px;
+      padding: 0 1.15rem;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pt-detail-back:hover {
+      border-color: var(--border-accent);
+      color: var(--accent-fg);
+    }
+
+    .pt-detail-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 26px;
+      padding: 2rem;
+      box-shadow: var(--shadow-card);
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .pt-detail-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 1.1rem;
+    }
+
+    .pt-detail-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      background: var(--state-safe-bg);
+      border: 1.5px solid var(--state-safe-border);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pt-detail-icon svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .pt-detail-title {
+      margin: 0.35rem 0 0.25rem;
+      font-family: var(--font-serif);
+      font-size: clamp(1.65rem, 3.6vw, 2.3rem);
+      font-weight: 600;
+      line-height: 1.12;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .pt-detail-specialty {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--accent-fg);
+    }
+
+    .pt-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+    }
+
+    .pt-detail-section h2 {
+      margin: 0 0 0.65rem;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .pt-detail-section p {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .pt-safety-box {
+      padding: 1.05rem 1.2rem;
+      border-radius: 16px;
+      background: var(--state-info-bg);
+      border: 1.5px solid var(--state-info-border);
+      color: var(--text-primary);
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .pt-safety-box a {
+      color: var(--accent-fg);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    .pt-nearby {
+      display: grid;
+      gap: 0.9rem;
+    }
+
+    .pt-nearby__title {
+      margin: 0;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
     @media (max-width: 960px) {
       .pt-hero,
       .pt-trust-bar,
       .pt-steps,
       .pt-plans-grid,
-      .pt-grid {
+      .pt-grid,
+      .pt-row-list {
         grid-template-columns: 1fr;
       }
     }
@@ -685,8 +978,34 @@ import { BusinessProvider } from '../../models/safemeds.model';
       }
 
       .pt-hero,
-      .pt-form-card {
+      .pt-form-card,
+      .pt-detail-card {
         padding: 1.35rem;
+      }
+
+      .pt-row-card {
+        padding: 0.9rem 0.95rem;
+        gap: 0.72rem;
+        border-radius: 20px;
+      }
+
+      .pt-row-icon {
+        width: 44px;
+        height: 44px;
+      }
+
+      .pt-row-cta {
+        padding: 0 0.85rem;
+        font-size: 0.84rem;
+      }
+
+      .pt-detail-head {
+        flex-direction: column;
+        gap: 0.8rem;
+      }
+
+      .pt-detail-actions .pt-btn {
+        width: 100%;
       }
 
       .pt-specs,
@@ -702,6 +1021,162 @@ import { BusinessProvider } from '../../models/safemeds.model';
   `],
   template: `
     <section class="pt-page" aria-labelledby="partners-page-title">
+      @if (selectedPartner(); as prov) {
+        <!-- DEDICATED PARTNER DETAIL PAGE -->
+        <div class="pt-detail-page">
+          <button type="button" class="pt-detail-back" (click)="closePartner()">
+            &larr; Back to Partners
+          </button>
+
+          <article class="pt-detail-card">
+            <div class="pt-detail-head">
+              <span class="pt-detail-icon" aria-hidden="true">
+                @switch (prov.providerType) {
+                  @case ('pharmacist') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 4v5a4 4 0 0 0 8 0V4" stroke-linecap="round" />
+                      <path d="M10 13v2a5 5 0 0 0 10 0v-2" stroke-linecap="round" />
+                      <circle cx="20" cy="11" r="2" />
+                    </svg>
+                  }
+                  @case ('clinic') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                  @case ('distributor') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" stroke-linejoin="round" />
+                      <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                  @default {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="4" y="4" width="16" height="16" rx="4" />
+                      <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+                    </svg>
+                  }
+                }
+              </span>
+
+              <div style="min-width: 0; flex: 1;">
+                <div class="pt-badges">
+                  @if (prov.licenseNumber === 'Public directory listing') {
+                    <span class="pt-row-pill">Public Directory &middot; Accra</span>
+                  } @else {
+                    <span class="pt-row-pill">&#10003; Verified Partner</span>
+                  }
+                  @if (prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult') {
+                    <span class="pt-row-pill pt-row-pill--featured">Featured</span>
+                  }
+                  <span class="pt-type-pill">{{ safemeds.providerTypeLabel(prov.providerType) }}</span>
+                </div>
+                <h1 id="partners-page-title" class="pt-detail-title">{{ prov.businessName }}</h1>
+                <p class="pt-detail-specialty">{{ prov.specialty }}</p>
+              </div>
+            </div>
+
+            <div class="pt-detail-actions">
+              <a class="pt-btn pt-btn--primary" [href]="'tel:' + cleanPhone(prov.contactPhone)">
+                Call {{ prov.contactPhone }}
+              </a>
+              <a
+                class="pt-btn pt-btn--outline"
+                [href]="buildPartnerWhatsAppUrl(prov)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Send on WhatsApp
+              </a>
+              <button
+                type="button"
+                class="pt-btn pt-btn--outline"
+                (click)="copyPartnerCard(prov)"
+              >
+                {{ copiedId() === prov.id ? 'Link & details copied ✓' : 'Share page' }}
+              </button>
+            </div>
+
+            <dl class="pt-specs">
+              <div>
+                <dt>Location / Address</dt>
+                <dd>{{ prov.city }}, {{ prov.region }}</dd>
+              </div>
+              <div>
+                <dt>Direct Phone</dt>
+                <dd><a [href]="'tel:' + cleanPhone(prov.contactPhone)" style="color: var(--accent-fg); font-weight: 700; text-decoration: underline;">{{ prov.contactPhone }}</a></dd>
+              </div>
+              <div>
+                <dt>Listing Status</dt>
+                <dd>{{ prov.licenseNumber }} &middot; {{ prov.licenseBody }}</dd>
+              </div>
+              <div>
+                <dt>Fees / Refills</dt>
+                <dd>{{ prov.consultationFee }}</dd>
+              </div>
+            </dl>
+
+            <section class="pt-detail-section">
+              <h2>About</h2>
+              <p>{{ prov.bio }}</p>
+            </section>
+
+            @if (prov.services.length > 0) {
+              <section class="pt-detail-section">
+                <h2>Services</h2>
+                <ul class="pt-services">
+                  @for (svc of prov.services; track svc) {
+                    <li>{{ svc }}</li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (prov.featuredProducts.length > 0) {
+              <section class="pt-detail-section">
+                <h2>Commonly stocked &amp; refills</h2>
+                <div class="pt-pill-row">
+                  @for (item of prov.featuredProducts; track item) {
+                    <span class="pt-product-pill">{{ item }}</span>
+                  }
+                </div>
+              </section>
+            }
+
+            <div class="pt-safety-box">
+              <strong>Before leaving the counter:</strong> Check that every pack has an intact foil seal, a clear expiry date, and a Ghana FDA registration number (<code>FDA/SD</code> or <code>FDA/HD</code>). For recalls or suspicious batches, call Ghana FDA toll-free on <a href="tel:0800151000">0800 151 000</a>.
+            </div>
+          </article>
+
+          @if (nearbyPartners().length > 0) {
+            <div class="pt-nearby">
+              <h2 class="pt-nearby__title">Other pharmacies to explore</h2>
+              <div class="pt-row-list">
+                @for (other of nearbyPartners(); track other.id) {
+                  <button
+                    type="button"
+                    class="pt-row-card"
+                    (click)="openPartner(other)"
+                    [attr.aria-label]="'View details for ' + other.businessName"
+                  >
+                    <span class="pt-row-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="4" y="4" width="16" height="16" rx="4" />
+                        <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+                      </svg>
+                    </span>
+                    <span class="pt-row-body">
+                      <strong class="pt-row-title">{{ other.businessName }}</strong>
+                      <span class="pt-row-sub">{{ other.city }}</span>
+                    </span>
+                    <span class="pt-row-cta" aria-hidden="true">View &rarr;</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
       <!-- Editorial Hero -->
       <div class="pt-hero">
         <div class="pt-hero__copy">
@@ -792,112 +1267,79 @@ import { BusinessProvider } from '../../models/safemeds.model';
           </div>
         </div>
 
-        <p style="margin: 0 0 1rem; font-size: 0.92rem; color: var(--text-secondary);">
-          <strong>Directory transparency:</strong> Established Accra pharmacies below are listed from public branch directories with their published phone numbers and addresses. Call directly to confirm stock, hours, and current licensing. Official <em>Verified Partner</em> status applies only to onboarded pharmacies whose licenses have been confirmed by SafeMeds.
+        <div class="pt-select-head">
+          <span class="pt-select-kicker">Select a pharmacy ({{ filteredProviders().length }})</span>
+          <span class="pt-select-hint">Tap any option to view details</span>
+        </div>
+
+        <p class="pt-transparency-note">
+          <strong>Directory transparency:</strong> Established Accra pharmacies below come from public branch directories—call directly to confirm stock, hours, and current licensing. Paid <em>Verified Partner</em> badges apply only to onboarded pharmacies confirmed by SafeMeds.
         </p>
 
-        <div class="pt-grid">
+        <div class="pt-row-list" aria-live="polite">
           @for (prov of filteredProviders(); track prov.id) {
-            <article class="pt-card" [class.is-featured]="prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult'">
-              <div class="pt-card__top">
-                <div class="pt-badges">
+            <button
+              type="button"
+              class="pt-row-card"
+              (click)="openPartner(prov)"
+              [attr.aria-label]="'View full details for ' + prov.businessName"
+            >
+              <span class="pt-row-icon" aria-hidden="true">
+                @switch (prov.providerType) {
+                  @case ('pharmacist') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M6 4v5a4 4 0 0 0 8 0V4" stroke-linecap="round" />
+                      <path d="M10 13v2a5 5 0 0 0 10 0v-2" stroke-linecap="round" />
+                      <circle cx="20" cy="11" r="2" />
+                    </svg>
+                  }
+                  @case ('clinic') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                  @case ('distributor') {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" stroke-linejoin="round" />
+                      <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  }
+                  @default {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="4" y="4" width="16" height="16" rx="4" />
+                      <path d="M12 8v8M8 12h8" stroke-linecap="round" />
+                    </svg>
+                  }
+                }
+              </span>
+
+              <span class="pt-row-body">
+                <strong class="pt-row-title">{{ prov.businessName }}</strong>
+                <span class="pt-row-pills">
                   @if (prov.licenseNumber === 'Public directory listing') {
-                    <span class="pt-badge-verified">Public Directory · Accra</span>
+                    <span class="pt-row-pill">Public Directory</span>
                   } @else {
-                    <span class="pt-badge-verified">&#10003; Verified Partner</span>
+                    <span class="pt-row-pill">&#10003; Verified</span>
                   }
                   @if (prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult') {
-                    <span class="pt-badge-featured">Featured Care Partner</span>
+                    <span class="pt-row-pill pt-row-pill--featured">Featured</span>
                   }
-                </div>
-                <span class="pt-type-pill">{{ safemeds.providerTypeLabel(prov.providerType) }}</span>
-              </div>
+                </span>
+                <span class="pt-row-sub">{{ prov.city }} &middot; {{ prov.specialty }}</span>
+              </span>
 
-              <div class="pt-card__heading">
-                <h2 class="pt-card__name">{{ prov.businessName }}</h2>
-                <p class="pt-card__specialty">{{ prov.specialty }}</p>
-              </div>
-
-              <p class="pt-card__bio">{{ prov.bio }}</p>
-
-              <dl class="pt-specs">
-                <div>
-                  <dt>License</dt>
-                  <dd><code>{{ prov.licenseNumber }}</code> &middot; {{ prov.licenseBody }}</dd>
-                </div>
-                <div>
-                  <dt>Location</dt>
-                  <dd>{{ prov.city }}, {{ prov.region }}</dd>
-                </div>
-                <div>
-                  <dt>Consultation / Refill</dt>
-                  <dd>{{ prov.consultationFee }}</dd>
-                </div>
-                <div>
-                  <dt>Direct Phone</dt>
-                  <dd>{{ prov.contactPhone }}</dd>
-                </div>
-              </dl>
-
-              @if (prov.featuredProducts.length > 0) {
-                <div>
-                  <span class="pt-tags-label">Verified products &amp; refills</span>
-                  <div class="pt-pill-row">
-                    @for (item of prov.featuredProducts; track item) {
-                      <span class="pt-product-pill">{{ item }}</span>
-                    }
-                  </div>
-                </div>
-              }
-
-              @if (prov.services.length > 0) {
-                <ul class="pt-services">
-                  @for (svc of prov.services; track svc) {
-                    <li>{{ svc }}</li>
-                  }
-                </ul>
-              }
-
-              @if (consultOpenId() === prov.id) {
-                <div class="pt-consult-box" role="region" aria-label="Quick family consultation message">
-                  <p>
-                    <strong>Ready to call or message {{ prov.businessName }}?</strong><br />
-                    Copy a ready-made care inquiry to paste into WhatsApp or read over the phone:
-                  </p>
-                  <div class="pt-card__actions">
-                    <button type="button" class="pt-btn pt-btn--primary" (click)="copyConsultMessage(prov)">
-                      {{ copiedConsultId() === prov.id ? 'Inquiry copied ✓' : 'Copy WhatsApp inquiry' }}
-                    </button>
-                    <button type="button" class="pt-btn pt-btn--outline" (click)="consultOpenId.set(null)">
-                      Close
-                    </button>
-                  </div>
-                </div>
-              }
-
-              <div class="pt-card__actions">
-                <a class="pt-btn pt-btn--primary" [href]="'tel:' + cleanPhone(prov.contactPhone)">
-                  Call Partner
-                </a>
-                <button
-                  type="button"
-                  class="pt-btn pt-btn--outline"
-                  (click)="consultOpenId.set(consultOpenId() === prov.id ? null : prov.id)"
-                >
-                  Request Consult
-                </button>
-                <button
-                  type="button"
-                  class="pt-btn pt-btn--outline"
-                  (click)="copyPartnerCard(prov)"
-                >
-                  {{ copiedId() === prov.id ? 'Shared ✓' : 'Share' }}
-                </button>
-              </div>
-            </article>
+              <span class="pt-row-cta" aria-hidden="true">View &rarr;</span>
+            </button>
           } @empty {
-            <div class="pt-empty">
-              No verified Partners match your filter yet. Try clearing the search box.
+            <div class="pt-empty" style="grid-column: 1 / -1;">
+              <p style="margin: 0 0 0.75rem;">No pharmacies or Partners match your filter yet.</p>
+              <button
+                type="button"
+                class="pt-btn pt-btn--outline"
+                (click)="query.set(''); typeFilter.set('all')"
+              >
+                Clear filters
+              </button>
             </div>
           }
         </div>
@@ -1189,18 +1631,77 @@ import { BusinessProvider } from '../../models/safemeds.model';
           </section>
         }
       }
+      }
     </section>
   `
 })
-export class ForBusinessesComponent {
+export class ForBusinessesComponent implements OnInit, OnDestroy {
   readonly safemeds = inject(SafeMedsService);
 
   readonly mode = signal<'directory' | 'apply'>('directory');
+  readonly selectedPartnerId = signal<string | null>(null);
   readonly query = signal<string>('');
   readonly typeFilter = signal<string>('all');
   readonly copiedId = signal<string | null>(null);
   readonly consultOpenId = signal<string | null>(null);
   readonly copiedConsultId = signal<string | null>(null);
+
+  readonly selectedPartner = computed<BusinessProvider | null>(() => {
+    const id = this.selectedPartnerId();
+    if (!id) return null;
+    return this.safemeds.providers().find((p) => p.id === id) || null;
+  });
+
+  readonly nearbyPartners = computed<BusinessProvider[]>(() => {
+    const currentId = this.selectedPartnerId();
+    return this.safemeds.providers().filter((p) => p.id !== currentId).slice(0, 4);
+  });
+
+  private readonly onHashChange = (): void => {
+    this.syncPartnerFromHash();
+  };
+
+  ngOnInit(): void {
+    this.syncPartnerFromHash();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('hashchange', this.onHashChange);
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('hashchange', this.onHashChange);
+    }
+  }
+
+  private syncPartnerFromHash(): void {
+    if (typeof window === 'undefined') return;
+    const match = window.location.hash.match(/^#partner=(.+)$/);
+    this.selectedPartnerId.set(match ? decodeURIComponent(match[1]) : null);
+  }
+
+  openPartner(prov: BusinessProvider): void {
+    this.selectedPartnerId.set(prov.id);
+    if (typeof window !== 'undefined') {
+      window.location.hash = `partner=${encodeURIComponent(prov.id)}`;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  closePartner(): void {
+    this.selectedPartnerId.set(null);
+    if (typeof window !== 'undefined') {
+      if (window.location.hash.startsWith('#partner=')) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  buildPartnerWhatsAppUrl(prov: BusinessProvider): string {
+    const text = `Hello ${prov.businessName}, I found your listing on SafeMeds Africa. Could you help confirm stock and safety details for a Ghana FDA-registered medicine refill?`;
+    return `https://wa.me/${this.cleanPhone(prov.contactPhone).replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
+  }
 
   readonly typeChips = [
     { value: 'all', label: 'All Partners' },
@@ -1293,7 +1794,20 @@ export class ForBusinessesComponent {
   }
 
   copyPartnerCard(prov: BusinessProvider): void {
-    const msg = `SafeMeds Verified Partner:\n${prov.businessName} (${prov.licenseNumber})\nFocus: ${prov.specialty}\nLocation: ${prov.city}, ${prov.region}\nContact: ${prov.contactPhone}\nFee: ${prov.consultationFee}`;
+    const pageUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${window.location.pathname}#partner=${encodeURIComponent(prov.id)}`
+        : '';
+    const msg = [
+      `SafeMeds Africa — ${prov.businessName}`,
+      `Status: ${prov.licenseNumber}`,
+      `Focus: ${prov.specialty}`,
+      `Location: ${prov.city}, ${prov.region}`,
+      `Contact: ${prov.contactPhone}`,
+      pageUrl ? `View page: ${pageUrl}` : null
+    ]
+      .filter(Boolean)
+      .join('\n');
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       void navigator.clipboard.writeText(msg);
       this.copiedId.set(prov.id);
