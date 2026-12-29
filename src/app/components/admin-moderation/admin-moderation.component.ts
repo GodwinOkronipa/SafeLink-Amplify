@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { SafeMedsService } from '../../services/safemeds.service';
+import { AcademyLesson, BusinessProvider } from '../../models/safemeds.model';
 
 @Component({
   selector: 'app-admin-moderation',
@@ -15,20 +16,18 @@ import { SafeMedsService } from '../../services/safemeds.service';
     .am-page {
       max-width: 1120px;
       margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
+      padding: 1.5rem 1.25rem 4rem;
       display: grid;
-      gap: 1.75rem;
+      gap: 1.5rem;
     }
 
     .am-header {
-      max-width: 740px;
-      display: grid;
-      gap: 0.7rem;
+      max-width: 760px;
     }
 
     .am-eyebrow {
-      margin: 0;
-      font-size: 0.8rem;
+      margin: 0 0 0.4rem;
+      font-size: 0.82rem;
       font-weight: 700;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -36,274 +35,257 @@ import { SafeMedsService } from '../../services/safemeds.service';
     }
 
     .am-title {
-      margin: 0;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: clamp(2rem, 4.5vw, 2.85rem);
+      margin: 0 0 0.5rem;
+      font-family: var(--font-serif);
+      font-size: clamp(1.9rem, 3.6vw, 2.6rem);
       font-weight: 600;
-      line-height: 1.12;
-      letter-spacing: -0.02em;
-      color: var(--text-primary, #13231f);
+      line-height: 1.15;
+      color: var(--text-primary);
     }
 
     .am-lead {
       margin: 0;
-      font-size: 1.0625rem;
-      line-height: 1.65;
-      color: var(--text-secondary, #435751);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .am-auth-card,
+    .am-item,
+    .am-form-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 18px;
+      padding: 1.45rem 1.55rem;
+      box-shadow: var(--shadow-subtle);
+      display: grid;
+      gap: 1rem;
     }
 
     .am-auth-card {
-      max-width: 560px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 20px;
-      padding: 2rem;
-      display: grid;
-      gap: 1rem;
-      box-shadow: var(--shadow-subtle, 0 12px 32px -16px rgba(13, 74, 62, 0.14));
+      max-width: 520px;
     }
 
-    .am-auth-card h2 {
+    .am-auth-card h2,
+    .am-form-card h2 {
       margin: 0;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: 1.65rem;
-      color: var(--text-primary, #13231f);
+      font-family: var(--font-serif);
+      font-size: 1.45rem;
+      font-weight: 600;
+      color: var(--text-primary);
     }
 
     .am-form {
       display: grid;
-      gap: 1rem;
+      gap: 0.9rem;
+    }
+
+    .am-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
     }
 
     .am-field {
       display: grid;
-      gap: 0.45rem;
+      gap: 0.32rem;
     }
 
     .am-label {
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: var(--text-primary, #13231f);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
-    .am-input {
+    .am-input,
+    .am-textarea {
       width: 100%;
-      min-width: 0;
-      min-height: 50px;
-      padding: 0.65rem 0.95rem;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-strong, #c2d0c8);
-      background: var(--bg-page, #faf8f4);
-      color: var(--text-primary, #13231f);
+      min-height: 46px;
+      padding: 0.6rem 0.85rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
     }
 
-    .am-input:focus {
+    .am-textarea {
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+
+    .am-input:focus,
+    .am-textarea:focus {
       outline: none;
-      border-color: var(--accent-fg);
-      box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.15);
+      border-color: var(--border-accent);
+      box-shadow: 0 0 0 3px rgba(22, 101, 84, 0.2);
     }
 
     .am-toolbar {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 0.9rem;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 0.85rem;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.12));
     }
 
     .am-tabs {
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
-      min-width: 0;
-      flex: 1 1 300px;
     }
 
     .am-tab-btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      min-height: 48px;
-      padding: 0.55rem 0.95rem;
-      border-radius: 11px;
-      border: 1.5px solid var(--border-hairline, #dde5e0);
-      background: var(--bg-page, #faf8f4);
-      color: var(--text-primary, #13231f);
+      gap: 0.45rem;
+      min-height: 44px;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
       font-family: inherit;
-      font-size: 0.94rem;
-      font-weight: 600;
+      font-size: 0.9rem;
+      font-weight: 700;
       cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 150ms ease, border-color 150ms ease;
     }
 
     .am-tab-btn.is-selected {
       background: var(--btn-primary-bg);
-      border-color: var(--accent-fg);
-      color: #ffffff;
+      border-color: var(--border-accent);
+      color: var(--btn-primary-fg);
     }
 
     .am-count {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 0.4rem;
+      padding: 0.08rem 0.45rem;
       border-radius: 999px;
-      background: var(--bg-muted, #f1f5f2);
-      color: var(--text-primary, #13231f);
-      font-size: 0.8rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
+      font-size: 0.78rem;
+      background: rgba(13, 74, 62, 0.12);
+      color: inherit;
     }
 
     .am-tab-btn.is-selected .am-count {
       background: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
+    }
+
+    :host-context([data-theme="dark"]) .am-tab-btn.is-selected .am-count {
+      background: rgba(6, 33, 26, 0.22);
+    }
+
+    .am-status-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .am-stat-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 16px;
+      padding: 1rem 1.15rem;
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .am-stat-card strong {
+      font-size: 1.35rem;
+      color: var(--accent-fg);
+    }
+
+    .am-stat-card span {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     .am-list {
       display: grid;
-      gap: 1rem;
-    }
-
-    .am-item {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 1.4rem;
-      display: grid;
-      gap: 0.85rem;
-      min-width: 0;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.12));
+      gap: 0.9rem;
     }
 
     .am-item-split {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-
-    .am-item-main {
-      flex: 1 1 320px;
-      min-width: 0;
-      display: grid;
-      gap: 0.5rem;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
     }
 
     .am-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.45rem 0.7rem;
-      font-size: 0.92rem;
-      color: var(--text-muted, #5c716b);
-    }
-
-    .am-meta strong {
-      color: var(--text-primary, #13231f);
+      gap: 0.45rem 0.65rem;
+      font-size: 0.86rem;
+      color: var(--text-muted);
     }
 
     .am-status-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.24rem 0.65rem;
+      padding: 0.18rem 0.6rem;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      text-transform: capitalize;
-      background: var(--state-info-bg, #eef6f3);
-      color: var(--state-info-fg, #0d4a3e);
-      border: 1px solid var(--state-info-border, #bddbd1);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--state-info-bg);
+      border: 1px solid var(--state-info-border);
+      color: var(--state-info-fg);
     }
 
     .am-dup-flag {
-      padding: 0.22rem 0.6rem;
+      padding: 0.18rem 0.55rem;
       border-radius: 999px;
-      background: var(--state-warn-bg, #fef8ec);
-      border: 1px solid var(--state-warn-border, #efd19a);
-      color: var(--state-warn-fg, #8a4e04);
-      font-size: 0.82rem;
+      font-size: 0.74rem;
       font-weight: 700;
+      background: var(--state-warn-bg);
+      color: var(--state-warn-fg);
+      border: 1px solid var(--state-warn-border);
     }
 
     .am-item-title {
       margin: 0;
-      font-size: 1.22rem;
+      font-size: 1.12rem;
       font-weight: 700;
-      line-height: 1.3;
-      color: var(--text-primary, #13231f);
-      overflow-wrap: anywhere;
+      color: var(--text-primary);
     }
 
     .am-item-desc {
       margin: 0;
-      font-size: 0.98rem;
-      line-height: 1.55;
-      color: var(--text-secondary, #435751);
-      overflow-wrap: anywhere;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--text-secondary);
     }
 
     .am-specs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem 1.2rem;
-      font-size: 0.92rem;
-      color: var(--text-secondary, #435751);
-    }
-
-    .am-specs strong {
-      color: var(--text-primary, #13231f);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.35rem 1rem;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
     }
 
     .am-action-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      display: grid;
       gap: 0.7rem;
-      padding-top: 0.35rem;
-      border-top: 1px solid var(--border-hairline, #dde5e0);
-    }
-
-    .am-action-bar .am-input {
-      flex: 1 1 240px;
     }
 
     .am-btns {
       display: flex;
       flex-wrap: wrap;
       gap: 0.55rem;
+      align-items: center;
     }
 
     .am-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 48px;
-      padding: 0.55rem 1.1rem;
-      border-radius: 11px;
-      font-family: inherit;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
+      min-height: 44px;
+      padding: 0 1rem;
+      border-radius: 999px;
       border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
       white-space: nowrap;
-      transition: background-color 150ms ease, border-color 150ms ease;
-    }
-
-    .am-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
     }
 
     .am-btn--primary {
@@ -316,111 +298,130 @@ import { SafeMedsService } from '../../services/safemeds.service';
     }
 
     .am-btn--outline {
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       color: var(--accent-fg);
-      border-color: var(--accent-fg);
-    }
-
-    .am-btn--outline:hover:not(:disabled) {
-      background: var(--bg-muted, #f1f5f2);
+      border-color: var(--border-accent);
     }
 
     .am-btn--ghost {
-      background: var(--bg-muted, #f1f5f2);
-      color: var(--text-primary, #13231f);
-      border-color: var(--border-hairline, #dde5e0);
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
     }
 
-    .am-btn--ghost:hover:not(:disabled) {
-      border-color: var(--border-strong, #c2d0c8);
+    .am-btn--danger {
+      background: var(--state-danger-bg);
+      color: var(--state-danger-fg);
+      border-color: var(--state-danger-border);
+    }
+
+    .am-banner {
+      margin: 0;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .am-banner--ok {
+      background: var(--state-safe-bg);
+      border: 1px solid var(--state-safe-border);
+      color: var(--state-safe-fg);
+    }
+
+    .am-banner--err {
+      background: var(--state-danger-bg);
+      border: 1px solid var(--state-danger-border);
+      color: var(--state-danger-fg);
+    }
+
+    .am-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border-hairline);
+      background: #ffffff;
+      object-fit: contain;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+
+    .am-prov-head {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
     }
 
     .am-empty {
-      background: var(--bg-surface, #ffffff);
-      border: 1.5px dashed var(--border-strong, #c2d0c8);
-      border-radius: 16px;
-      padding: 2rem 1.25rem;
+      padding: 1.8rem;
+      border-radius: 14px;
+      border: 1px dashed var(--border-strong);
       text-align: center;
-      font-size: 1rem;
-      color: var(--text-secondary, #435751);
+      color: var(--text-muted);
     }
 
     .am-error {
       margin: 0;
-      padding: 0.85rem 1rem;
+      padding: 0.8rem 1rem;
       border-radius: 10px;
-      background: var(--state-danger-bg, #fdf2f2);
-      border: 1px solid var(--state-danger-border, #f0b8ba);
-      color: var(--state-danger-fg, #a61e22);
-      font-size: 0.96rem;
-      font-weight: 500;
+      background: var(--state-danger-bg);
+      border: 1px solid var(--state-danger-border);
+      color: var(--state-danger-fg);
+      font-size: 0.94rem;
+      font-weight: 600;
     }
 
     .am-note {
       margin: 0;
-      font-size: 0.94rem;
-      color: var(--text-muted, #5c716b);
+      font-size: 0.88rem;
+      color: var(--text-muted);
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: 720px) {
       .am-page {
-        padding: 1.25rem 1rem 3rem;
+        padding: 1.1rem 0.95rem 3rem;
       }
 
-      .am-auth-card,
-      .am-item {
-        padding: 1.2rem;
-      }
-
-      .am-tabs {
-        width: 100%;
-      }
-
-      .am-tab-btn {
-        flex: 1 1 auto;
-        justify-content: center;
-        font-size: 0.88rem;
-        padding: 0.5rem 0.7rem;
+      .am-form-grid,
+      .am-item-split {
+        grid-template-columns: 1fr;
       }
 
       .am-lock-btn {
         width: 100%;
-      }
-
-      .am-btns {
-        width: 100%;
-      }
-
-      .am-btns .am-btn {
-        flex: 1 1 120px;
       }
     }
   `],
   template: `
     <section class="am-page" aria-labelledby="admin-page-title">
       <header class="am-header">
-        <p class="am-eyebrow">Authorized moderation console</p>
-        <h1 id="admin-page-title" class="am-title">SafeMeds Moderation Dashboard</h1>
+        <p class="am-eyebrow">Protected admin panel</p>
+        <h1 id="admin-page-title" class="am-title">SafeMeds Admin Console</h1>
         <p class="am-lead">
-          Verify community medicine reports, review batch appeals, and approve Pharmacy Council or Ghana FDA licenses for business listings.
+          Manage system logs, community reports, pharmacy listings (logos, storefronts &amp; websites), safety alerts, learning content, and appeals.
         </p>
       </header>
 
       @if (!safemeds.isAdminAuthenticated()) {
         <div class="am-auth-card">
           @if (safemeds.adminAuthStatus()?.requiresSetup) {
-            <p class="am-eyebrow">First-time moderator setup</p>
-            <h2>Create moderator passcode</h2>
+            <p class="am-eyebrow">First-time setup</p>
+            <h2>Create admin passcode</h2>
             <p class="am-lead">
-              No moderator passcode has been set yet. Create an initial passcode (at least 8 characters) to unlock the moderation console.
+              No admin passcode has been set yet. Create a passcode (minimum 8 characters) to unlock the console.
             </p>
             <form class="am-form" (ngSubmit)="onBootstrap()" novalidate>
               <div class="am-field">
-                <label for="admin-setup-pass" class="am-label">New moderator passcode</label>
+                <label for="admin-setup-pass" class="am-label">New admin passcode</label>
                 <input
                   id="admin-setup-pass"
                   name="setupPasscode"
                   type="password"
+                  autocomplete="new-password"
                   class="am-input"
                   placeholder="Minimum 8 characters"
                   [ngModel]="passcodeInput()"
@@ -431,27 +432,26 @@ import { SafeMedsService } from '../../services/safemeds.service';
               @if (authError(); as err) {
                 <p class="am-error" role="alert">{{ err }}</p>
               }
-              <div>
-                <button type="submit" class="am-btn am-btn--primary" [disabled]="isAuthBusy()">
-                  {{ isAuthBusy() ? 'Setting up...' : 'Set passcode & continue' }}
-                </button>
-              </div>
+              <button type="submit" class="am-btn am-btn--primary" [disabled]="isAuthBusy()">
+                {{ isAuthBusy() ? 'Setting up...' : 'Set passcode & sign in' }}
+              </button>
             </form>
           } @else {
             <p class="am-eyebrow">Sign in required</p>
-            <h2>Moderator sign-in</h2>
+            <h2>Admin sign-in</h2>
             <p class="am-lead">
-              Enter your moderator passcode to review reports, appeals, and provider licenses.
+              Enter your passcode to manage pharmacies, logs, learning lessons, reports, and safety alerts.
             </p>
             <form class="am-form" (ngSubmit)="onLogin()" novalidate>
               <div class="am-field">
-                <label for="admin-login-pass" class="am-label">Moderator passcode</label>
+                <label for="admin-login-pass" class="am-label">Admin passcode</label>
                 <input
                   id="admin-login-pass"
                   name="loginPasscode"
                   type="password"
+                  autocomplete="current-password"
                   class="am-input"
-                  placeholder="Enter moderator passcode"
+                  placeholder="Enter admin passcode"
                   [ngModel]="passcodeInput()"
                   (ngModelChange)="passcodeInput.set($event)"
                   required
@@ -460,75 +460,107 @@ import { SafeMedsService } from '../../services/safemeds.service';
               @if (authError(); as err) {
                 <p class="am-error" role="alert">{{ err }}</p>
               }
-              <div>
-                <button type="submit" class="am-btn am-btn--primary" [disabled]="isAuthBusy()">
-                  {{ isAuthBusy() ? 'Signing in...' : 'Sign in' }}
-                </button>
-              </div>
+              <button type="submit" class="am-btn am-btn--primary" [disabled]="isAuthBusy()">
+                {{ isAuthBusy() ? 'Signing in...' : 'Sign in' }}
+              </button>
             </form>
           }
         </div>
       } @else {
         @if (safemeds.adminQueue(); as queue) {
+          @if (feedback(); as fb) {
+            <div class="am-banner" [class.am-banner--ok]="fb.kind === 'ok'" [class.am-banner--err]="fb.kind === 'err'" role="status">
+              <span>{{ fb.message }}</span>
+              <button type="button" class="am-btn am-btn--ghost" (click)="feedback.set(null)">Dismiss</button>
+            </div>
+          }
+
           <div class="am-toolbar">
-            <div class="am-tabs" role="tablist" aria-label="Moderation queues">
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="subTab() === 'reports'"
-                class="am-tab-btn"
-                [class.is-selected]="subTab() === 'reports'"
-                (click)="subTab.set('reports')"
-              >
+            <div class="am-tabs" role="tablist" aria-label="Admin sections">
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'log'" (click)="subTab.set('log')">
+                Overview &amp; Logs <span class="am-count">{{ queue.auditLog.length }}</span>
+              </button>
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'reports'" (click)="subTab.set('reports')">
                 Reports <span class="am-count">{{ pendingReportsCount() }}</span>
               </button>
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="subTab() === 'providers'"
-                class="am-tab-btn"
-                [class.is-selected]="subTab() === 'providers'"
-                (click)="subTab.set('providers')"
-              >
-                Partners <span class="am-count">{{ pendingProvidersCount() }}</span>
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'providers'" (click)="subTab.set('providers')">
+                Pharmacies <span class="am-count">{{ (queue.providers || []).length }}</span>
               </button>
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="subTab() === 'appeals'"
-                class="am-tab-btn"
-                [class.is-selected]="subTab() === 'appeals'"
-                (click)="subTab.set('appeals')"
-              >
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'indicators'" (click)="subTab.set('indicators')">
+                Alerts <span class="am-count">{{ queue.indicators.length }}</span>
+              </button>
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'learn'" (click)="subTab.set('learn')">
+                Learn <span class="am-count">{{ (queue.academyLessons || []).length }}</span>
+              </button>
+              <button type="button" role="tab" class="am-tab-btn" [class.is-selected]="subTab() === 'appeals'" (click)="subTab.set('appeals')">
                 Appeals <span class="am-count">{{ pendingAppealsCount() }}</span>
               </button>
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="subTab() === 'indicators'"
-                class="am-tab-btn"
-                [class.is-selected]="subTab() === 'indicators'"
-                (click)="subTab.set('indicators')"
-              >
-                Medicines <span class="am-count">{{ queue.indicators.length }}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                [attr.aria-selected]="subTab() === 'log'"
-                class="am-tab-btn"
-                [class.is-selected]="subTab() === 'log'"
-                (click)="subTab.set('log')"
-              >
-                Audit log <span class="am-count">{{ queue.auditLog.length }}</span>
-              </button>
             </div>
-
             <button type="button" class="am-btn am-btn--outline am-lock-btn" (click)="safemeds.logoutAdmin()">
               Lock console
             </button>
           </div>
 
+          <!-- 1. OVERVIEW & LOGS -->
+          @if (subTab() === 'log') {
+            <div class="am-status-grid">
+              <div class="am-stat-card">
+                <strong>{{ queue.systemStatus?.storage?.mode || 'postgres' }}</strong>
+                <span>Database storage</span>
+              </div>
+              <div class="am-stat-card">
+                <strong>{{ queue.systemStatus?.agent?.configured ? 'Configured' : 'Fallback' }}</strong>
+                <span>Bedrock agent ({{ queue.systemStatus?.agent?.region || 'none' }})</span>
+              </div>
+              <div class="am-stat-card">
+                <strong>{{ (queue.providers || []).length }}</strong>
+                <span>Pharmacies listed (free)</span>
+              </div>
+              <div class="am-stat-card">
+                <strong>{{ queue.indicators.length }}</strong>
+                <span>Safety alerts &amp; records</span>
+              </div>
+              <div class="am-stat-card">
+                <strong>{{ (queue.academyLessons || []).length }}</strong>
+                <span>Health Academy lessons</span>
+              </div>
+              <div class="am-stat-card">
+                <strong>{{ pendingReportsCount() + pendingAppealsCount() }}</strong>
+                <span>Pending review items</span>
+              </div>
+            </div>
+
+            <div class="am-toolbar">
+              <input
+                type="text"
+                class="am-input"
+                style="max-width: 380px;"
+                placeholder="Search logs by action, pharmacy, or medicine..."
+                [ngModel]="logQuery()"
+                (ngModelChange)="logQuery.set($event)"
+              />
+              <button type="button" class="am-btn am-btn--outline" (click)="refreshQueue()">
+                Refresh data
+              </button>
+            </div>
+
+            <div class="am-list">
+              @for (entry of filteredLogs(); track entry.id) {
+                <article class="am-item">
+                  <div class="am-meta">
+                    <span class="am-status-pill">{{ entry.action }}</span>
+                    <span>{{ safemeds.formatDate(entry.timestamp) }}</span>
+                  </div>
+                  <h3 class="am-item-title">{{ entry.target }}</h3>
+                  <p class="am-item-desc">{{ entry.note }}</p>
+                </article>
+              } @empty {
+                <div class="am-empty">No matching audit log entries yet.</div>
+              }
+            </div>
+          }
+
+          <!-- 2. REPORTS -->
           @if (subTab() === 'reports') {
             <div class="am-list">
               @for (rep of queue.reports; track rep.id) {
@@ -541,21 +573,15 @@ import { SafeMedsService } from '../../services/safemeds.service';
                       <span class="am-dup-flag">{{ rep.duplicateReportCount }} related</span>
                     }
                   </div>
-
-                  <h3 class="am-item-title"><code>{{ rep.displayIdentifier }}</code></h3>
+                  <h3 class="am-item-title">{{ rep.displayIdentifier }}</h3>
                   <p class="am-item-desc">{{ rep.summary }}</p>
-
                   <div class="am-specs">
                     <span><strong>Source:</strong> {{ rep.channel }}</span>
                     <span><strong>Region:</strong> {{ rep.region }}</span>
-                    <span><strong>Clues:</strong> {{ rep.evidenceTypes.join(', ') || 'None noted' }}</span>
                     <span><strong>Submitted:</strong> {{ safemeds.formatDate(rep.createdAt) }}</span>
                   </div>
-
                   <div class="am-action-bar">
-                    <label [for]="'note-' + rep.id" class="sr-only">Moderation note</label>
                     <input
-                      [id]="'note-' + rep.id"
                       type="text"
                       class="am-input"
                       placeholder="Add moderation note..."
@@ -563,15 +589,9 @@ import { SafeMedsService } from '../../services/safemeds.service';
                       (ngModelChange)="setNote(rep.id, $event)"
                     />
                     <div class="am-btns">
-                      <button type="button" class="am-btn am-btn--primary" (click)="moderateReport(rep.id, 'verify')">
-                        Verify alert
-                      </button>
-                      <button type="button" class="am-btn am-btn--outline" (click)="moderateReport(rep.id, 'under_review')">
-                        Under review
-                      </button>
-                      <button type="button" class="am-btn am-btn--ghost" (click)="moderateReport(rep.id, 'dismiss')">
-                        Dismiss
-                      </button>
+                      <button type="button" class="am-btn am-btn--primary" (click)="moderateReport(rep.id, 'verify')">Verify alert</button>
+                      <button type="button" class="am-btn am-btn--outline" (click)="moderateReport(rep.id, 'under_review')">Under review</button>
+                      <button type="button" class="am-btn am-btn--ghost" (click)="moderateReport(rep.id, 'dismiss')">Dismiss</button>
                     </div>
                   </div>
                 </article>
@@ -581,96 +601,200 @@ import { SafeMedsService } from '../../services/safemeds.service';
             </div>
           }
 
+          <!-- 3. PHARMACIES / PARTNERS (Full CRUD + Logos/Storefronts/Websites) -->
           @if (subTab() === 'providers') {
-            <div class="am-list">
-              @for (prov of queue.providers || []; track prov.id) {
-                <article class="am-item">
-                  <div class="am-meta">
-                    <strong>{{ prov.businessName }}</strong>
-                    <span class="am-status-pill">{{ prov.verificationStatus }}</span>
-                    <span>GHS {{ prov.monthlyFeeGhs }}/mo</span>
-                  </div>
-                  <p class="am-item-desc">
-                    <strong>License:</strong> <code>{{ prov.licenseNumber }}</code> ({{ prov.licenseBody }}) · {{ prov.city }}, {{ prov.region }} — {{ prov.bio }}
-                  </p>
-                  <div class="am-action-bar">
-                    <label [for]="'prov-note-' + prov.id" class="sr-only">License verification note</label>
-                    <input
-                      [id]="'prov-note-' + prov.id"
-                      type="text"
-                      class="am-input"
-                      placeholder="License verification note..."
-                      [ngModel]="notes()[prov.id] || ''"
-                      (ngModelChange)="setNote(prov.id, $event)"
-                    />
-                    <div class="am-btns">
-                      <button type="button" class="am-btn am-btn--primary" (click)="moderateProvider(prov.id, 'verify')">
-                        Approve
-                      </button>
-                      <button type="button" class="am-btn am-btn--ghost" (click)="moderateProvider(prov.id, 'suspend')">
-                        Suspend
-                      </button>
+            <div class="am-toolbar">
+              <input
+                type="text"
+                class="am-input"
+                style="max-width: 340px;"
+                placeholder="Filter pharmacies by name or area..."
+                [ngModel]="provQuery()"
+                (ngModelChange)="provQuery.set($event)"
+              />
+              <button type="button" class="am-btn am-btn--primary" (click)="startNewProvider()">
+                + Add pharmacy
+              </button>
+            </div>
+
+            @if (provFormOpen()) {
+              <section class="am-form-card">
+                <h2>{{ provForm().id ? 'Edit pharmacy' : 'Add new pharmacy' }}</h2>
+                <form class="am-form" (ngSubmit)="saveProvider()" novalidate>
+                  <div class="am-form-grid">
+                    <div class="am-field">
+                      <label class="am-label">Pharmacy name *</label>
+                      <input class="am-input" [ngModel]="provForm().businessName" (ngModelChange)="patchProv('businessName', $event)" name="pName" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Locality (e.g. Osu, East Legon)</label>
+                      <input class="am-input" [ngModel]="provForm().locality" (ngModelChange)="patchProv('locality', $event)" name="pLoc" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Address / City</label>
+                      <input class="am-input" [ngModel]="provForm().city" (ngModelChange)="patchProv('city', $event)" name="pCity" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Phone *</label>
+                      <input class="am-input" [ngModel]="provForm().contactPhone" (ngModelChange)="patchProv('contactPhone', $event)" name="pPhone" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Website URL (https://...)</label>
+                      <input class="am-input" [ngModel]="provForm().websiteUrl" (ngModelChange)="patchProv('websiteUrl', $event)" name="pWeb" placeholder="https://example.com" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Logo URL (/assets/partners/... or https://)</label>
+                      <input class="am-input" [ngModel]="provForm().logoUrl" (ngModelChange)="patchProv('logoUrl', $event)" name="pLogo" placeholder="/assets/partners/..." />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Storefront photo URL</label>
+                      <input class="am-input" [ngModel]="provForm().storefrontUrl" (ngModelChange)="patchProv('storefrontUrl', $event)" name="pStore" placeholder="/assets/partners/..." />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Status</label>
+                      <select class="am-input" [ngModel]="provForm().verificationStatus" (ngModelChange)="patchProv('verificationStatus', $event)" name="pStatus">
+                        <option value="verified">Active in directory</option>
+                        <option value="pending">Pending review</option>
+                        <option value="suspended">Hidden / suspended</option>
+                      </select>
                     </div>
                   </div>
-                </article>
-              } @empty {
-                <div class="am-empty">No business applications in queue.</div>
-              }
-            </div>
-          }
-
-          @if (subTab() === 'appeals') {
-            <div class="am-list">
-              @for (apl of queue.appeals; track apl.id) {
-                <article class="am-item">
-                  <div class="am-meta">
-                    <strong>{{ apl.referenceCode }}</strong>
-                    <span class="am-status-pill">{{ apl.status }}</span>
-                    <span>{{ safemeds.formatDate(apl.createdAt) }}</span>
+                  <div class="am-field">
+                    <label class="am-label">Specialty</label>
+                    <input class="am-input" [ngModel]="provForm().specialty" (ngModelChange)="patchProv('specialty', $event)" name="pSpec" />
                   </div>
-                  <h3 class="am-item-title"><code>{{ apl.identifierDisplay }}</code></h3>
-                  <p class="am-item-desc"><strong>Appeal reason:</strong> {{ apl.reason }}</p>
-                  @if (apl.resolutionNote) {
-                    <p class="am-note">Resolution: {{ apl.resolutionNote }}</p>
-                  }
-                  @if (apl.status === 'pending') {
-                    <div class="am-action-bar">
-                      <label [for]="'apl-note-' + apl.id" class="sr-only">Resolution note</label>
-                      <input
-                        [id]="'apl-note-' + apl.id"
-                        type="text"
-                        class="am-input"
-                        placeholder="Resolution rationale..."
-                        [ngModel]="notes()[apl.id] || ''"
-                        (ngModelChange)="setNote(apl.id, $event)"
-                      />
-                      <div class="am-btns">
-                        <button type="button" class="am-btn am-btn--primary" (click)="resolveAppeal(apl.id, 'upheld_clear')">
-                          Uphold &amp; clear
-                        </button>
-                        <button type="button" class="am-btn am-btn--outline" (click)="resolveAppeal(apl.id, 'declined')">
-                          Decline
-                        </button>
+                  <div class="am-field">
+                    <label class="am-label">About / transparency note</label>
+                    <textarea class="am-textarea" [ngModel]="provForm().bio" (ngModelChange)="patchProv('bio', $event)" name="pBio"></textarea>
+                  </div>
+                  <div class="am-btns">
+                    <button type="submit" class="am-btn am-btn--primary" [disabled]="isSaving()">
+                      {{ isSaving() ? 'Saving...' : 'Save pharmacy' }}
+                    </button>
+                    <button type="button" class="am-btn am-btn--ghost" (click)="provFormOpen.set(false)">Cancel</button>
+                  </div>
+                </form>
+              </section>
+            }
+
+            <div class="am-list">
+              @for (prov of filteredAdminProviders(); track prov.id) {
+                <article class="am-item">
+                  <div class="am-prov-head">
+                    @if (prov.logoUrl) {
+                      <img class="am-thumb" [src]="prov.logoUrl" [alt]="prov.businessName + ' logo'" />
+                    }
+                    <div style="flex: 1; min-width: 0;">
+                      <div class="am-meta">
+                        <strong>{{ prov.businessName }}</strong>
+                        <span class="am-status-pill">{{ prov.verificationStatus }}</span>
+                        @if (prov.locality) {
+                          <span>{{ prov.locality }}</span>
+                        }
+                        <span>Free (GHS 0)</span>
                       </div>
+                      <p class="am-item-desc" style="margin-top: 0.25rem;">
+                        {{ prov.city }} &middot; {{ prov.contactPhone }}
+                        @if (prov.websiteUrl) {
+                          &middot; <a [href]="prov.websiteUrl" target="_blank" rel="noopener noreferrer" style="color: var(--accent-fg); font-weight: 600;">Website &nearr;</a>
+                        }
+                      </p>
                     </div>
-                  }
+                  </div>
+                  <div class="am-btns">
+                    <button type="button" class="am-btn am-btn--outline" (click)="editProvider(prov)">Edit details &amp; media</button>
+                    <button type="button" class="am-btn am-btn--primary" (click)="moderateProvider(prov.id, 'verify')">Approve</button>
+                    <button type="button" class="am-btn am-btn--ghost" (click)="moderateProvider(prov.id, 'suspend')">Suspend</button>
+                  </div>
                 </article>
               } @empty {
-                <div class="am-empty">No appeals currently in queue.</div>
+                <div class="am-empty">No pharmacies match your filter.</div>
               }
             </div>
           }
 
+          <!-- 4. ALERTS / MEDICINES -->
           @if (subTab() === 'indicators') {
+            <div class="am-toolbar">
+              <span class="am-note">Add real Ghana FDA / WHO recalls or moderate existing entries.</span>
+              <button type="button" class="am-btn am-btn--primary" (click)="alertFormOpen.set(!alertFormOpen())">
+                {{ alertFormOpen() ? 'Close form' : '+ Add safety alert' }}
+              </button>
+            </div>
+
+            @if (alertFormOpen()) {
+              <section class="am-form-card">
+                <h2>Add medicine safety alert</h2>
+                <form class="am-form" (ngSubmit)="saveAlert()" novalidate>
+                  <div class="am-form-grid">
+                    <div class="am-field">
+                      <label class="am-label">Product name *</label>
+                      <input class="am-input" [ngModel]="alertForm().displayValue" (ngModelChange)="patchAlert('displayValue', $event)" name="aName" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Type</label>
+                      <select class="am-input" [ngModel]="alertForm().type" (ngModelChange)="patchAlert('type', $event)" name="aType">
+                        <option value="medicine">Medicine</option>
+                        <option value="herbal">Herbal / Bitters</option>
+                        <option value="fda_reg">FDA Registration Ref</option>
+                      </select>
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Status</label>
+                      <select class="am-input" [ngModel]="alertForm().confidenceStatus" (ngModelChange)="patchAlert('confidenceStatus', $event)" name="aStatus">
+                        <option value="verified">Verified Unsafe / Recall</option>
+                        <option value="under_review">Under Review</option>
+                        <option value="official">Official Reference</option>
+                        <option value="cleared">Cleared</option>
+                      </select>
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Batch # / FDA Reg #</label>
+                      <input class="am-input" [ngModel]="alertForm().fdaRegNumber" (ngModelChange)="patchAlert('fdaRegNumber', $event)" name="aReg" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Source label</label>
+                      <input class="am-input" [ngModel]="alertForm().sourceLabel" (ngModelChange)="patchAlert('sourceLabel', $event)" name="aSrcLabel" placeholder="e.g. Ghana FDA Public Recall" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Source URL</label>
+                      <input class="am-input" [ngModel]="alertForm().sourceUrl" (ngModelChange)="patchAlert('sourceUrl', $event)" name="aSrcUrl" placeholder="https://fdaghana.gov.gh/" />
+                    </div>
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Active ingredients / adulterants</label>
+                    <input class="am-input" [ngModel]="alertForm().activeIngredients" (ngModelChange)="patchAlert('activeIngredients', $event)" name="aIng" />
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Safety summary *</label>
+                    <textarea class="am-textarea" [ngModel]="alertForm().summary" (ngModelChange)="patchAlert('summary', $event)" name="aSum"></textarea>
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Heart &amp; BP risk note</label>
+                    <textarea class="am-textarea" [ngModel]="alertForm().heartRisk" (ngModelChange)="patchAlert('heartRisk', $event)" name="aHeart"></textarea>
+                  </div>
+                  <div class="am-btns">
+                    <button type="submit" class="am-btn am-btn--primary" [disabled]="isSaving()">
+                      {{ isSaving() ? 'Saving...' : 'Publish alert' }}
+                    </button>
+                    <button type="button" class="am-btn am-btn--ghost" (click)="alertFormOpen.set(false)">Cancel</button>
+                  </div>
+                </form>
+              </section>
+            }
+
             <div class="am-list">
               @for (ind of queue.indicators; track ind.id) {
                 <article class="am-item am-item-split">
-                  <div class="am-item-main">
+                  <div style="display: grid; gap: 0.3rem;">
                     <div class="am-meta">
                       <span class="am-status-pill">{{ ind.statusLabel }}</span>
                       <span>{{ ind.reportCount }} reports</span>
+                      @if (ind.sourceLabel) {
+                        <span>{{ ind.sourceLabel }}</span>
+                      }
                     </div>
-                    <h3 class="am-item-title"><code>{{ ind.displayIdentifier }}</code></h3>
+                    <h3 class="am-item-title">{{ ind.displayIdentifier }}</h3>
                     <p class="am-item-desc">{{ ind.summary }}</p>
                   </div>
                   <div class="am-btns">
@@ -685,19 +809,147 @@ import { SafeMedsService } from '../../services/safemeds.service';
             </div>
           }
 
-          @if (subTab() === 'log') {
-            <div class="am-list">
-              @for (entry of queue.auditLog; track entry.id) {
-                <article class="am-item">
-                  <div class="am-meta">
-                    <strong>{{ entry.action }}</strong>
-                    <span>{{ safemeds.formatDate(entry.timestamp) }}</span>
+          <!-- 5. LEARN CONTENT (Health Academy CRUD) -->
+          @if (subTab() === 'learn') {
+            <div class="am-toolbar">
+              <span class="am-note">Add, edit, or remove lessons displayed on the Learn page (English, Twi &amp; Ewe).</span>
+              <button type="button" class="am-btn am-btn--primary" (click)="startNewLesson()">
+                + Add lesson
+              </button>
+            </div>
+
+            @if (lessonFormOpen()) {
+              <section class="am-form-card">
+                <h2>{{ lessonForm().id ? 'Edit lesson' : 'Create new lesson' }}</h2>
+                <form class="am-form" (ngSubmit)="saveLesson()" novalidate>
+                  <div class="am-form-grid">
+                    <div class="am-field">
+                      <label class="am-label">Lesson title *</label>
+                      <input class="am-input" [ngModel]="lessonForm().title" (ngModelChange)="patchLesson('title', $event)" name="lTitle" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Duration</label>
+                      <input class="am-input" [ngModel]="lessonForm().duration" (ngModelChange)="patchLesson('duration', $event)" name="lDur" placeholder="4 min" />
+                    </div>
                   </div>
-                  <h3 class="am-item-title"><code>{{ entry.target }}</code></h3>
-                  <p class="am-item-desc">{{ entry.note }}</p>
+                  <div class="am-field">
+                    <label class="am-label">Audience</label>
+                    <input class="am-input" [ngModel]="lessonForm().audience" (ngModelChange)="patchLesson('audience', $event)" name="lAud" />
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Summary *</label>
+                    <textarea class="am-textarea" [ngModel]="lessonForm().summary" (ngModelChange)="patchLesson('summary', $event)" name="lSum"></textarea>
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Checklist points (one per line)</label>
+                    <textarea class="am-textarea" [ngModel]="lessonForm().checklistText" (ngModelChange)="patchLesson('checklistText', $event)" name="lChk"></textarea>
+                  </div>
+                  <div class="am-form-grid">
+                    <div class="am-field">
+                      <label class="am-label">Twi guidance</label>
+                      <textarea class="am-textarea" [ngModel]="lessonForm().twi" (ngModelChange)="patchLesson('twi', $event)" name="lTwi"></textarea>
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Ewe guidance</label>
+                      <textarea class="am-textarea" [ngModel]="lessonForm().ewe" (ngModelChange)="patchLesson('ewe', $event)" name="lEwe"></textarea>
+                    </div>
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Quiz question</label>
+                    <input class="am-input" [ngModel]="lessonForm().quizQuestion" (ngModelChange)="patchLesson('quizQuestion', $event)" name="lQq" />
+                  </div>
+                  <div class="am-form-grid">
+                    <div class="am-field">
+                      <label class="am-label">Quiz option 1</label>
+                      <input class="am-input" [ngModel]="lessonForm().opt0" (ngModelChange)="patchLesson('opt0', $event)" name="lO0" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Quiz option 2</label>
+                      <input class="am-input" [ngModel]="lessonForm().opt1" (ngModelChange)="patchLesson('opt1', $event)" name="lO1" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Quiz option 3</label>
+                      <input class="am-input" [ngModel]="lessonForm().opt2" (ngModelChange)="patchLesson('opt2', $event)" name="lO2" />
+                    </div>
+                    <div class="am-field">
+                      <label class="am-label">Correct option</label>
+                      <select class="am-input" [ngModel]="lessonForm().correctIndex" (ngModelChange)="patchLesson('correctIndex', +$event)" name="lCi">
+                        <option [value]="0">Option 1</option>
+                        <option [value]="1">Option 2</option>
+                        <option [value]="2">Option 3</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="am-field">
+                    <label class="am-label">Quiz explanation</label>
+                    <textarea class="am-textarea" [ngModel]="lessonForm().quizExplanation" (ngModelChange)="patchLesson('quizExplanation', $event)" name="lQexp"></textarea>
+                  </div>
+                  <div class="am-btns">
+                    <button type="submit" class="am-btn am-btn--primary" [disabled]="isSaving()">
+                      {{ isSaving() ? 'Saving...' : 'Save lesson' }}
+                    </button>
+                    <button type="button" class="am-btn am-btn--ghost" (click)="lessonFormOpen.set(false)">Cancel</button>
+                  </div>
+                </form>
+              </section>
+            }
+
+            <div class="am-list">
+              @for (lesson of queue.academyLessons || []; track lesson.id) {
+                <article class="am-item am-item-split">
+                  <div style="display: grid; gap: 0.3rem;">
+                    <div class="am-meta">
+                      <span class="am-status-pill">Lesson {{ lesson.number }}</span>
+                      <span>{{ lesson.duration }}</span>
+                      <span>{{ lesson.audience }}</span>
+                    </div>
+                    <h3 class="am-item-title">{{ lesson.title }}</h3>
+                    <p class="am-item-desc">{{ lesson.summary }}</p>
+                  </div>
+                  <div class="am-btns">
+                    <button type="button" class="am-btn am-btn--outline" (click)="editLesson(lesson)">Edit</button>
+                    <button type="button" class="am-btn am-btn--danger" (click)="deleteLesson(lesson.id)">Delete</button>
+                  </div>
                 </article>
               } @empty {
-                <div class="am-empty">No moderation activity recorded yet.</div>
+                <div class="am-empty">No lessons configured yet.</div>
+              }
+            </div>
+          }
+
+          <!-- 6. APPEALS -->
+          @if (subTab() === 'appeals') {
+            <div class="am-list">
+              @for (apl of queue.appeals; track apl.id) {
+                <article class="am-item">
+                  <div class="am-meta">
+                    <strong>{{ apl.referenceCode }}</strong>
+                    <span class="am-status-pill">{{ apl.status }}</span>
+                    <span>{{ safemeds.formatDate(apl.createdAt) }}</span>
+                  </div>
+                  <h3 class="am-item-title">{{ apl.identifierDisplay }}</h3>
+                  <p class="am-item-desc"><strong>Appeal reason:</strong> {{ apl.reason }}</p>
+                  @if (apl.resolutionNote) {
+                    <p class="am-note">Resolution: {{ apl.resolutionNote }}</p>
+                  }
+                  @if (apl.status === 'pending') {
+                    <div class="am-action-bar">
+                      <input
+                        type="text"
+                        class="am-input"
+                        placeholder="Resolution rationale..."
+                        [ngModel]="notes()[apl.id] || ''"
+                        (ngModelChange)="setNote(apl.id, $event)"
+                      />
+                      <div class="am-btns">
+                        <button type="button" class="am-btn am-btn--primary" (click)="resolveAppeal(apl.id, 'upheld_clear')">Uphold &amp; clear</button>
+                        <button type="button" class="am-btn am-btn--outline" (click)="resolveAppeal(apl.id, 'declined')">Decline</button>
+                      </div>
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <div class="am-empty">No appeals currently in queue.</div>
               }
             </div>
           }
@@ -712,9 +964,62 @@ export class AdminModerationComponent {
   readonly passcodeInput = signal<string>('');
   readonly authError = signal<string | null>(null);
   readonly isAuthBusy = signal<boolean>(false);
+  readonly isSaving = signal<boolean>(false);
+  readonly feedback = signal<{ kind: 'ok' | 'err'; message: string } | null>(null);
 
-  readonly subTab = signal<'reports' | 'providers' | 'appeals' | 'indicators' | 'log'>('reports');
+  readonly subTab = signal<'log' | 'reports' | 'providers' | 'indicators' | 'learn' | 'appeals'>('log');
   readonly notes = signal<Record<string, string>>({});
+  readonly logQuery = signal<string>('');
+  readonly provQuery = signal<string>('');
+
+  // Provider CRUD form
+  readonly provFormOpen = signal<boolean>(false);
+  readonly provForm = signal({
+    id: '',
+    businessName: '',
+    locality: '',
+    city: '',
+    contactPhone: '',
+    websiteUrl: '',
+    logoUrl: '',
+    storefrontUrl: '',
+    specialty: 'Community Pharmacy & Counseling',
+    bio: '',
+    verificationStatus: 'verified'
+  });
+
+  // Alert CRUD form
+  readonly alertFormOpen = signal<boolean>(false);
+  readonly alertForm = signal({
+    displayValue: '',
+    type: 'medicine',
+    confidenceStatus: 'verified',
+    fdaRegNumber: '',
+    sourceLabel: 'Ghana FDA Public Alert',
+    sourceUrl: 'https://fdaghana.gov.gh/',
+    activeIngredients: '',
+    summary: '',
+    heartRisk: ''
+  });
+
+  // Academy Lesson CRUD form
+  readonly lessonFormOpen = signal<boolean>(false);
+  readonly lessonForm = signal({
+    id: '',
+    title: '',
+    duration: '4 min',
+    audience: 'Everyone & Caregivers',
+    summary: '',
+    checklistText: '',
+    twi: '',
+    ewe: '',
+    quizQuestion: '',
+    opt0: '',
+    opt1: '',
+    opt2: '',
+    correctIndex: 0,
+    quizExplanation: ''
+  });
 
   readonly pendingReportsCount = computed(
     () => (this.safemeds.adminQueue()?.reports ?? []).filter((r) => r.moderationStatus === 'pending').length
@@ -722,12 +1027,35 @@ export class AdminModerationComponent {
   readonly pendingAppealsCount = computed(
     () => (this.safemeds.adminQueue()?.appeals ?? []).filter((a) => a.status === 'pending').length
   );
-  readonly pendingProvidersCount = computed(
-    () => (this.safemeds.adminQueue()?.providers ?? []).filter((p) => p.verificationStatus === 'pending').length
-  );
+
+  readonly filteredLogs = computed(() => {
+    const q = this.logQuery().trim().toLowerCase();
+    const logs = this.safemeds.adminQueue()?.auditLog ?? [];
+    if (!q) return logs;
+    return logs.filter((l) => `${l.action} ${l.target} ${l.note}`.toLowerCase().includes(q));
+  });
+
+  readonly filteredAdminProviders = computed(() => {
+    const q = this.provQuery().trim().toLowerCase();
+    const list = this.safemeds.adminQueue()?.providers ?? [];
+    if (!q) return list;
+    return list.filter((p) => `${p.businessName} ${p.locality || ''} ${p.city} ${p.contactPhone}`.toLowerCase().includes(q));
+  });
 
   setNote(id: string, value: string): void {
     this.notes.update((curr) => ({ ...curr, [id]: value }));
+  }
+
+  patchProv(key: string, value: string): void {
+    this.provForm.update((curr) => ({ ...curr, [key]: value }));
+  }
+
+  patchAlert(key: string, value: string): void {
+    this.alertForm.update((curr) => ({ ...curr, [key]: value }));
+  }
+
+  patchLesson(key: string, value: string | number): void {
+    this.lessonForm.update((curr) => ({ ...curr, [key]: value }));
   }
 
   async onBootstrap(): Promise<void> {
@@ -754,22 +1082,192 @@ export class AdminModerationComponent {
     this.passcodeInput.set('');
   }
 
+  async refreshQueue(): Promise<void> {
+    await this.safemeds.loadAdminQueue();
+    this.feedback.set({ kind: 'ok', message: 'Admin data refreshed.' });
+  }
+
+  startNewProvider(): void {
+    this.provForm.set({
+      id: '',
+      businessName: '',
+      locality: '',
+      city: '',
+      contactPhone: '',
+      websiteUrl: '',
+      logoUrl: '',
+      storefrontUrl: '',
+      specialty: 'Community Pharmacy & Counseling',
+      bio: 'Listed free as part of SafeMeds Africa community pharmacy directory.',
+      verificationStatus: 'verified'
+    });
+    this.provFormOpen.set(true);
+  }
+
+  editProvider(prov: BusinessProvider): void {
+    this.provForm.set({
+      id: prov.id,
+      businessName: prov.businessName,
+      locality: prov.locality || '',
+      city: prov.city,
+      contactPhone: prov.contactPhone,
+      websiteUrl: prov.websiteUrl || '',
+      logoUrl: prov.logoUrl || '',
+      storefrontUrl: prov.storefrontUrl || '',
+      specialty: prov.specialty,
+      bio: prov.bio,
+      verificationStatus: prov.verificationStatus
+    });
+    this.provFormOpen.set(true);
+  }
+
+  async saveProvider(): Promise<void> {
+    this.isSaving.set(true);
+    const res = await this.safemeds.adminSaveProvider(this.provForm());
+    this.isSaving.set(false);
+    if (!res.ok) {
+      this.feedback.set({ kind: 'err', message: res.error || 'Could not save pharmacy.' });
+      return;
+    }
+    this.provFormOpen.set(false);
+    this.feedback.set({ kind: 'ok', message: 'Pharmacy saved and published.' });
+  }
+
+  async saveAlert(): Promise<void> {
+    this.isSaving.set(true);
+    const res = await this.safemeds.adminCreateIndicator(this.alertForm());
+    this.isSaving.set(false);
+    if (!res.ok) {
+      this.feedback.set({ kind: 'err', message: res.error || 'Could not publish alert.' });
+      return;
+    }
+    this.alertFormOpen.set(false);
+    this.alertForm.set({
+      displayValue: '',
+      type: 'medicine',
+      confidenceStatus: 'verified',
+      fdaRegNumber: '',
+      sourceLabel: 'Ghana FDA Public Alert',
+      sourceUrl: 'https://fdaghana.gov.gh/',
+      activeIngredients: '',
+      summary: '',
+      heartRisk: ''
+    });
+    this.feedback.set({ kind: 'ok', message: 'Safety alert published.' });
+  }
+
+  startNewLesson(): void {
+    this.lessonForm.set({
+      id: '',
+      title: '',
+      duration: '4 min',
+      audience: 'Everyone & Caregivers',
+      summary: '',
+      checklistText: '',
+      twi: '',
+      ewe: '',
+      quizQuestion: '',
+      opt0: '',
+      opt1: '',
+      opt2: '',
+      correctIndex: 0,
+      quizExplanation: ''
+    });
+    this.lessonFormOpen.set(true);
+  }
+
+  editLesson(lesson: AcademyLesson): void {
+    this.lessonForm.set({
+      id: lesson.id,
+      title: lesson.title,
+      duration: lesson.duration,
+      audience: lesson.audience,
+      summary: lesson.summary,
+      checklistText: (lesson.checklist || []).join('\n'),
+      twi: lesson.localGuides?.twi || '',
+      ewe: lesson.localGuides?.ewe || '',
+      quizQuestion: lesson.quiz?.question || '',
+      opt0: lesson.quiz?.options?.[0] || '',
+      opt1: lesson.quiz?.options?.[1] || '',
+      opt2: lesson.quiz?.options?.[2] || '',
+      correctIndex: lesson.quiz?.correctIndex ?? 0,
+      quizExplanation: lesson.quiz?.explanation || ''
+    });
+    this.lessonFormOpen.set(true);
+  }
+
+  async saveLesson(): Promise<void> {
+    const f = this.lessonForm();
+    this.isSaving.set(true);
+    const res = await this.safemeds.adminSaveLesson({
+      id: f.id || undefined,
+      title: f.title,
+      duration: f.duration,
+      audience: f.audience,
+      summary: f.summary,
+      checklist: f.checklistText,
+      localGuides: { twi: f.twi, ewe: f.ewe },
+      quiz: {
+        question: f.quizQuestion,
+        options: [f.opt0, f.opt1, f.opt2].filter(Boolean),
+        correctIndex: f.correctIndex,
+        explanation: f.quizExplanation
+      }
+    });
+    this.isSaving.set(false);
+    if (!res.ok) {
+      this.feedback.set({ kind: 'err', message: res.error || 'Could not save lesson.' });
+      return;
+    }
+    this.lessonFormOpen.set(false);
+    this.feedback.set({ kind: 'ok', message: 'Health Academy lesson saved.' });
+  }
+
+  async deleteLesson(id: string): Promise<void> {
+    const res = await this.safemeds.adminDeleteLesson(id);
+    if (!res.ok) {
+      this.feedback.set({ kind: 'err', message: res.error || 'Could not delete lesson.' });
+      return;
+    }
+    this.feedback.set({ kind: 'ok', message: 'Lesson removed.' });
+  }
+
   async moderateReport(reportId: string, decision: 'verify' | 'under_review' | 'dismiss'): Promise<void> {
-    await this.safemeds.moderateReport(reportId, decision, this.notes()[reportId] || '');
+    try {
+      await this.safemeds.moderateReport(reportId, decision, this.notes()[reportId] || '');
+      this.feedback.set({ kind: 'ok', message: `Report marked as ${decision}.` });
+    } catch {
+      this.feedback.set({ kind: 'err', message: 'Could not update report status.' });
+    }
   }
 
   async moderateProvider(providerId: string, decision: 'verify' | 'suspend'): Promise<void> {
-    await this.safemeds.moderateProvider(providerId, decision, this.notes()[providerId] || '');
+    try {
+      await this.safemeds.moderateProvider(providerId, decision, this.notes()[providerId] || '');
+      this.feedback.set({ kind: 'ok', message: `Pharmacy status updated (${decision}).` });
+    } catch {
+      this.feedback.set({ kind: 'err', message: 'Could not update pharmacy status.' });
+    }
   }
 
   async updateStatus(
     indicatorId: string,
     status: 'verified' | 'under_review' | 'unverified' | 'cleared' | 'official'
   ): Promise<void> {
-    await this.safemeds.updateIndicatorStatus(indicatorId, status, this.notes()[indicatorId] || '');
+    try {
+      await this.safemeds.updateIndicatorStatus(indicatorId, status, this.notes()[indicatorId] || '');
+      this.feedback.set({ kind: 'ok', message: `Alert updated to ${status}.` });
+    } catch {
+      this.feedback.set({ kind: 'err', message: 'Could not update alert status.' });
+    }
   }
 
   async resolveAppeal(appealId: string, outcome: 'upheld_clear' | 'declined'): Promise<void> {
-    await this.safemeds.resolveAppeal(appealId, outcome, this.notes()[appealId] || '');
+    try {
+      await this.safemeds.resolveAppeal(appealId, outcome, this.notes()[appealId] || '');
+      this.feedback.set({ kind: 'ok', message: `Appeal resolved (${outcome}).` });
+    } catch {
+      this.feedback.set({ kind: 'err', message: 'Could not resolve appeal.' });
+    }
   }
 }

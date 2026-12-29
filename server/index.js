@@ -261,12 +261,9 @@ export async function handleSafeMedsApiRequest(req, res) {
     return true;
   }
 
-  // Health Academy Curriculum
+  // Health Academy Curriculum (Postgres-backed, admin-editable)
   if (req.method === 'GET' && lowerPathname === '/api/safemeds/academy') {
-    sendJson(res, 200, {
-      ...getHealthAcademyCurriculum(),
-      fdaChannels: GHANA_FDA_CHANNELS
-    });
+    sendJson(res, 200, safeMedsStore.getAcademyData());
     return true;
   }
 
@@ -317,10 +314,12 @@ export async function handleSafeMedsApiRequest(req, res) {
     }
     const body = await readJsonBody(req);
     const condition = body?.condition || 'heart';
+    const location = String(body?.location || '').trim().slice(0, 80);
     let effectiveInput = String(body?.identifier || '').trim();
     const agentResult = await runBedrockSafetyAgent({
       query: effectiveInput,
       condition,
+      location,
       imageBase64: body?.imageBase64 || null,
       imageMimeType: body?.imageMimeType || 'image/jpeg'
     });
@@ -345,6 +344,7 @@ export async function handleSafeMedsApiRequest(req, res) {
     }
     const result = safeMedsStore.checkIdentifier(effectiveInput, {
       condition,
+      location,
       visionData
     });
     if (!result.ok) {
@@ -362,7 +362,7 @@ export async function handleSafeMedsApiRequest(req, res) {
         { tool: 'lookup_community_alerts', summary: result.foundInDatabase ? `Matched ${result.reportCount} report(s)` : 'Checked community database' },
         { tool: 'inspect_label_heuristics', summary: `Evaluated ${result.signals?.length || 0} safety signals` },
         { tool: 'check_condition_interactions', summary: result.conditionGuidance ? `${result.conditionGuidance.severity.toUpperCase()} impact for ${result.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
-        { tool: 'find_verified_partners', summary: `Matched ${result.recommendedProviders?.length || 0} verified Partner(s)` }
+        { tool: 'find_verified_partners', summary: `Matched ${result.recommendedProviders?.length || 0} pharmacy option(s)${location ? ` near ${location}` : ''}` }
       ];
     }
     sendJson(res, 200, result);
@@ -383,6 +383,7 @@ export async function handleSafeMedsApiRequest(req, res) {
     }
     const body = await readJsonBody(req);
     const condition = body?.condition || 'heart';
+    const location = String(body?.location || '').trim().slice(0, 80);
     res.writeHead(200, {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -397,6 +398,7 @@ export async function handleSafeMedsApiRequest(req, res) {
     const agentResult = await runBedrockSafetyAgent({
       query: effectiveInput,
       condition,
+      location,
       imageBase64: body?.imageBase64 || null,
       imageMimeType: body?.imageMimeType || 'image/jpeg',
       onToolStep: (step) => {
@@ -472,9 +474,10 @@ export async function handleSafeMedsApiRequest(req, res) {
     });
 
     const evaluation = evaluateThreatRisk(normalized, existing, { condition, visionData });
-    const recommendedProviders = safeMedsStore.getRecommendedProviders(2);
+    const recommendedProviders = safeMedsStore.getRecommendedProviders(3, location);
     const result = {
       ok: true,
+      matchedLocation: location || null,
       query: {
         type: normalized.type,
         displayValue: normalized.displayValue,
@@ -507,7 +510,7 @@ export async function handleSafeMedsApiRequest(req, res) {
               { tool: 'lookup_community_alerts', summary: existing ? `Matched ${existing.reportCount} report(s)` : 'Checked community database' },
               { tool: 'inspect_label_heuristics', summary: `Evaluated ${heuristics.signals.length} FDA & ingredient signals` },
               { tool: 'check_condition_interactions', summary: evaluation.conditionGuidance ? `${evaluation.conditionGuidance.severity.toUpperCase()} impact for ${evaluation.conditionGuidance.conditionLabel}` : 'Assessed patient condition safeguards' },
-              { tool: 'find_verified_partners', summary: `Matched ${recommendedProviders.length} verified Partner(s)` }
+              { tool: 'find_verified_partners', summary: `Matched ${recommendedProviders.length} pharmacy option(s)${location ? ` near ${location}` : ''}` }
             ],
       recommendedProviders,
       disclaimer:
@@ -640,7 +643,74 @@ export async function handleSafeMedsApiRequest(req, res) {
     }
 
     if (req.method === 'GET' && lowerPathname === '/api/admin/queue') {
-      sendJson(res, 200, safeMedsStore.getAdminQueue());
+      sendJson(res, 200, {
+        ...safeMedsStore.getAdminQueue(),
+        systemStatus: {
+          storage: safeMedsStore.getStorageMode(),
+          agent: getBedrockStatus()
+        }
+      });
+      return true;
+    }
+
+    if (req.method === 'POST' && lowerPathname === '/api/admin/providers') {
+      const body = await readJsonBody(req);
+      const result = safeMedsStore.adminUpsertProvider(body);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 201, result);
+      return true;
+    }
+
+    const editProvMatch = pathname.match(/^\/api\/admin\/providers\/([^/]+)$/i);
+    if (req.method === 'PUT' && editProvMatch) {
+      const body = await readJsonBody(req);
+      const result = safeMedsStore.adminUpsertProvider({ ...body, id: editProvMatch[1] });
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    if (req.method === 'POST' && lowerPathname === '/api/admin/indicators') {
+      const body = await readJsonBody(req);
+      const result = safeMedsStore.adminCreateIndicator(body);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 201, result);
+      return true;
+    }
+
+    if (req.method === 'POST' && lowerPathname === '/api/admin/academy/lessons') {
+      const body = await readJsonBody(req);
+      const result = safeMedsStore.adminSaveAcademyLesson(body);
+      if (!result.ok) {
+        sendJson(res, result.status || 400, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 200, result);
+      return true;
+    }
+
+    const delLessonMatch = pathname.match(/^\/api\/admin\/academy\/lessons\/([^/]+)$/i);
+    if (req.method === 'DELETE' && delLessonMatch) {
+      const result = safeMedsStore.adminDeleteAcademyLesson(delLessonMatch[1]);
+      if (!result.ok) {
+        sendJson(res, result.status || 404, { error: result.error });
+        return true;
+      }
+      await safeMedsStore.flush();
+      sendJson(res, 200, result);
       return true;
     }
 

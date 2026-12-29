@@ -70,6 +70,21 @@ interface StoryCard {
                   </div>
                 </div>
 
+                <div class="cm-location-row">
+                  <label for="medicine-area-select" class="cm-label cm-location-label">Near area (optional)</label>
+                  <select
+                    id="medicine-area-select"
+                    class="cm-location-select"
+                    [ngModel]="safemeds.selectedLocation()"
+                    (ngModelChange)="safemeds.selectedLocation.set($event)"
+                  >
+                    <option value="">Any area in Accra</option>
+                    @for (area of safemeds.accraLocalities; track area) {
+                      <option [value]="area">{{ area }}</option>
+                    }
+                  </select>
+                </div>
+
                 <form class="cm-form" (ngSubmit)="onSubmit()" novalidate>
                   <label for="medicine-lookup-input" class="sr-only">
                     Enter a medicine name, herbal bottle, or Ghana FDA number
@@ -140,9 +155,11 @@ interface StoryCard {
             <figure class="cm-hero__media">
               <div class="cm-photo-frame">
                 <img
-                  src="/assets/scenes/scene-1-family.jpg"
+                  src="/assets/scenes/scene-1-family.webp"
                   alt="A Ghanaian father and son carefully reading a medicine bottle label together at home."
                   loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
                 />
               </div>
               <figcaption class="cm-photo-caption">
@@ -504,33 +521,79 @@ interface StoryCard {
                 <pre class="sm-family-card__preview">{{ buildFamilyCardText(result) }}</pre>
               </div>
 
-              <!-- Safe Verified Alternatives -->
-              @if (result.recommendedProviders?.length) {
+              <!-- Safe Nearby Pharmacies (Location-Aware) -->
+              @if (verdictPartners().length) {
                 <div class="sm-verified-bridge">
                   <div class="sm-verified-bridge__head">
                     <div>
-                      <span class="sl-meta-kicker">SAFE VERIFIED ALTERNATIVES</span>
-                      <strong>Consult a verified pharmacist or get sealed FDA-registered refills</strong>
+                      <span class="sl-meta-kicker">
+                        {{ safemeds.selectedLocation() ? 'NEAR ' + safemeds.selectedLocation().toUpperCase() : 'NEARBY PHARMACIES IN ACCRA' }}
+                      </span>
+                      <strong>Free community directory &mdash; check sealed refills or ask a pharmacist</strong>
                     </div>
-                    <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
-                      View all Partners &rarr;
-                    </button>
+                    <div class="cm-verdict-loc-wrap">
+                      <label for="verdict-area-select" class="sr-only">Change Accra area</label>
+                      <select
+                        id="verdict-area-select"
+                        class="cm-location-select cm-location-select--compact"
+                        [ngModel]="safemeds.selectedLocation()"
+                        (ngModelChange)="safemeds.selectedLocation.set($event)"
+                      >
+                        <option value="">Any Accra area</option>
+                        @for (area of safemeds.accraLocalities; track area) {
+                          <option [value]="area">{{ area }}</option>
+                        }
+                      </select>
+                      <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
+                        View all &rarr;
+                      </button>
+                    </div>
                   </div>
-                  <div class="sl-two-col">
-                    @for (prov of result.recommendedProviders; track prov.id) {
+                  <div class="cm-rec-grid">
+                    @for (prov of verdictPartners(); track prov.id) {
                       <div class="sm-mini-provider cm-provider-card">
-                        <div class="sm-mini-provider__top">
-                          <strong>{{ prov.businessName }}</strong>
-                          <span class="sl-verified-badge">&#10003; {{ prov.licenseNumber }}</span>
+                        <div class="cm-rec-head">
+                          <span
+                            class="cm-rec-logo"
+                            [class.has-logo]="!!prov.logoUrl"
+                            aria-hidden="true"
+                          >
+                            @if (prov.logoUrl) {
+                              <img [src]="prov.logoUrl" [alt]="prov.businessName + ' logo'" loading="lazy" />
+                            } @else {
+                              <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                  <clipPath [attr.id]="'smRecCap-' + prov.id">
+                                    <rect x="27" y="8" width="46" height="84" rx="23" />
+                                  </clipPath>
+                                </defs>
+                                <g [attr.clip-path]="'url(#smRecCap-' + prov.id + ')'">
+                                  <path d="M27 8 H73 V29 C73 36.5 64 38.2 50 40.5 C36 42.8 29 47 27 56.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                                  <path d="M73 92 H27 V71 C27 63.5 36 61.8 50 59.5 C64 57.2 71 53 73 43.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                                  <path d="M31.5 58.5 C35.5 47 47 44 68.5 41.5 C64.5 53 53 56 31.5 58.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#7AE0BC' : '#22C58B'" />
+                                </g>
+                              </svg>
+                            }
+                          </span>
+                          <div class="cm-rec-meta">
+                            <strong>{{ prov.businessName }}</strong>
+                            <span>{{ prov.locality || prov.region }} &middot; {{ prov.licenseNumber === 'Public directory listing' ? 'Free Directory' : prov.licenseNumber }}</span>
+                          </div>
                         </div>
-                        <p>{{ prov.specialty }} &middot; {{ prov.city }}</p>
+                        <p>{{ prov.city }}</p>
                         <div class="cm-provider-card__foot">
-                          <span class="cm-provider-fee">{{ prov.consultationFee }}</span>
+                          <button
+                            type="button"
+                            class="sl-btn sl-btn--outline cm-rec-view-btn"
+                            (click)="safemeds.openPartnerDetail(prov.id)"
+                          >
+                            View pharmacy &rarr;
+                          </button>
                           <a
                             class="cm-call-link"
                             [href]="'tel:' + prov.contactPhone"
                           >
-                            Call / Consult
+                            Call
                           </a>
                         </div>
                       </div>
@@ -1302,11 +1365,119 @@ interface StoryCard {
       min-height: 46px;
       padding: 0.45rem 0.95rem;
       border-radius: 999px;
-      background: var(--emerald-deep);
-      color: #ffffff;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
       font-size: 0.9rem;
       font-weight: 700;
       text-decoration: none;
+    }
+
+    .cm-location-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-top: 0.15rem;
+    }
+
+    .cm-location-label {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .cm-location-select {
+      min-height: 44px;
+      padding: 0.45rem 0.85rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cm-location-select--compact {
+      min-height: 40px;
+      padding: 0.35rem 0.7rem;
+      font-size: 0.85rem;
+    }
+
+    .cm-verdict-loc-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .cm-rec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .cm-rec-head {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .cm-rec-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #ecf8f3;
+      border: 1px solid #a3dac5;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      padding: 4px;
+    }
+
+    .cm-rec-logo.has-logo {
+      background: #ffffff;
+      border-color: var(--border-hairline);
+      padding: 3px;
+    }
+
+    :host-context([data-theme="dark"]) .cm-rec-logo:not(.has-logo) {
+      background: #173e34;
+      border-color: rgba(122, 224, 188, 0.36);
+    }
+
+    .cm-rec-logo img,
+    .cm-rec-logo svg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .cm-rec-meta {
+      min-width: 0;
+      display: grid;
+      gap: 0.12rem;
+    }
+
+    .cm-rec-meta strong {
+      font-size: 0.96rem;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .cm-rec-meta span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .cm-rec-view-btn {
+      min-height: 44px;
+      padding: 0 0.9rem;
+      font-size: 0.86rem;
     }
 
     .cm-call-link:hover {
@@ -1565,7 +1736,7 @@ export class CheckMedicineComponent implements OnDestroy {
       body: '1 in 3 Ghanaian adults live with high blood pressure. Unregistered herbal bottles and street painkillers have repeatedly been found with hidden steroids and NSAIDs that spike blood pressure and clash with daily prescriptions.',
       statValue: '1 in 3',
       statLabel: 'adults living with high BP',
-      image: '/assets/scenes/scene-2-heart.jpg',
+      image: '/assets/scenes/scene-2-heart.webp',
       imageAlt: 'An elderly Ghanaian woman resting peacefully while checking her heart health medicine at home.',
       objectPosition: 'center 25%'
     },
@@ -1576,7 +1747,7 @@ export class CheckMedicineComponent implements OnDestroy {
       body: 'Generic chat apps cannot remember what your neighbors reported yesterday. SafeMeds keeps a shared community memory of bad batches and side effects with plain guidance in English, Twi, and Ewe.',
       statValue: '3 languages',
       statLabel: 'English, Twi & Ewe guides',
-      image: '/assets/scenes/scene-3-community.jpg',
+      image: '/assets/scenes/scene-3-community.webp',
       imageAlt: 'Ghanaian neighbors sharing medicine safety alerts together in their community.',
       objectPosition: 'center 25%'
     },
@@ -1587,12 +1758,22 @@ export class CheckMedicineComponent implements OnDestroy {
       body: 'SafeMeds stays free for families. Every check connects you directly to pharmacies, clinics, and tele-pharmacists verified against Pharmacy Council Ghana credentials.',
       statValue: '100%',
       statLabel: 'license-verified partners',
-      image: '/assets/scenes/scene-4-pharmacy.jpg',
+      image: '/assets/scenes/scene-4-pharmacy.webp',
       imageAlt: 'A smiling licensed Ghanaian pharmacist counseling a patient across the pharmacy counter.',
       objectPosition: 'center 20%',
       hasCta: true
     }
   ];
+
+  readonly verdictPartners = computed(() => {
+    const loc = this.safemeds.selectedLocation();
+    if (loc) {
+      return this.safemeds.getRecommendedForLocation(loc, 3);
+    }
+    const fromResult = this.safemeds.checkResult()?.recommendedProviders;
+    if (fromResult && fromResult.length > 0) return fromResult;
+    return this.safemeds.getRecommendedForLocation('', 3);
+  });
 
   readonly activeConditionLabel = computed(() => {
     const id = this.safemeds.selectedCondition();

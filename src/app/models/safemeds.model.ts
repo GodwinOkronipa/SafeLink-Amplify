@@ -75,12 +75,16 @@ export interface BusinessProvider {
   monthlyFeeGhs: number;
   region: string;
   city: string;
+  locality?: string | null;
   specialty: string;
   services: string[];
   featuredProducts: string[];
   consultationFee: string;
   contactPhone: string;
   contactEmail?: string | null;
+  logoUrl?: string | null;
+  storefrontUrl?: string | null;
+  websiteUrl?: string | null;
   verificationStatus: 'pending' | 'verified' | 'suspended';
   bio: string;
   createdAt: string;
@@ -127,6 +131,7 @@ export interface MedicineCheckResult {
   agentMode?: 'amazon-bedrock' | 'deterministic-fallback';
   agentTrace?: { tool: string; summary: string }[];
   conditionGuidance?: ConditionGuidance;
+  matchedLocation?: string | null;
   recommendedProviders?: BusinessProvider[];
   riskScore: number;
   riskLevel: RiskLevel;
@@ -278,5 +283,10 @@ export interface AdminQueueData {
   indicators: MedicineIndicator[];
   appeals: AppealRecord[];
   providers?: BusinessProvider[];
+  academyLessons?: AcademyLesson[];
   auditLog: AuditLogEntry[];
+  systemStatus?: {
+    storage: { mode: string; postgresConfigured: boolean; lastError: string | null };
+    agent: { configured: boolean; region: string | null; modelId: string | null; mode: string };
+  };
 }

@@ -977,6 +977,76 @@ import { BusinessProvider } from '../../models/safemeds.model';
       color: var(--text-muted);
     }
 
+    .pt-logo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 4px;
+      display: block;
+    }
+
+    .pt-row-icon.has-logo,
+    .pt-detail-icon.has-logo {
+      background: #ffffff;
+      border-color: var(--border-hairline);
+      border-radius: 16px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .pt-row-icon.is-safemeds,
+    .pt-detail-icon.is-safemeds {
+      background: #ecf8f3;
+      border-color: #a3dac5;
+      border-radius: 16px;
+    }
+
+    :host-context([data-theme="dark"]) .pt-row-icon.is-safemeds,
+    :host-context([data-theme="dark"]) .pt-detail-icon.is-safemeds {
+      background: #173e34;
+      border-color: rgba(122, 224, 188, 0.36);
+    }
+
+    .pt-storefront-card {
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-inset);
+    }
+
+    .pt-storefront-card img {
+      width: 100%;
+      max-height: 320px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .pt-storefront-cap {
+      margin: 0;
+      padding: 0.55rem 0.9rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .pt-locality-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      margin-top: -1rem;
+    }
+
+    .pt-locality-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 0.25rem;
+    }
+
     .pt-nearby {
       display: grid;
       gap: 0.9rem;
@@ -1060,44 +1130,43 @@ import { BusinessProvider } from '../../models/safemeds.model';
 
           <article class="pt-detail-card">
             <div class="pt-detail-head">
-              <span class="pt-detail-icon" aria-hidden="true">
-                @switch (prov.providerType) {
-                  @case ('pharmacist') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M6 4v5a4 4 0 0 0 8 0V4" stroke-linecap="round" />
-                      <path d="M10 13v2a5 5 0 0 0 10 0v-2" stroke-linecap="round" />
-                      <circle cx="20" cy="11" r="2" />
-                    </svg>
-                  }
-                  @case ('clinic') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  }
-                  @case ('distributor') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" stroke-linejoin="round" />
-                      <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  }
-                  @default {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="4" y="4" width="16" height="16" rx="4" />
-                      <path d="M12 8v8M8 12h8" stroke-linecap="round" />
-                    </svg>
-                  }
+              <span
+                class="pt-detail-icon"
+                [class.has-logo]="!!prov.logoUrl"
+                [class.is-safemeds]="!prov.logoUrl"
+                aria-hidden="true"
+              >
+                @if (prov.logoUrl) {
+                  <img
+                    class="pt-logo-img"
+                    [src]="prov.logoUrl"
+                    [alt]="prov.businessName + ' logo'"
+                  />
+                } @else {
+                  <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 76%; height: 76%;">
+                    <defs>
+                      <clipPath [attr.id]="'smDetailCap-' + prov.id">
+                        <rect x="27" y="8" width="46" height="84" rx="23" />
+                      </clipPath>
+                    </defs>
+                    <g [attr.clip-path]="'url(#smDetailCap-' + prov.id + ')'">
+                      <path d="M27 8 H73 V29 C73 36.5 64 38.2 50 40.5 C36 42.8 29 47 27 56.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                      <path d="M73 92 H27 V71 C27 63.5 36 61.8 50 59.5 C64 57.2 71 53 73 43.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                      <path d="M31.5 58.5 C35.5 47 47 44 68.5 41.5 C64.5 53 53 56 31.5 58.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#7AE0BC' : '#22C58B'" />
+                    </g>
+                  </svg>
                 }
               </span>
 
               <div style="min-width: 0; flex: 1;">
                 <div class="pt-badges">
                   @if (prov.licenseNumber === 'Public directory listing') {
-                    <span class="pt-row-pill">Public Directory &middot; Accra</span>
+                    <span class="pt-row-pill">Free Community Directory</span>
                   } @else {
                     <span class="pt-row-pill">&#10003; Verified Partner</span>
                   }
-                  @if (prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult') {
-                    <span class="pt-row-pill pt-row-pill--featured">Featured</span>
+                  @if (prov.locality) {
+                    <span class="pt-type-pill">{{ prov.locality }}</span>
                   }
                   <span class="pt-type-pill">{{ safemeds.providerTypeLabel(prov.providerType) }}</span>
                 </div>
@@ -1118,6 +1187,16 @@ import { BusinessProvider } from '../../models/safemeds.model';
               >
                 Send on WhatsApp
               </a>
+              @if (prov.websiteUrl) {
+                <a
+                  class="pt-btn pt-btn--outline"
+                  [href]="prov.websiteUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Visit website &nearr;
+                </a>
+              }
               <button
                 type="button"
                 class="pt-btn pt-btn--outline"
@@ -1126,6 +1205,19 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 {{ copiedId() === prov.id ? 'Link & details copied ✓' : 'Share page' }}
               </button>
             </div>
+
+            @if (prov.storefrontUrl) {
+              <figure class="pt-storefront-card" style="margin: 0;">
+                <img
+                  [src]="prov.storefrontUrl"
+                  [alt]="prov.businessName + ' storefront or pharmacy photo'"
+                  loading="lazy"
+                />
+                <figcaption class="pt-storefront-cap">
+                  Publicly shared photo of {{ prov.businessName }} &middot; Confirm current hours &amp; stock directly by phone.
+                </figcaption>
+              </figure>
+            }
 
             <dl class="pt-specs">
               <div>
@@ -1144,6 +1236,21 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 <dt>Fees / Refills</dt>
                 <dd>{{ prov.consultationFee }}</dd>
               </div>
+              @if (prov.websiteUrl) {
+                <div>
+                  <dt>Official Website</dt>
+                  <dd>
+                    <a
+                      [href]="prov.websiteUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style="color: var(--accent-fg); font-weight: 700; text-decoration: underline; word-break: break-all;"
+                    >
+                      {{ cleanWebsiteHost(prov.websiteUrl) }} &nearr;
+                    </a>
+                  </dd>
+                </div>
+              }
             </dl>
 
             <section class="pt-detail-section">
@@ -1225,11 +1332,28 @@ import { BusinessProvider } from '../../models/safemeds.model';
                     (click)="openPartner(other)"
                     [attr.aria-label]="'View details for ' + other.businessName"
                   >
-                    <span class="pt-row-icon" aria-hidden="true">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="4" y="4" width="16" height="16" rx="4" />
-                        <path d="M12 8v8M8 12h8" stroke-linecap="round" />
-                      </svg>
+                    <span
+                      class="pt-row-icon"
+                      [class.has-logo]="!!other.logoUrl"
+                      [class.is-safemeds]="!other.logoUrl"
+                      aria-hidden="true"
+                    >
+                      @if (other.logoUrl) {
+                        <img class="pt-logo-img" [src]="other.logoUrl" [alt]="other.businessName + ' logo'" loading="lazy" />
+                      } @else {
+                        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 72%; height: 72%;">
+                          <defs>
+                            <clipPath [attr.id]="'smNearCap-' + other.id">
+                              <rect x="27" y="8" width="46" height="84" rx="23" />
+                            </clipPath>
+                          </defs>
+                          <g [attr.clip-path]="'url(#smNearCap-' + other.id + ')'">
+                            <path d="M27 8 H73 V29 C73 36.5 64 38.2 50 40.5 C36 42.8 29 47 27 56.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                            <path d="M73 92 H27 V71 C27 63.5 36 61.8 50 59.5 C64 57.2 71 53 73 43.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                            <path d="M31.5 58.5 C35.5 47 47 44 68.5 41.5 C64.5 53 53 56 31.5 58.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#7AE0BC' : '#22C58B'" />
+                          </g>
+                        </svg>
+                      }
                     </span>
                     <span class="pt-row-body">
                       <strong class="pt-row-title">{{ other.businessName }}</strong>
@@ -1246,12 +1370,12 @@ import { BusinessProvider } from '../../models/safemeds.model';
       <!-- Editorial Hero -->
       <div class="pt-hero">
         <div class="pt-hero__copy">
-          <p class="pt-eyebrow">Verified SafeMeds Partners &middot; Ghana</p>
+          <p class="pt-eyebrow">Free Community Pharmacy Directory &middot; Ghana</p>
           <h1 id="partners-page-title" class="pt-title">
-            Trusted pharmacies &amp; pharmacists keeping families safe.
+            Discover trusted pharmacies right in your neighborhood.
           </h1>
           <p class="pt-lead">
-            SafeMeds stays 100% free for patients and older adults. Licensed pharmacies, tele-pharmacists, clinics, and distributors partner with us to offer sealed, Ghana FDA-registered refills and clear medication counseling.
+            SafeMeds Africa is a 100% free social project helping Ghanaians discover licensed pharmacies and drugstores in their localities—with real locations, Google Maps directions, phone numbers, and websites. Listing is completely free.
           </p>
           <div class="pt-hero__actions">
             <button
@@ -1261,7 +1385,7 @@ import { BusinessProvider } from '../../models/safemeds.model';
               [class.pt-btn--outline]="mode() !== 'directory'"
               (click)="mode.set('directory')"
             >
-              Browse Verified Partners ({{ safemeds.providers().length }})
+              Browse Pharmacies ({{ safemeds.providers().length }})
             </button>
             <button
               type="button"
@@ -1270,37 +1394,38 @@ import { BusinessProvider } from '../../models/safemeds.model';
               [class.pt-btn--outline]="mode() !== 'apply'"
               (click)="mode.set('apply')"
             >
-              Become a Partner
+              List a Pharmacy Free
             </button>
           </div>
         </div>
 
         <div class="pt-hero__media">
           <img
-            src="/assets/scenes/scene-4-pharmacy.jpg"
+            src="/assets/scenes/scene-4-pharmacy.webp"
             alt="A smiling licensed Ghanaian pharmacist holding a sealed medicine box inside a modern pharmacy."
             loading="eager"
+            decoding="async"
           />
           <div class="pt-hero__badge">
-            <strong>Every Partner is license-checked</strong>
-            <span>PCG &middot; HeFRA &middot; FDA</span>
+            <strong>100% Free Community Listing</strong>
+            <span>Accra &middot; Expanding nationwide</span>
           </div>
         </div>
       </div>
 
       <!-- Editorial & Clinical Independence Trust Bar -->
-      <div class="pt-trust-bar" role="region" aria-label="Partner independence guarantees">
+      <div class="pt-trust-bar" role="region" aria-label="Community directory guarantees">
         <div class="pt-trust-item">
-          <strong>100% License Verified</strong>
-          <p>Every pharmacy, clinic, and pharmacist passes Pharmacy Council Ghana, HeFRA, or FDA review before appearing here.</p>
+          <strong>Always Free (GHS 0)</strong>
+          <p>Listing a pharmacy or drugstore on SafeMeds costs nothing—built purely to help Ghanaian families find safe care nearby.</p>
         </div>
         <div class="pt-trust-item">
-          <strong>Never Pay-to-Pass</strong>
-          <p>Partner listing fees fund free public checks—they never buy FDA approval or suppress safety alerts.</p>
+          <strong>Full Transparency</strong>
+          <p>Current Accra stores are public directory entries (not formally partnered yet). Call directly to confirm stock and hours.</p>
         </div>
         <div class="pt-trust-item">
-          <strong>Direct Family Care</strong>
-          <p>Speak directly with clinicians who verify heart refills, spot drug-herb clashes, and speak English, Twi, or Ewe.</p>
+          <strong>Real Store Info &amp; Maps</strong>
+          <p>Every pharmacy has its own page with directions, phone number, official website when available, and real storefront photos.</p>
         </div>
       </div>
 
@@ -1333,13 +1458,35 @@ import { BusinessProvider } from '../../models/safemeds.model';
           </div>
         </div>
 
+        <div class="pt-locality-bar" role="group" aria-label="Filter pharmacies by Accra area">
+          <span class="pt-locality-label">Area:</span>
+          <button
+            type="button"
+            class="pt-chip"
+            [class.is-selected]="!safemeds.selectedLocation()"
+            (click)="safemeds.selectedLocation.set('')"
+          >
+            All Accra
+          </button>
+          @for (area of safemeds.accraLocalities; track area) {
+            <button
+              type="button"
+              class="pt-chip"
+              [class.is-selected]="safemeds.selectedLocation() === area"
+              (click)="safemeds.selectedLocation.set(area)"
+            >
+              {{ area }}
+            </button>
+          }
+        </div>
+
         <div class="pt-select-head">
           <span class="pt-select-kicker">Select a pharmacy ({{ filteredProviders().length }})</span>
           <span class="pt-select-hint">Tap any option to view details</span>
         </div>
 
         <p class="pt-transparency-note">
-          <strong>Directory transparency:</strong> Established Accra pharmacies below come from public branch directories—call directly to confirm stock, hours, and current licensing. Paid <em>Verified Partner</em> badges apply only to onboarded pharmacies confirmed by SafeMeds.
+          <strong>Community directory notice:</strong> These Accra pharmacies are listed free to help Ghanaians discover licensed drugstores nearby. They are public directory entries—not formal paid partnerships yet. Pharmacies can request updates or claim their free listing anytime.
         </p>
 
         <div class="pt-row-list" aria-live="polite">
@@ -1350,32 +1497,32 @@ import { BusinessProvider } from '../../models/safemeds.model';
               (click)="openPartner(prov)"
               [attr.aria-label]="'View full details for ' + prov.businessName"
             >
-              <span class="pt-row-icon" aria-hidden="true">
-                @switch (prov.providerType) {
-                  @case ('pharmacist') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M6 4v5a4 4 0 0 0 8 0V4" stroke-linecap="round" />
-                      <path d="M10 13v2a5 5 0 0 0 10 0v-2" stroke-linecap="round" />
-                      <circle cx="20" cy="11" r="2" />
-                    </svg>
-                  }
-                  @case ('clinic') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M3 12h4l2.5-6 4 12 2.5-6H21" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  }
-                  @case ('distributor') {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" stroke-linejoin="round" />
-                      <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                  }
-                  @default {
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <rect x="4" y="4" width="16" height="16" rx="4" />
-                      <path d="M12 8v8M8 12h8" stroke-linecap="round" />
-                    </svg>
-                  }
+              <span
+                class="pt-row-icon"
+                [class.has-logo]="!!prov.logoUrl"
+                [class.is-safemeds]="!prov.logoUrl"
+                aria-hidden="true"
+              >
+                @if (prov.logoUrl) {
+                  <img
+                    class="pt-logo-img"
+                    [src]="prov.logoUrl"
+                    [alt]="prov.businessName + ' logo'"
+                    loading="lazy"
+                  />
+                } @else {
+                  <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 72%; height: 72%;">
+                    <defs>
+                      <clipPath [attr.id]="'smRowCap-' + prov.id">
+                        <rect x="27" y="8" width="46" height="84" rx="23" />
+                      </clipPath>
+                    </defs>
+                    <g [attr.clip-path]="'url(#smRowCap-' + prov.id + ')'">
+                      <path d="M27 8 H73 V29 C73 36.5 64 38.2 50 40.5 C36 42.8 29 47 27 56.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                      <path d="M73 92 H27 V71 C27 63.5 36 61.8 50 59.5 C64 57.2 71 53 73 43.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#FFFFFF' : '#0D4A3E'" />
+                      <path d="M31.5 58.5 C35.5 47 47 44 68.5 41.5 C64.5 53 53 56 31.5 58.5 Z" [attr.fill]="safemeds.theme() === 'dark' ? '#7AE0BC' : '#22C58B'" />
+                    </g>
+                  </svg>
                 }
               </span>
 
@@ -1383,12 +1530,15 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 <strong class="pt-row-title">{{ prov.businessName }}</strong>
                 <span class="pt-row-pills">
                   @if (prov.licenseNumber === 'Public directory listing') {
-                    <span class="pt-row-pill">Public Directory</span>
+                    <span class="pt-row-pill">Free Listing</span>
                   } @else {
                     <span class="pt-row-pill">&#10003; Verified</span>
                   }
-                  @if (prov.monthlyFeeGhs > 0 && prov.tier === 'featured_consult') {
-                    <span class="pt-row-pill pt-row-pill--featured">Featured</span>
+                  @if (prov.locality) {
+                    <span class="pt-row-pill">{{ prov.locality }}</span>
+                  }
+                  @if (prov.websiteUrl) {
+                    <span class="pt-row-pill pt-row-pill--featured">Website</span>
                   }
                 </span>
                 <span class="pt-row-sub">{{ prov.city }} &middot; {{ prov.specialty }}</span>
@@ -1398,11 +1548,11 @@ import { BusinessProvider } from '../../models/safemeds.model';
             </button>
           } @empty {
             <div class="pt-empty" style="grid-column: 1 / -1;">
-              <p style="margin: 0 0 0.75rem;">No pharmacies or Partners match your filter yet.</p>
+              <p style="margin: 0 0 0.75rem;">No pharmacies match your filter yet.</p>
               <button
                 type="button"
                 class="pt-btn pt-btn--outline"
-                (click)="query.set(''); typeFilter.set('all')"
+                (click)="query.set(''); typeFilter.set('all'); safemeds.selectedLocation.set('')"
               >
                 Clear filters
               </button>
@@ -1431,8 +1581,8 @@ import { BusinessProvider } from '../../models/safemeds.model';
           </div>
         </div>
 
-        <section aria-label="Partner plans">
-          <h2 class="pt-section-title">Transparent Partner plans (GHS)</h2>
+        <section aria-label="Free listing options">
+          <h2 class="pt-section-title">Free community listing options (GHS 0)</h2>
           <div class="pt-plans-grid">
             @for (plan of plans(); track plan.id) {
               <article
@@ -1441,15 +1591,15 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 [class.is-selected]="selectedTier() === plan.id"
               >
                 @if (plan.highlight) {
-                  <span class="pt-plan-popular">Most Popular</span>
+                  <span class="pt-plan-popular">Popular for Care</span>
                 }
                 <div>
                   <span class="pt-plan-audience">{{ plan.audience }}</span>
                   <h3>{{ plan.name }}</h3>
                 </div>
                 <div class="pt-plan-price">
-                  <strong>GHS {{ plan.monthlyFeeGhs }}</strong>
-                  <span>/ month</span>
+                  <strong>Free</strong>
+                  <span>&middot; GHS 0 community project</span>
                 </div>
                 <ul class="pt-plan-features">
                   @for (feat of plan.features; track feat) {
@@ -1680,8 +1830,36 @@ import { BusinessProvider } from '../../models/safemeds.model';
                 ></textarea>
               </div>
 
+              <div class="pt-form-grid">
+                <div class="pt-field">
+                  <label for="biz-locality" class="pt-label">Locality / suburb (optional)</label>
+                  <input
+                    id="biz-locality"
+                    name="locality"
+                    type="text"
+                    class="pt-input"
+                    placeholder="e.g. Osu, East Legon, Madina"
+                    [ngModel]="locality()"
+                    (ngModelChange)="locality.set($event)"
+                  />
+                </div>
+
+                <div class="pt-field">
+                  <label for="biz-website" class="pt-label">Official website (optional)</label>
+                  <input
+                    id="biz-website"
+                    name="websiteUrl"
+                    type="url"
+                    class="pt-input"
+                    placeholder="https://yourpharmacy.com.gh"
+                    [ngModel]="websiteUrl()"
+                    (ngModelChange)="websiteUrl.set($event)"
+                  />
+                </div>
+              </div>
+
               <div class="pt-billing-note">
-                <strong>No upfront charge today:</strong> Partner billing via <strong>Mobile Money (MTN MoMo / Telecel Cash)</strong> or bank transfer begins only after your regulatory license passes verification.
+                <strong>100% free community listing:</strong> SafeMeds Africa is a social health project helping Ghanaians discover licensed pharmacies nearby. There are no listing fees or charges.
               </div>
 
               @if (applyError(); as err) {
@@ -1805,6 +1983,8 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
   readonly region = signal<string>('Greater Accra');
   readonly city = signal<string>('');
   readonly specialty = signal<string>('');
+  readonly locality = signal<string>('');
+  readonly websiteUrl = signal<string>('');
   readonly services = signal<string>('');
   readonly featuredProducts = signal<string>('');
   readonly consultationFee = signal<string>('GHS 40 / consult · Free with refill');
@@ -1821,41 +2001,41 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
     return [
       {
         id: 'verified_pharmacy' as const,
-        name: 'Verified Pharmacy Partner',
-        monthlyFeeGhs: 250,
-        audience: 'Licensed retail pharmacies & OTCMS',
+        name: 'Community Pharmacy Listing',
+        monthlyFeeGhs: 0,
+        audience: 'Licensed retail pharmacies & OTCMS across Ghana',
         highlight: false,
         features: [
-          'Pharmacy Council / Ghana FDA license verification seal',
-          'List up to 25 FDA-registered medicines & refills',
-          'Appear as a safe alternative when users scan unregistered drugs',
-          'Direct phone & WhatsApp refill inquiries'
+          'Free public listing with address, phone, Google Maps pin & website link',
+          'Display your pharmacy logo and storefront photo',
+          'Appear as a nearby safe option when families check medicines in your area',
+          'Direct phone & WhatsApp inquiries'
         ]
       },
       {
         id: 'featured_consult' as const,
-        name: 'Featured Care Partner',
-        monthlyFeeGhs: 600,
-        audience: 'Tele-pharmacists, chronic-care pharmacies & clinics',
+        name: 'Tele-Pharmacist & Counseling Profile',
+        monthlyFeeGhs: 0,
+        audience: 'Registered pharmacists, chronic-care pharmacies & clinics',
         highlight: true,
         features: [
-          'Everything in Verified Pharmacy Partner',
-          'Priority placement on Heart, Hypertension & Diabetes checks',
-          'Offer 1-on-1 medication interaction & family cabinet reviews',
-          'Monthly anonymized regional medicine safety trends'
+          'Everything in Community Pharmacy Listing — 100% free',
+          'Highlight Heart, Hypertension & Diabetes medication counseling',
+          'Share counseling languages (English, Twi, Ewe) with caregivers',
+          'Direct call & WhatsApp link for family cabinet reviews'
         ]
       },
       {
         id: 'enterprise_shield' as const,
-        name: 'Distributor & Brand Shield',
-        monthlyFeeGhs: 2500,
+        name: 'Distributor & Batch Safety Liaison',
+        monthlyFeeGhs: 0,
         audience: 'Registered importers, manufacturers & hospital networks',
         highlight: false,
         features: [
-          'Unlimited FDA-registered batch & packaging references',
-          'Early alerts when communities report suspected fakes of your batch',
-          'Dedicated batch-clarification channel with moderators',
-          'Regional pharmacovigilance & storage insights'
+          'Free official Ghana FDA registration & packaging reference sharing',
+          'Direct batch-clarification & appeal channel with SafeMeds moderators',
+          'Help families distinguish sealed authentic packs from street fakes',
+          'Community safety feedback loop across Ghanaian localities'
         ]
       }
     ];
@@ -1864,15 +2044,28 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
   readonly filteredProviders = computed(() => {
     const q = this.query().trim().toLowerCase();
     const type = this.typeFilter();
+    const loc = this.safemeds.selectedLocation().trim().toLowerCase();
     return this.safemeds.providers().filter((p) => {
       if (type !== 'all' && p.providerType !== type) return false;
+      if (loc) {
+        const areaHay = `${p.locality || ''} ${p.city || ''} ${p.region || ''}`.toLowerCase();
+        if (!areaHay.includes(loc)) return false;
+      }
       if (q) {
-        const hay = `${p.businessName} ${p.specialty} ${p.city} ${p.region} ${p.licenseNumber} ${p.services.join(' ')} ${p.featuredProducts.join(' ')}`.toLowerCase();
+        const hay = `${p.businessName} ${p.specialty} ${p.city} ${p.locality || ''} ${p.region} ${p.licenseNumber} ${p.services.join(' ')} ${p.featuredProducts.join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
   });
+
+  cleanWebsiteHost(url: string): string {
+    try {
+      return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+      return url;
+    }
+  }
 
   cleanPhone(phone: string): string {
     return phone.replace(/[^\d+]/g, '');
@@ -1924,6 +2117,8 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
       tier: this.selectedTier(),
       region: this.region(),
       city: this.city(),
+      locality: this.locality(),
+      websiteUrl: this.websiteUrl(),
       specialty: this.specialty(),
       services: this.services(),
       featuredProducts: this.featuredProducts(),
@@ -1944,6 +2139,8 @@ export class ForBusinessesComponent implements OnInit, OnDestroy {
     this.businessName.set('');
     this.licenseNumber.set('');
     this.city.set('');
+    this.locality.set('');
+    this.websiteUrl.set('');
     this.specialty.set('');
     this.services.set('');
     this.featuredProducts.set('');

@@ -42,6 +42,16 @@ export class SafeMedsService {
 
   // Health Condition Consequence Lens (defaults to Heart & Blood Pressure)
   readonly selectedCondition = signal<HealthConditionId>('heart');
+  readonly selectedLocation = signal<string>('');
+  readonly accraLocalities = [
+    'Osu',
+    'East Legon',
+    'Cantonments',
+    'West Airport',
+    'Labone',
+    'Madina',
+    'Spintex'
+  ];
 
   // Overview & Public Data
   readonly overview = signal<OverviewData | null>(null);
@@ -169,6 +179,34 @@ export class SafeMedsService {
     }
   }
 
+  openPartnerDetail(partnerId: string): void {
+    if (typeof window !== 'undefined') {
+      window.location.hash = `partner=${encodeURIComponent(partnerId)}`;
+    }
+    this.navigateTo('businesses');
+  }
+
+  getRecommendedForLocation(location: string, limit = 3): BusinessProvider[] {
+    const loc = (location || '').trim().toLowerCase();
+    return this.providers()
+      .filter((p) => p.verificationStatus === 'verified')
+      .map((p) => {
+        let score = 0;
+        if (loc) {
+          const hay = `${p.locality || ''} ${p.city || ''} ${p.region || ''} ${p.businessName || ''}`.toLowerCase();
+          if ((p.locality || '').toLowerCase() === loc) score += 12;
+          else if (hay.includes(loc)) score += 10;
+        }
+        if (p.logoUrl) score += 1.2;
+        if (p.storefrontUrl) score += 0.8;
+        if (p.websiteUrl) score += 0.5;
+        return { p, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((x) => x.p);
+  }
+
   async submitProviderApplication(payload: {
     businessName: string;
     providerType: 'pharmacy' | 'pharmacist' | 'distributor' | 'clinic';
@@ -177,12 +215,16 @@ export class SafeMedsService {
     tier: 'verified_pharmacy' | 'featured_consult' | 'enterprise_shield';
     region: string;
     city: string;
+    locality?: string;
     specialty: string;
     services: string;
     featuredProducts: string;
     consultationFee: string;
     contactPhone: string;
     contactEmail?: string;
+    websiteUrl?: string;
+    logoUrl?: string;
+    storefrontUrl?: string;
     bio: string;
   }): Promise<{ ok: true; provider: BusinessProvider } | { ok: false; error: string }> {
     try {
@@ -267,6 +309,7 @@ export class SafeMedsService {
         body: JSON.stringify({
           identifier: query,
           condition: this.selectedCondition(),
+          location: this.selectedLocation(),
           ...(imagePayload || {})
         })
       });
@@ -569,6 +612,61 @@ export class SafeMedsService {
       )
     );
     await Promise.all([this.loadAdminQueue(), this.loadIndicators(), this.loadOverview()]);
+  }
+
+  async adminSaveProvider(payload: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const id = String(payload['id'] || '').trim();
+      if (id) {
+        await firstValueFrom(
+          this.http.put(`/api/admin/providers/${encodeURIComponent(id)}`, payload, this.adminHeaders())
+        );
+      } else {
+        await firstValueFrom(
+          this.http.post('/api/admin/providers', payload, this.adminHeaders())
+        );
+      }
+      await Promise.all([this.loadAdminQueue(), this.loadProviders(), this.loadOverview()]);
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractErrorMessage(err, 'Could not save pharmacy record.') };
+    }
+  }
+
+  async adminCreateIndicator(payload: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(
+        this.http.post('/api/admin/indicators', payload, this.adminHeaders())
+      );
+      await Promise.all([this.loadAdminQueue(), this.loadIndicators(), this.loadOverview()]);
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractErrorMessage(err, 'Could not create safety alert.') };
+    }
+  }
+
+  async adminSaveLesson(payload: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(
+        this.http.post('/api/admin/academy/lessons', payload, this.adminHeaders())
+      );
+      await Promise.all([this.loadAdminQueue(), this.loadAcademy()]);
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractErrorMessage(err, 'Could not save lesson.') };
+    }
+  }
+
+  async adminDeleteLesson(lessonId: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await firstValueFrom(
+        this.http.delete(`/api/admin/academy/lessons/${encodeURIComponent(lessonId)}`, this.adminHeaders())
+      );
+      await Promise.all([this.loadAdminQueue(), this.loadAcademy()]);
+      return { ok: true };
+    } catch (err: unknown) {
+      return { ok: false, error: this.extractErrorMessage(err, 'Could not delete lesson.') };
+    }
   }
 
   formatDate(iso: string | null | undefined): string {

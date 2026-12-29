@@ -30,44 +30,59 @@ export const GHANA_CSA_CHANNELS = GHANA_FDA_CHANNELS;
 export const BUSINESS_PLANS = [
   {
     id: 'verified_pharmacy',
-    name: 'Verified Pharmacy Listing',
-    monthlyFeeGhs: 250,
-    audience: 'Licensed retail pharmacies & OTCMS',
+    name: 'Community Pharmacy Listing',
+    monthlyFeeGhs: 0,
+    audience: 'Licensed retail pharmacies & OTCMS across Ghana',
     highlight: false,
     features: [
-      'Pharmacy Council / Ghana FDA license verification badge',
-      'List up to 25 FDA-registered medicines & refills',
-      'Appear as a safe verified alternative when nearby users scan unregistered drugs',
-      'Direct phone & WhatsApp refill inquiries'
+      'Free public listing with address, phone, Google Maps pin & website link',
+      'Upload your pharmacy logo and storefront photo',
+      'Appear as a nearby safe option when families check medicines in your area',
+      'Direct phone & WhatsApp inquiries from patients and caregivers'
     ]
   },
   {
     id: 'featured_consult',
-    name: 'Featured Pharmacist / Consultationist',
-    monthlyFeeGhs: 600,
-    audience: 'Tele-pharmacists, chronic-care pharmacies & clinics',
+    name: 'Tele-Pharmacist & Counseling Profile',
+    monthlyFeeGhs: 0,
+    audience: 'Registered pharmacists, chronic-care pharmacies & clinics',
     highlight: true,
     features: [
-      'Everything in Verified Pharmacy Listing',
-      'Priority placement on Heart, Hypertension & Diabetes safety checks',
-      'Offer paid 1-on-1 medication interaction & caregiver cabinet audits',
-      'Monthly anonymized regional safety demand insights'
+      'Everything in Community Pharmacy Listing — 100% free',
+      'Highlight Heart, Hypertension & Diabetes medication counseling',
+      'Share counseling languages (English, Twi, Ewe) with caregivers',
+      'Direct call & WhatsApp link for family cabinet reviews'
     ]
   },
   {
     id: 'enterprise_shield',
-    name: 'Distributor & Brand Shield',
-    monthlyFeeGhs: 2500,
+    name: 'Distributor & Batch Safety Liaison',
+    monthlyFeeGhs: 0,
     audience: 'Registered importers, manufacturers & hospital networks',
     highlight: false,
     features: [
-      'Unlimited FDA-registered batch listings & official packaging references',
-      'Real-time alerts when community users report suspected fakes of your batch',
-      'Dedicated appeal & batch-clarification channel with moderators',
-      'Regional pharmacovigilance & storage-degradation heatmaps'
+      'Free official Ghana FDA registration & packaging reference sharing',
+      'Direct batch-clarification & appeal channel with SafeMeds moderators',
+      'Help families distinguish sealed authentic packs from street fakes',
+      'Community safety feedback loop across Ghanaian localities'
     ]
   }
 ];
+
+function sanitizeSafeUrl(val) {
+  const s = String(val || '').trim();
+  if (!s) return null;
+  if (s.startsWith('/assets/')) return s.slice(0, 300);
+  try {
+    const u = new URL(s);
+    if (u.protocol === 'https:' || u.protocol === 'http:') {
+      return u.toString().slice(0, 400);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 function daysAgoIso(days) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
@@ -537,6 +552,24 @@ class SafeMedsStore {
         pool.query('select * from public.audit_log order by timestamp desc limit 200')
       ]);
 
+      let academyRows = null;
+      try {
+        const acadRes = await pool.query('select * from public.academy_lessons order by lesson_order asc, id asc');
+        academyRows = acadRes.rows.map((row) => ({
+          id: row.id,
+          number: Number(row.lesson_order || 1),
+          title: row.title,
+          duration: row.duration || '4 min',
+          audience: row.audience || 'Everyone & Caregivers',
+          summary: row.summary || '',
+          checklist: Array.isArray(row.checklist) ? row.checklist : [],
+          localGuides: row.local_guides || { ewe: '', twi: '' },
+          quiz: row.quiz || { question: '', options: [], correctIndex: 0, explanation: '' }
+        }));
+      } catch {
+        academyRows = null;
+      }
+
       this.state = {
         adminCredentialHash: settingsRes.rows[0]?.value || null,
         indicators: indRes.rows.map((row) => ({
@@ -604,21 +637,29 @@ class SafeMedsStore {
           licenseNumber: row.license_number,
           licenseBody: row.license_body,
           tier: row.tier,
-          monthlyFeeGhs: Number(row.monthly_fee_ghs || 250),
+          monthlyFeeGhs: Number(row.monthly_fee_ghs ?? 0),
           region: row.region,
           city: row.city,
+          locality: row.locality || null,
           specialty: row.specialty,
           services: Array.isArray(row.services) ? row.services : [],
           featuredProducts: Array.isArray(row.featured_products) ? row.featured_products : [],
           consultationFee: row.consultation_fee,
           contactPhone: row.contact_phone,
           contactEmail: row.contact_email || null,
+          logoUrl: row.logo_url || null,
+          storefrontUrl: row.storefront_url || null,
+          websiteUrl: row.website_url || null,
           verificationStatus: row.verification_status,
           bio: row.bio || '',
           createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
           verifiedAt: row.verified_at ? new Date(row.verified_at).toISOString() : null,
           moderatorNote: row.moderator_note || null
         })),
+        academyLessons:
+          academyRows && academyRows.length > 0
+            ? academyRows
+            : getHealthAcademyCurriculum().lessons,
         auditLog: logRes.rows.map((row) => ({
           id: row.id,
           timestamp: row.timestamp ? new Date(row.timestamp).toISOString() : new Date().toISOString(),
@@ -670,19 +711,23 @@ class SafeMedsStore {
           report_count, independent_reporter_count, category_breakdown, primary_category,
           channels, region, is_illustrative_example, summary,
           last_reported_at, last_reviewed_at, reassess_after, resolution_note,
-          fda_reg_number, active_ingredients, manufacturer, batch_number, condition_risks
+          fda_reg_number, active_ingredients, manufacturer, batch_number, condition_risks,
+          source_label, source_url
         ) values (
           $1, $2, $3, $4, $5, $6, $7,
           $8, $9, $10::jsonb, $11,
           $12::jsonb, $13, $14, $15,
           $16, $17, $18, $19,
-          $20, $21, $22, $23, $24::jsonb
+          $20, $21, $22, $23, $24::jsonb,
+          $25, $26
         ) on conflict (id) do update set
           confidence_status = excluded.confidence_status,
           report_count = excluded.report_count,
           independent_reporter_count = excluded.independent_reporter_count,
           category_breakdown = excluded.category_breakdown,
           channels = excluded.channels,
+          summary = excluded.summary,
+          region = excluded.region,
           last_reported_at = excluded.last_reported_at,
           last_reviewed_at = excluded.last_reviewed_at,
           reassess_after = excluded.reassess_after,
@@ -691,7 +736,9 @@ class SafeMedsStore {
           active_ingredients = excluded.active_ingredients,
           manufacturer = excluded.manufacturer,
           batch_number = excluded.batch_number,
-          condition_risks = excluded.condition_risks`,
+          condition_risks = excluded.condition_risks,
+          source_label = excluded.source_label,
+          source_url = excluded.source_url`,
         [
           indicator.id,
           indicator.type,
@@ -716,7 +763,9 @@ class SafeMedsStore {
           indicator.activeIngredients || null,
           indicator.manufacturer || null,
           indicator.batchNumber || null,
-          JSON.stringify(indicator.conditionRisks || {})
+          JSON.stringify(indicator.conditionRisks || {}),
+          indicator.sourceLabel || null,
+          indicator.sourceUrl || null
         ]
       )
     );
@@ -793,14 +842,35 @@ class SafeMedsStore {
       pool.query(
         `insert into public.business_providers (
           id, business_name, provider_type, license_number, license_body, tier, monthly_fee_ghs,
-          region, city, specialty, services, featured_products, consultation_fee,
-          contact_phone, contact_email, verification_status, bio, created_at, verified_at, moderator_note
+          region, city, locality, specialty, services, featured_products, consultation_fee,
+          contact_phone, contact_email, logo_url, storefront_url, website_url,
+          verification_status, bio, created_at, verified_at, moderator_note
         ) values (
           $1, $2, $3, $4, $5, $6, $7,
-          $8, $9, $10, $11::jsonb, $12::jsonb, $13,
-          $14, $15, $16, $17, $18, $19, $20
+          $8, $9, $10, $11, $12::jsonb, $13::jsonb, $14,
+          $15, $16, $17, $18, $19,
+          $20, $21, $22, $23, $24
         ) on conflict (id) do update set
+          business_name = excluded.business_name,
+          provider_type = excluded.provider_type,
+          license_number = excluded.license_number,
+          license_body = excluded.license_body,
+          tier = excluded.tier,
+          monthly_fee_ghs = excluded.monthly_fee_ghs,
+          region = excluded.region,
+          city = excluded.city,
+          locality = excluded.locality,
+          specialty = excluded.specialty,
+          services = excluded.services,
+          featured_products = excluded.featured_products,
+          consultation_fee = excluded.consultation_fee,
+          contact_phone = excluded.contact_phone,
+          contact_email = excluded.contact_email,
+          logo_url = excluded.logo_url,
+          storefront_url = excluded.storefront_url,
+          website_url = excluded.website_url,
           verification_status = excluded.verification_status,
+          bio = excluded.bio,
           verified_at = excluded.verified_at,
           moderator_note = excluded.moderator_note`,
         [
@@ -810,15 +880,19 @@ class SafeMedsStore {
           provider.licenseNumber,
           provider.licenseBody,
           provider.tier,
-          provider.monthlyFeeGhs,
+          provider.monthlyFeeGhs ?? 0,
           provider.region,
           provider.city,
+          provider.locality || null,
           provider.specialty,
           JSON.stringify(provider.services || []),
           JSON.stringify(provider.featuredProducts || []),
           provider.consultationFee,
           provider.contactPhone,
           provider.contactEmail || null,
+          provider.logoUrl || null,
+          provider.storefrontUrl || null,
+          provider.websiteUrl || null,
           provider.verificationStatus,
           provider.bio || '',
           provider.createdAt,
@@ -826,6 +900,44 @@ class SafeMedsStore {
           provider.moderatorNote || null
         ]
       )
+    );
+  }
+
+  upsertAcademyLessonInDb(lesson) {
+    this.enqueueDbWrite((pool) =>
+      pool.query(
+        `insert into public.academy_lessons (
+          id, lesson_order, title, duration, audience, summary,
+          checklist, local_guides, quiz, updated_at
+        ) values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, now())
+        on conflict (id) do update set
+          lesson_order = excluded.lesson_order,
+          title = excluded.title,
+          duration = excluded.duration,
+          audience = excluded.audience,
+          summary = excluded.summary,
+          checklist = excluded.checklist,
+          local_guides = excluded.local_guides,
+          quiz = excluded.quiz,
+          updated_at = now()`,
+        [
+          lesson.id,
+          lesson.number,
+          lesson.title,
+          lesson.duration,
+          lesson.audience,
+          lesson.summary,
+          JSON.stringify(lesson.checklist || []),
+          JSON.stringify(lesson.localGuides || { ewe: '', twi: '' }),
+          JSON.stringify(lesson.quiz || {})
+        ]
+      )
+    );
+  }
+
+  deleteAcademyLessonInDb(lessonId) {
+    this.enqueueDbWrite((pool) =>
+      pool.query('delete from public.academy_lessons where id = $1', [lessonId])
     );
   }
 
@@ -847,6 +959,9 @@ class SafeMedsStore {
         if (parsed && Array.isArray(parsed.indicators)) {
           if (!Array.isArray(parsed.providers)) {
             parsed.providers = createInitialSeedData().providers;
+          }
+          if (!Array.isArray(parsed.academyLessons) || parsed.academyLessons.length === 0) {
+            parsed.academyLessons = getHealthAcademyCurriculum().lessons;
           }
           return parsed;
         }
@@ -1104,11 +1219,38 @@ class SafeMedsStore {
     };
   }
 
-  getRecommendedProviders(limit = 3) {
+  getRecommendedProviders(limit = 3, location = '') {
+    const loc = String(location || '').trim().toLowerCase();
     return (this.state.providers || [])
       .filter((p) => p.verificationStatus === 'verified')
-      .sort((a, b) => (b.monthlyFeeGhs || 0) - (a.monthlyFeeGhs || 0))
-      .slice(0, limit);
+      .map((p) => {
+        let score = 0;
+        if (loc) {
+          const hay = `${p.locality || ''} ${p.city || ''} ${p.region || ''} ${p.businessName || ''}`.toLowerCase();
+          if ((p.locality || '').toLowerCase() === loc) score += 12;
+          else if (hay.includes(loc)) score += 10;
+        }
+        if (p.logoUrl) score += 1.2;
+        if (p.storefrontUrl) score += 0.8;
+        if (p.websiteUrl) score += 0.5;
+        return { p, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((x) => x.p);
+  }
+
+  getAcademyData() {
+    const base = getHealthAcademyCurriculum();
+    const lessons =
+      Array.isArray(this.state.academyLessons) && this.state.academyLessons.length > 0
+        ? this.state.academyLessons
+        : base.lessons;
+    return {
+      ...base,
+      lessons,
+      fdaChannels: GHANA_FDA_CHANNELS
+    };
   }
 
   checkIdentifier(rawInput, options = {}) {
@@ -1146,7 +1288,8 @@ class SafeMedsStore {
       manufacturer: existing?.manufacturer || options.visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || options.visionData?.batchNumber || null,
       visionNote: options.visionData?.note || null,
-      recommendedProviders: this.getRecommendedProviders(2),
+      matchedLocation: options.location ? String(options.location).trim() : null,
+      recommendedProviders: this.getRecommendedProviders(3, options.location || ''),
       disclaimer:
         'SafeMeds Africa provides community pharmacovigilance signals and educational risk guidance—not medical diagnosis or lab testing. Always consult a licensed pharmacist or doctor, and report unsafe products to the Ghana FDA (0800 151 000).',
       csaReferral: GHANA_FDA_CHANNELS,
@@ -1238,15 +1381,19 @@ class SafeMedsStore {
       licenseNumber: licenseNumber.toUpperCase(),
       licenseBody: String(payload?.licenseBody || 'Pharmacy Council Ghana').trim().slice(0, 80),
       tier: plan.id,
-      monthlyFeeGhs: plan.monthlyFeeGhs,
+      monthlyFeeGhs: 0,
       region,
       city: city || region,
+      locality: String(payload?.locality || '').trim().slice(0, 80) || null,
       specialty: specialty || 'Essential & Chronic-Care Medicines',
       services: parseList(payload?.services),
       featuredProducts: parseList(payload?.featuredProducts),
-      consultationFee: String(payload?.consultationFee || 'Contact for fee').trim().slice(0, 60),
+      consultationFee: String(payload?.consultationFee || 'Call to confirm fees & stock').trim().slice(0, 60),
       contactPhone,
       contactEmail: contactEmail || null,
+      logoUrl: sanitizeSafeUrl(payload?.logoUrl),
+      storefrontUrl: sanitizeSafeUrl(payload?.storefrontUrl),
+      websiteUrl: sanitizeSafeUrl(payload?.websiteUrl),
       verificationStatus: 'pending',
       bio: bio || 'Pending license verification by SafeMeds Africa moderators.',
       createdAt: new Date().toISOString(),
@@ -1475,8 +1622,242 @@ class SafeMedsStore {
       indicators: this.state.indicators.map((ind) => this.toPublicIndicator(ind, true)),
       appeals: this.state.appeals,
       providers: this.state.providers || [],
-      auditLog: this.state.auditLog.slice(0, 40)
+      academyLessons:
+        Array.isArray(this.state.academyLessons) && this.state.academyLessons.length > 0
+          ? this.state.academyLessons
+          : getHealthAcademyCurriculum().lessons,
+      auditLog: this.state.auditLog.slice(0, 100)
     };
+  }
+
+  adminUpsertProvider(payload) {
+    const businessName = String(payload?.businessName || '').trim().slice(0, 120);
+    const contactPhone = String(payload?.contactPhone || '').trim().slice(0, 40);
+    const city = String(payload?.city || '').trim().slice(0, 120);
+    const region = String(payload?.region || 'Greater Accra').trim().slice(0, 80);
+
+    if (businessName.length < 3) {
+      return { ok: false, status: 400, error: 'Pharmacy or partner name must be at least 3 characters.' };
+    }
+    if (contactPhone.length < 7) {
+      return { ok: false, status: 400, error: 'Please provide a valid contact phone number.' };
+    }
+
+    const allowedTypes = new Set(['pharmacy', 'pharmacist', 'distributor', 'clinic']);
+    const allowedStatuses = new Set(['pending', 'verified', 'suspended']);
+    const allowedTiers = new Set(['verified_pharmacy', 'featured_consult', 'enterprise_shield']);
+
+    const parseList = (val) => {
+      if (Array.isArray(val)) return val.map((s) => String(s).trim()).filter(Boolean).slice(0, 10);
+      return String(val || '')
+        .split(/[,\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 10);
+    };
+
+    this.state.providers = this.state.providers || [];
+    const incomingId = String(payload?.id || '').trim();
+    const existing = incomingId ? this.state.providers.find((p) => p.id === incomingId) : null;
+    const nowIso = new Date().toISOString();
+
+    const record = {
+      id: existing ? existing.id : `accra-${crypto.randomBytes(4).toString('hex')}`,
+      businessName,
+      providerType: allowedTypes.has(payload?.providerType) ? payload.providerType : existing?.providerType || 'pharmacy',
+      licenseNumber: String(payload?.licenseNumber || existing?.licenseNumber || 'Public directory listing').trim().slice(0, 80),
+      licenseBody: String(payload?.licenseBody || existing?.licenseBody || 'Confirm PCG license in-store').trim().slice(0, 80),
+      tier: allowedTiers.has(payload?.tier) ? payload.tier : existing?.tier || 'verified_pharmacy',
+      monthlyFeeGhs: 0,
+      region,
+      city: city || existing?.city || region,
+      locality: String(payload?.locality ?? existing?.locality ?? '').trim().slice(0, 80) || null,
+      specialty: String(payload?.specialty || existing?.specialty || 'Community Pharmacy & Counseling').trim().slice(0, 120),
+      services: payload?.services !== undefined ? parseList(payload.services) : existing?.services || ['Dispensing prescription medicines', 'Pharmacist counseling'],
+      featuredProducts: payload?.featuredProducts !== undefined ? parseList(payload.featuredProducts) : existing?.featuredProducts || ['Sealed essential medicines'],
+      consultationFee: String(payload?.consultationFee || existing?.consultationFee || 'Call to confirm fees & stock').trim().slice(0, 80),
+      contactPhone,
+      contactEmail: String(payload?.contactEmail ?? existing?.contactEmail ?? '').trim().slice(0, 120) || null,
+      logoUrl: payload?.logoUrl !== undefined ? sanitizeSafeUrl(payload.logoUrl) : existing?.logoUrl || null,
+      storefrontUrl: payload?.storefrontUrl !== undefined ? sanitizeSafeUrl(payload.storefrontUrl) : existing?.storefrontUrl || null,
+      websiteUrl: payload?.websiteUrl !== undefined ? sanitizeSafeUrl(payload.websiteUrl) : existing?.websiteUrl || null,
+      verificationStatus: allowedStatuses.has(payload?.verificationStatus) ? payload.verificationStatus : existing?.verificationStatus || 'verified',
+      bio: String(payload?.bio ?? existing?.bio ?? '').trim().slice(0, 500),
+      createdAt: existing?.createdAt || nowIso,
+      verifiedAt: (payload?.verificationStatus || existing?.verificationStatus || 'verified') === 'verified' ? existing?.verifiedAt || nowIso : null,
+      moderatorNote: String(payload?.moderatorNote ?? existing?.moderatorNote ?? 'Updated via SafeMeds Admin Console').trim().slice(0, 300)
+    };
+
+    if (existing) {
+      Object.assign(existing, record);
+    } else {
+      this.state.providers.unshift(record);
+    }
+
+    const auditEntry = {
+      id: `log-${crypto.randomBytes(4).toString('hex')}`,
+      timestamp: nowIso,
+      action: existing ? 'partner_updated' : 'partner_created',
+      target: record.businessName,
+      note: `${record.locality || record.city} · ${record.verificationStatus}`
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertProviderInDb(record);
+    this.insertAuditLogInDb(auditEntry);
+    this.persist();
+    return { ok: true, provider: record };
+  }
+
+  adminCreateIndicator(payload) {
+    const displayValue = String(payload?.displayValue || '').trim().slice(0, 160);
+    const summary = String(payload?.summary || '').trim().slice(0, 800);
+    if (displayValue.length < 3) {
+      return { ok: false, status: 400, error: 'Product name must be at least 3 characters.' };
+    }
+    if (summary.length < 10) {
+      return { ok: false, status: 400, error: 'Please include a short safety summary (at least 10 characters).' };
+    }
+
+    const allowedTypes = new Set(['medicine', 'herbal', 'fda_reg']);
+    const allowedStatuses = new Set(['verified', 'under_review', 'unverified', 'cleared', 'official']);
+    const nowIso = new Date().toISOString();
+    const canonicalBase = displayValue.toLowerCase().replace(/[^a-z0-9\s/-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const duplicate = this.state.indicators.find((i) => i.canonical === canonicalBase);
+    const canonical = duplicate ? `${canonicalBase} ${crypto.randomBytes(2).toString('hex')}` : canonicalBase;
+    const confidenceStatus = allowedStatuses.has(payload?.confidenceStatus) ? payload.confidenceStatus : 'under_review';
+    const heartRisk = String(payload?.heartRisk || '').trim().slice(0, 400);
+
+    const indicator = {
+      id: `alert-${crypto.randomBytes(4).toString('hex')}`,
+      type: allowedTypes.has(payload?.type) ? payload.type : 'medicine',
+      canonical,
+      domain: null,
+      displayValue,
+      maskedValue: displayValue,
+      confidenceStatus,
+      reportCount: Number(payload?.reportCount) >= 0 ? Number(payload.reportCount) : 1,
+      independentReporterCount: 1,
+      categoryBreakdown: { [String(payload?.primaryCategory || 'adulterated_otc').trim()]: 1 },
+      primaryCategory: String(payload?.primaryCategory || 'adulterated_otc').trim().slice(0, 60),
+      channels: ['Admin Entry'],
+      region: String(payload?.region || 'Nationwide (Ghana)').trim().slice(0, 80),
+      isIllustrativeExample: Boolean(payload?.isIllustrativeExample),
+      summary,
+      lastReportedAt: nowIso,
+      lastReviewedAt: nowIso,
+      reassessAfter: daysFromNowIso(180),
+      resolutionNote: String(payload?.resolutionNote || '').trim().slice(0, 300) || null,
+      fdaRegNumber: String(payload?.fdaRegNumber || '').trim().slice(0, 80) || null,
+      activeIngredients: String(payload?.activeIngredients || '').trim().slice(0, 200) || null,
+      manufacturer: String(payload?.manufacturer || '').trim().slice(0, 120) || null,
+      batchNumber: String(payload?.batchNumber || '').trim().slice(0, 60) || null,
+      sourceLabel: String(payload?.sourceLabel || '').trim().slice(0, 120) || null,
+      sourceUrl: sanitizeSafeUrl(payload?.sourceUrl),
+      conditionRisks: heartRisk ? { heart: heartRisk, general: summary } : { general: summary }
+    };
+
+    this.state.indicators.unshift(indicator);
+    const auditEntry = {
+      id: `log-${crypto.randomBytes(4).toString('hex')}`,
+      timestamp: nowIso,
+      action: 'alert_created',
+      target: indicator.displayValue,
+      note: `${confidenceStatus} · ${indicator.sourceLabel || 'Admin console'}`
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertIndicatorInDb(indicator);
+    this.insertAuditLogInDb(auditEntry);
+    this.persist();
+    return { ok: true, indicator: this.toPublicIndicator(indicator, true) };
+  }
+
+  adminSaveAcademyLesson(payload) {
+    const title = String(payload?.title || '').trim().slice(0, 160);
+    const summary = String(payload?.summary || '').trim().slice(0, 600);
+    if (title.length < 4 || summary.length < 10) {
+      return { ok: false, status: 400, error: 'Lesson title and summary are required.' };
+    }
+
+    if (!Array.isArray(this.state.academyLessons) || this.state.academyLessons.length === 0) {
+      this.state.academyLessons = [...getHealthAcademyCurriculum().lessons];
+    }
+
+    const incomingId = String(payload?.id || '').trim();
+    const existing = incomingId ? this.state.academyLessons.find((l) => l.id === incomingId) : null;
+    const checklist = Array.isArray(payload?.checklist)
+      ? payload.checklist.map((c) => String(c).trim()).filter(Boolean).slice(0, 8)
+      : String(payload?.checklist || '')
+          .split(/\n+/)
+          .map((c) => c.trim())
+          .filter(Boolean)
+          .slice(0, 8);
+    const options = Array.isArray(payload?.quiz?.options)
+      ? payload.quiz.options.map((o) => String(o).trim()).filter(Boolean).slice(0, 4)
+      : ['Option 1', 'Option 2', 'Option 3'];
+    const correctIndex = Math.min(Math.max(0, Number(payload?.quiz?.correctIndex) || 0), Math.max(0, options.length - 1));
+
+    const lesson = {
+      id: existing ? existing.id : `lesson-${crypto.randomBytes(4).toString('hex')}`,
+      number: Number(payload?.number) || (existing ? existing.number : this.state.academyLessons.length + 1),
+      title,
+      duration: String(payload?.duration || '4 min').trim().slice(0, 20),
+      audience: String(payload?.audience || 'Everyone & Caregivers').trim().slice(0, 80),
+      summary,
+      checklist,
+      localGuides: {
+        twi: String(payload?.localGuides?.twi || '').trim().slice(0, 500),
+        ewe: String(payload?.localGuides?.ewe || '').trim().slice(0, 500)
+      },
+      quiz: {
+        question: String(payload?.quiz?.question || '').trim().slice(0, 400),
+        options,
+        correctIndex,
+        explanation: String(payload?.quiz?.explanation || '').trim().slice(0, 500)
+      }
+    };
+
+    if (existing) {
+      Object.assign(existing, lesson);
+    } else {
+      this.state.academyLessons.push(lesson);
+    }
+    this.state.academyLessons.sort((a, b) => (a.number || 1) - (b.number || 1));
+
+    const auditEntry = {
+      id: `log-${crypto.randomBytes(4).toString('hex')}`,
+      timestamp: new Date().toISOString(),
+      action: existing ? 'lesson_updated' : 'lesson_created',
+      target: lesson.title,
+      note: `${lesson.audience} · ${lesson.duration}`
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.upsertAcademyLessonInDb(lesson);
+    this.insertAuditLogInDb(auditEntry);
+    this.persist();
+    return { ok: true, lesson };
+  }
+
+  adminDeleteAcademyLesson(lessonId) {
+    if (!Array.isArray(this.state.academyLessons)) {
+      this.state.academyLessons = [...getHealthAcademyCurriculum().lessons];
+    }
+    const idx = this.state.academyLessons.findIndex((l) => l.id === lessonId);
+    if (idx === -1) {
+      return { ok: false, status: 404, error: 'Lesson not found.' };
+    }
+    const [removed] = this.state.academyLessons.splice(idx, 1);
+    const auditEntry = {
+      id: `log-${crypto.randomBytes(4).toString('hex')}`,
+      timestamp: new Date().toISOString(),
+      action: 'lesson_deleted',
+      target: removed.title,
+      note: `Removed lesson ${removed.id}`
+    };
+    this.state.auditLog.unshift(auditEntry);
+    this.deleteAcademyLessonInDb(lessonId);
+    this.insertAuditLogInDb(auditEntry);
+    this.persist();
+    return { ok: true, removedId: lessonId };
   }
 
   moderateReport(reportId, decision, note = '') {

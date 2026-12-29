@@ -104,12 +104,16 @@ const TOOL_SPEC = {
       toolSpec: {
         name: 'find_verified_partners',
         description:
-          'Looks up Pharmacy Council Ghana, HeFRA, or Ghana FDA-verified SafeMeds Partners (licensed pharmacies, tele-pharmacists, clinics) from PostgreSQL so families get a safe next step.',
+          'Looks up publicly listed pharmacies and verified SafeMeds directory entries in Ghana from PostgreSQL, prioritized by optional Accra neighborhood/locality, so families get a nearby safe next step.',
         inputSchema: {
           json: {
             type: 'object',
             properties: {
               condition: { type: 'string' },
+              location: {
+                type: 'string',
+                description: 'Optional Accra neighborhood or locality such as Osu, East Legon, Cantonments, West Airport, Labone, Madina, or Spintex.'
+              },
               limit: { type: 'integer' }
             }
           }
@@ -179,15 +183,17 @@ function executeAgentTool(name, input, context) {
     }
 
     case 'find_verified_partners': {
-      const limit = Math.min(3, Math.max(1, Number(safeInput.limit) || 2));
-      const partners = safeMedsStore.getRecommendedProviders(limit).map((p) => ({
+      const limit = Math.min(3, Math.max(1, Number(safeInput.limit) || 3));
+      const loc = String(safeInput.location || context.location || '').trim();
+      const partners = safeMedsStore.getRecommendedProviders(limit, loc).map((p) => ({
         businessName: p.businessName,
         licenseNumber: p.licenseNumber,
+        locality: p.locality || null,
         city: p.city,
         specialty: p.specialty,
         consultationFee: p.consultationFee
       }));
-      return { partners };
+      return { locationUsed: loc || 'Accra, Ghana', partners };
     }
 
     default:
@@ -211,6 +217,7 @@ function mapImageFormat(mimeType) {
 export async function runBedrockSafetyAgent({
   query,
   condition = 'heart',
+  location = '',
   imageBase64 = null,
   imageMimeType = 'image/jpeg',
   onToolStep = null
@@ -235,6 +242,7 @@ export async function runBedrockSafetyAgent({
   const systemPrompt = [
     'You are the SafeMeds Africa Medicine Safety Agent assisting families and older adults in Ghana.',
     `The user is checking a medicine for someone with: ${condMeta.label} (${condition}).`,
+    `Patient location: ${location || 'Accra, Ghana'}.`,
     'You MUST call your tools to gather evidence before answering:',
     '1. Always call lookup_community_alerts with the product name or FDA number (if a photo is attached, read the label carefully first).',
     '2. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
@@ -263,7 +271,7 @@ export async function runBedrockSafetyAgent({
 
   const messages = [{ role: 'user', content: userContent }];
   const trace = [];
-  const context = { query, condition, fdaRegNumber: null };
+  const context = { query, condition, location, fdaRegNumber: null };
 
   try {
     let finalText = '';
@@ -317,7 +325,7 @@ export async function runBedrockSafetyAgent({
               ? `Evaluated ${result.signals?.length || 0} FDA & ingredient safety signals`
               : name === 'check_condition_interactions'
                 ? `${result.severity?.toUpperCase()} impact for ${result.condition}`
-                : `Matched ${result.partners?.length || 0} license-verified Partner(s)`;
+                : `Matched ${result.partners?.length || 0} nearby pharmacy option(s)${result.locationUsed ? ` near ${result.locationUsed}` : ''}`;
 
         trace.push({ tool: name, summary: stepSummary });
         if (typeof onToolStep === 'function') {
