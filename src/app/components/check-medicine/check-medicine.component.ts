@@ -944,6 +944,8 @@ interface StoryCard {
       background: var(--bg-page);
       color: var(--text-primary);
       padding-bottom: 4rem;
+      overflow-x: clip;
+      max-width: 100%;
     }
 
     .cm-container {
@@ -960,6 +962,8 @@ interface StoryCard {
 
     .cm-active-section {
       padding: 0.75rem 0 2.5rem;
+      overflow-x: clip;
+      max-width: 100%;
     }
 
     .cm-audio-note {
@@ -991,6 +995,8 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 1.15rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-eyebrow {
@@ -1073,6 +1079,8 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-label {
@@ -1085,6 +1093,9 @@ interface StoryCard {
       display: flex;
       flex-wrap: nowrap;
       gap: 0.35rem;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
       overflow-x: auto;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -1131,6 +1142,8 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-location-block {
@@ -1869,6 +1882,8 @@ interface StoryCard {
       display: flex;
       flex-direction: column;
       gap: 0.7rem;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .cm-photo-frame {
@@ -2237,7 +2252,7 @@ interface StoryCard {
 
     .cm-rec-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
       gap: 0.85rem;
     }
 
@@ -2320,7 +2335,7 @@ interface StoryCard {
       }
 
       .cm-hero__inner {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 1.75rem;
       }
 
@@ -2475,8 +2490,14 @@ interface StoryCard {
 
     @media (max-width: 520px) {
       .cm-scanner-card {
-        padding: 1.1rem;
+        padding: 1rem;
         border-radius: 18px;
+      }
+
+      .cm-pill {
+        min-height: 32px;
+        padding: 0.24rem 0.62rem;
+        font-size: 0.78rem;
       }
 
       .cm-action-row {
