@@ -128,6 +128,8 @@ export interface MedicineCheckResult {
   manufacturer?: string | null;
   batchNumber?: string | null;
   visionNote?: string | null;
+  photoQuality?: 'clear' | 'blurry' | 'no_medicine' | 'needs_back_label';
+  photoIssueMessage?: string | null;
   visualContext?: string | null;
   drugClassAdvice?: string | null;
   safetyPolicyNote?: string | null;

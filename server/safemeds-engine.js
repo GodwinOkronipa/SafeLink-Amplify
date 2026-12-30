@@ -6,8 +6,9 @@
  * - Never claims laboratory chemical authentication from a photo or name alone.
  * - Combines Ghana FDA registration format checks, moderated community pharmacovigilance,
  *   and condition-aware consequence explanations (especially Heart / Hypertension).
- * - Optional multimodal vision via Gemini API when GEMINI_API_KEY is configured server-side;
- *   falls back seamlessly to deterministic rules + Postgres community database.
+ * - Pure AWS-native multimodal pipeline: Amazon Bedrock Vision (primary) + Amazon Textract OCR
+ *   (fallback for FDA codes, batch numbers & expiry dates); detects blurry/unclear photos and
+ *   non-medicine images cleanly instead of guessing from filenames.
  */
 
 const HERBAL_OR_OTC_TOKENS = [
@@ -259,88 +260,202 @@ export function normalizeIdentifier(rawInput) {
   };
 }
 
-/**
- * Optional multimodal label inspection via Gemini when GEMINI_API_KEY is set.
- * Never throws; returns structured extraction or graceful fallback metadata.
- */
-export async function analyzeMedicinePhoto({ imageBase64, imageMimeType, imageName, userHint }) {
-  const safeName = String(imageName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+const GENERIC_CAMERA_FILENAME_REGEX =
+  /^(img|pxl|dsc|dcim|photo|image|pic|picture|screenshot|whatsapp|signal|camera|capture|scan|med|file|untitled)[ _-]*\d*/i;
 
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY' || !imageBase64) {
-    const inferredName = (userHint || '').trim() || safeName || 'Uploaded Medicine Label';
-    const fdaMatch = inferredName.match(GHANA_FDA_REGEX);
+const MEDICINE_CONTEXT_REGEX =
+  /\b(mg|ml|mcg|iu|tablet|tablets|tab|capsule|capsules|cap|syrup|mixture|herbal|bitters|tonic|drops|ointment|cream|injection|susp|suspension|oral|dose|dosage|fda\/|exp|expiry|batch|lot|mfg|bp|usp|pharma|chemist|paracetamol|ibuprofen|diclofenac|amlodipine|amoxicillin|metformin|lisinopril|losartan|artemether|lumefantrine|vitamin|antibiotic|analgesic|pain|fever|malaria|blood|heart|cough)\b/i;
+
+/**
+ * Pure AWS-native multi-photo OCR & quality inspector using Amazon Textract.
+ * Accepts up to 3 photos (Front, Back, Expiry/FDA #).
+ * Detects blurry/tiny images, non-medicine photos, and missing back labels instead of guessing from filenames.
+ */
+export async function analyzeMedicinePhoto({ images, imageBase64, imageMimeType, imageName, userHint }) {
+  const photoList = Array.isArray(images) && images.length > 0
+    ? images.slice(0, 3)
+    : imageBase64
+      ? [{ imageBase64, imageMimeType, imageName }]
+      : [];
+
+  if (photoList.length === 0) {
     return {
       usedVisionAi: false,
-      extractedName: inferredName,
+      usedTextract: false,
+      photoQuality: 'clear',
+      extractedName: (userHint || '').trim() || null,
+      fdaRegNumber: null,
+      activeIngredients: null,
+      visualWarnings: [],
+      note: 'Checked using SafeMeds community & clinical rules.'
+    };
+  }
+
+  // 1. Basic image-integrity check (catch blank, corrupted, or tiny unreadable uploads)
+  const decodedBuffers = [];
+  for (const img of photoList) {
+    const cleanB64 = String(img?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (!cleanB64) continue;
+    const buf = Buffer.from(cleanB64, 'base64');
+    if (buf.length >= 3500) {
+      decodedBuffers.push(buf);
+    }
+  }
+
+  if (decodedBuffers.length === 0) {
+    return {
+      usedVisionAi: false,
+      usedTextract: false,
+      photoQuality: 'blurry',
+      photoIssueMessage:
+        'This photo is too small or unclear to read any medicine text. Move into brighter light, hold steady, and snap a clearer photo of the front and back of the pack.',
+      extractedName: (userHint || '').trim() || null,
+      fdaRegNumber: null,
+      activeIngredients: null,
+      visualWarnings: ['Uploaded photo was too small or unclear to inspect.'],
+      note: 'Photo too unclear to inspect.'
+    };
+  }
+
+  // 2. Try AWS Amazon Textract (DetectDocumentText) across all uploaded photos
+  const awsRegion = (process.env.AWS_REGION || process.env.BEDROCK_REGION || 'eu-north-1').trim();
+  let ocrLines = [];
+  let totalConf = 0;
+  let confCount = 0;
+  let usedTextract = false;
+
+  try {
+    const textractSdk = await import('@aws-sdk/client-textract');
+    const { TextractClient, DetectDocumentTextCommand } = textractSdk;
+    const client = new TextractClient({ region: awsRegion });
+
+    for (const bytes of decodedBuffers) {
+      const cmd = new DetectDocumentTextCommand({ Document: { Bytes: bytes } });
+      const res = await client.send(cmd, { abortSignal: AbortSignal.timeout(10000) });
+      usedTextract = true;
+      for (const block of res?.Blocks || []) {
+        if (block.BlockType === 'LINE' && block.Text) {
+          ocrLines.push(String(block.Text).trim());
+          if (typeof block.Confidence === 'number') {
+            totalConf += block.Confidence;
+            confCount += 1;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[SafeMeds Textract] OCR unavailable, checking graceful fallback:', err?.message || err);
+  }
+
+  if (usedTextract) {
+    const fullText = ocrLines.join(' ').replace(/\s+/g, ' ').trim();
+    const words = fullText.split(/\s+/).filter((w) => w.length >= 2);
+    const avgConfidence = confCount > 0 ? totalConf / confCount : 0;
+
+    // Blurry / dark / unreadable label
+    if ((words.length < 2 || avgConfidence < 55) && !(userHint || '').trim()) {
+      return {
+        usedVisionAi: false,
+        usedTextract: true,
+        photoQuality: 'blurry',
+        photoIssueMessage:
+          'We could not read the label clearly — the photo looks blurry, too dark, or far away. Hold your phone steady in good light and snap the front and back of the pack.',
+        extractedName: null,
+        fdaRegNumber: null,
+        activeIngredients: null,
+        visualWarnings: ['Label text could not be read clearly by AWS Textract OCR.'],
+        note: 'Photo appears blurry or dark — retake needed.'
+      };
+    }
+
+    // Readable text, but no medicine/packaging signals found
+    if (words.length >= 3 && !MEDICINE_CONTEXT_REGEX.test(fullText) && !GHANA_FDA_REGEX.test(fullText) && !(userHint || '').trim()) {
+      return {
+        usedVisionAi: false,
+        usedTextract: true,
+        photoQuality: 'no_medicine',
+        photoIssueMessage:
+          'We could not spot a medicine box, bottle, or blister pack in this photo. Place the medicine on a flat table and snap the printed label, or type the medicine name instead.',
+        extractedName: null,
+        fdaRegNumber: null,
+        activeIngredients: null,
+        visualWarnings: ['No medicine label, dosage, or Ghana FDA packaging text detected.'],
+        note: 'No medicine detected in photo.'
+      };
+    }
+
+    const fdaMatch = fullText.match(GHANA_FDA_REGEX);
+    const batchMatch = fullText.match(/\b(?:BATCH|B\.?N\.?|LOT)[:.#\s-]*([A-Z0-9-]{3,16})\b/i);
+    const expMatch = fullText.match(/\b(?:EXP|EXPIRY|USE BY)[:.#\s-]*([0-9]{1,2}[\/-][0-9]{2,4}|[A-Z]{3}\s*[0-9]{2,4})\b/i);
+    const candidateName = (userHint || '').trim() || ocrLines.find((l) => l.length >= 4 && !/^(exp|mfg|batch|lot)/i.test(l)) || fullText.slice(0, 60);
+    const needsBackLabel = photoList.length === 1 && !fdaMatch && !expMatch;
+    const warnings = [];
+    if (!fdaMatch) warnings.push('No Ghana FDA registration code (FDA/SD or FDA/HD) was visible in the photo(s).');
+    if (!expMatch) warnings.push('No expiry date was clearly visible — check the crimp or back of the pack.');
+
+    return {
+      usedVisionAi: false,
+      usedTextract: true,
+      photoQuality: needsBackLabel ? 'needs_back_label' : 'clear',
+      photoIssueMessage: needsBackLabel
+        ? 'We read the front label, but could not see the Ghana FDA code or expiry date. Add a photo of the back of the pack for a fuller check.'
+        : null,
+      extractedName: candidateName,
+      fdaRegNumber: fdaMatch ? fdaMatch[0].toUpperCase().replace(/\s+/g, '') : null,
+      batchNumber: batchMatch ? batchMatch[1].toUpperCase() : null,
+      expiryDate: expMatch ? expMatch[1].toUpperCase() : null,
+      activeIngredients: null,
+      visualWarnings: warnings,
+      note: `AWS Textract read ${ocrLines.length} label line(s) across ${photoList.length} photo${photoList.length === 1 ? '' : 's'}.`
+    };
+  }
+
+  // 3. Honest fallback when neither Bedrock Vision nor Textract OCR is available:
+  //    NEVER guess a medicine name from generic camera filenames like IMG_2026.jpg!
+  const typedHint = (userHint || '').trim();
+  if (typedHint) {
+    const fdaMatch = typedHint.match(GHANA_FDA_REGEX);
+    return {
+      usedVisionAi: false,
+      usedTextract: false,
+      photoQuality: 'clear',
+      extractedName: typedHint,
       fdaRegNumber: fdaMatch ? fdaMatch[0].toUpperCase() : null,
       activeIngredients: null,
       visualWarnings: fdaMatch
         ? []
-        : ['No Ghana FDA registration number detected in uploaded label metadata — inspect box/bottle carefully.'],
-      note: 'Photo received. Running SafeMeds Ghana FDA format & community pharmacovigilance verification.'
+        : ['Check the physical box for an intact foil seal, expiry date, and Ghana FDA code (FDA/SD or FDA/HD).'],
+      note: `Checking "${typedHint}" with your attached photo(s).`
     };
   }
 
-  try {
-    const { GoogleGenAI } = await import('@google/genai');
-    const ai = new GoogleGenAI({ apiKey });
-    const prompt = [
-      'You are a Ghana medicine packaging inspection assistant for SafeMeds Africa.',
-      'Inspect this medicine/herbal packaging photo and return ONLY valid JSON with keys:',
-      '{"productName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "manufacturer": string|null, "batchNumber": string|null, "isHerbalOrOtc": boolean, "visualWarnings": string[]}',
-      'Rules: Do NOT diagnose diseases. Flag missing FDA registration numbers (Ghana format FDA/SD... or FDA/HD...), missing expiry/batch numbers, miracle cure claims, or damaged/unsealed packaging.',
-      userHint ? `User also typed: ${userHint}` : ''
-    ].join('\n');
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                mimeType: imageMimeType || 'image/jpeg',
-                data: imageBase64
-              }
-            }
-          ]
-        }
-      ]
-    });
-
-    const rawText = response?.text || '';
-    const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        usedVisionAi: true,
-        extractedName: String(parsed.productName || userHint || safeName || 'Scanned Medicine').trim(),
-        fdaRegNumber: parsed.fdaRegNumber ? String(parsed.fdaRegNumber).trim() : null,
-        activeIngredients: parsed.activeIngredients ? String(parsed.activeIngredients).trim() : null,
-        manufacturer: parsed.manufacturer ? String(parsed.manufacturer).trim() : null,
-        batchNumber: parsed.batchNumber ? String(parsed.batchNumber).trim() : null,
-        isHerbalOrOtc: Boolean(parsed.isHerbalOrOtc),
-        visualWarnings: Array.isArray(parsed.visualWarnings)
-          ? parsed.visualWarnings.map((w) => String(w)).slice(0, 4)
-          : [],
-        note: 'Multimodal AI extracted label text and cross-checked it against SafeMeds community records.'
-      };
-    }
-  } catch (err) {
-    console.warn('[SafeMeds Vision] Falling back to offline label analysis:', err?.message || err);
+  const rawFileName = String(photoList[0]?.imageName || '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  if (!rawFileName || GENERIC_CAMERA_FILENAME_REGEX.test(rawFileName)) {
+    return {
+      usedVisionAi: false,
+      usedTextract: false,
+      photoQuality: 'blurry',
+      photoIssueMessage:
+        'We received your photo, but could not read the medicine name clearly right now. Please type the name on the box or Ghana FDA number below so we can check it accurately.',
+      extractedName: null,
+      fdaRegNumber: null,
+      activeIngredients: null,
+      visualWarnings: ['Could not automatically read label text from this photo — please type the medicine name.'],
+      note: 'Photo could not be read automatically — please type the medicine name.'
+    };
   }
 
-  const fallbackName = (userHint || '').trim() || safeName || 'Uploaded Medicine Label';
   return {
     usedVisionAi: false,
-    extractedName: fallbackName,
+    usedTextract: false,
+    photoQuality: 'needs_back_label',
+    photoIssueMessage:
+      'We used your photo label hint, but recommend also typing the exact Ghana FDA number or snapping the back label for a fuller check.',
+    extractedName: rawFileName,
     fdaRegNumber: null,
     activeIngredients: null,
     visualWarnings: ['Inspect packaging for an intact seal, expiry date, and a Ghana FDA registration number.'],
-    note: 'Checked using SafeMeds community & regulatory rules.'
+    note: 'Checked using SafeMeds community & clinical rules.'
   };
 }
 

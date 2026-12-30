@@ -70,56 +70,37 @@ interface StoryCard {
                   </div>
                 </div>
 
-                <div class="cm-location-block">
-                  <div class="cm-location-row">
-                    <label for="medicine-area-select" class="cm-label cm-location-label">Near area (optional)</label>
-                    <div class="cm-location-controls">
-                      <select
-                        id="medicine-area-select"
-                        class="cm-location-select"
-                        [ngModel]="safemeds.selectedLocation()"
-                        (ngModelChange)="onLocationSelect($event)"
-                      >
-                        <option value="">Any area in Accra</option>
-                        <option value="__gps__">Use current location</option>
-                        @for (area of safemeds.accraLocalities; track area) {
-                          <option [value]="area">{{ area }}</option>
-                        }
-                      </select>
-                      <button
-                        type="button"
-                        class="cm-gps-btn"
-                        [disabled]="safemeds.isLocating()"
-                        (click)="safemeds.detectCurrentLocation()"
-                        title="Detect my current location with OpenStreetMap"
-                      >
-                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                          <path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2" stroke-linecap="round" />
-                          <circle cx="10" cy="10" r="4.2" />
-                          <circle cx="10" cy="10" r="1.4" fill="currentColor" stroke="none" />
-                        </svg>
-                        <span>{{ safemeds.isLocating() ? 'Locating...' : 'Use GPS' }}</span>
-                      </button>
-                    </div>
-                  </div>
-                  @if (safemeds.detectedAreaLabel(); as detected) {
-                    <p class="cm-location-note" role="status">{{ detected }}</p>
-                  }
-                  @if (safemeds.locationError(); as locErr) {
-                    <p class="cm-location-err" role="alert">{{ locErr }}</p>
-                  }
-                </div>
-
                 <form class="cm-form" (ngSubmit)="onSubmit()" novalidate>
-                  <!-- PRIMARY CAMERA-FIRST SCANNER HERO -->
-                  @if (pendingImagePreview(); as preview) {
-                    <div class="cm-camera-hero cm-camera-hero--attached">
-                      <img [src]="preview" alt="Uploaded medicine label preview" class="cm-camera-hero__thumb" />
-                      <div class="cm-camera-hero__preview-body">
-                        <span class="cm-camera-hero__ready">Photo ready to inspect &#10003;</span>
-                        <strong>{{ pendingImageName() }}</strong>
-                        <div class="cm-camera-hero__preview-actions">
-                          <label class="cm-camera-mini-btn">
+                  <!-- PRIMARY CAMERA-FIRST SCANNER HERO (MULTI-PHOTO + GUIDED TUTORIAL) -->
+                  @if (pendingPhotos().length > 0) {
+                    <div class="cm-camera-hero cm-camera-hero--gallery">
+                      <div class="cm-gallery-head">
+                        <span class="cm-camera-hero__ready">
+                          {{ pendingPhotos().length }} {{ pendingPhotos().length === 1 ? 'photo' : 'photos' }} ready &#10003;
+                        </span>
+                        <span class="cm-gallery-hint">
+                          {{ pendingPhotos().length < 3 ? 'Add back label or expiry for a fuller check' : 'Max 3 photos attached' }}
+                        </span>
+                      </div>
+
+                      <div class="cm-gallery-grid">
+                        @for (photo of pendingPhotos(); track photo.id; let idx = $index) {
+                          <div class="cm-gallery-tile">
+                            <img [src]="photo.preview" [alt]="'Medicine photo ' + (idx + 1)" />
+                            <span class="cm-gallery-tag">{{ photoSlotLabel(idx) }}</span>
+                            <button
+                              type="button"
+                              class="cm-gallery-remove"
+                              (click)="removePhoto(photo.id)"
+                              [attr.aria-label]="'Remove photo ' + (idx + 1)"
+                            >
+                              &times;
+                            </button>
+                          </div>
+                        }
+
+                        @if (pendingPhotos().length < 3) {
+                          <label class="cm-gallery-add" title="Add another angle (back label, ingredients, or expiry date)">
                             <input
                               type="file"
                               accept="image/*"
@@ -127,12 +108,10 @@ interface StoryCard {
                               class="sr-only"
                               (change)="onPhotoSelected($event)"
                             />
-                            Retake
+                            <span class="cm-gallery-add__plus" aria-hidden="true">+</span>
+                            <span>Add {{ photoSlotLabel(pendingPhotos().length) }}</span>
                           </label>
-                          <button type="button" class="cm-camera-mini-btn cm-camera-mini-btn--danger" (click)="clearPhoto()">
-                            Remove
-                          </button>
-                        </div>
+                        }
                       </div>
                     </div>
                   } @else {
@@ -160,9 +139,15 @@ interface StoryCard {
                         </svg>
                       </span>
                       <span class="cm-camera-hero__title">Snap a photo of the medicine</span>
-                      <span class="cm-camera-hero__sub">Box, bottle, blister pack, or herbal label</span>
+                      <span class="cm-camera-hero__sub">Step 1: Front label &middot; You can add back &amp; expiry photos too</span>
                     </label>
                   }
+
+                  <div class="cm-photo-tips" aria-label="Quick photo guide">
+                    <span><strong>1.</strong> Good light</span>
+                    <span><strong>2.</strong> Front &amp; back</span>
+                    <span><strong>3.</strong> Hold steady</span>
+                  </div>
 
                   <div class="cm-or-divider" aria-hidden="true">
                     <span>or type the name or FDA #</span>
@@ -233,8 +218,8 @@ interface StoryCard {
                 <span class="cm-pulse-card__label">Family Reports</span>
               </div>
               <div class="cm-pulse-card">
-                <strong class="cm-pulse-card__num">{{ safemeds.overview()?.metrics?.verifiedProviders ?? 4 }}</strong>
-                <span class="cm-pulse-card__label">Verified Pharmacies</span>
+                <strong class="cm-pulse-card__num">{{ safemeds.overview()?.metrics?.verifiedProviders ?? 15 }}</strong>
+                <span class="cm-pulse-card__label">Accra Pharmacies (Free)</span>
               </div>
             </div>
 
@@ -449,16 +434,49 @@ interface StoryCard {
             <div class="sm-result-shell" role="alert">
               <div class="sm-verdict-banner" data-state="unable_to_check">
                 <div class="sm-verdict-banner__left">
-                  <span class="sm-verdict-icon" aria-hidden="true">&times;</span>
+                  <span class="sm-verdict-icon" aria-hidden="true">
+                    {{ safemeds.checkPhotoIssue() === 'no_medicine' ? '?' : '!' }}
+                  </span>
                   <div>
-                    <h2>Unable to complete the check</h2>
+                    <span class="sm-verdict-kicker">
+                      {{
+                        safemeds.checkPhotoIssue() === 'blurry'
+                          ? 'Photo needs a clearer view'
+                          : safemeds.checkPhotoIssue() === 'no_medicine'
+                            ? 'No medicine seen in photo'
+                            : 'Check paused'
+                      }}
+                    </span>
+                    <h2>
+                      {{
+                        safemeds.checkPhotoIssue() === 'blurry'
+                          ? 'We could not read the label clearly'
+                          : safemeds.checkPhotoIssue() === 'no_medicine'
+                            ? 'We could not spot a medicine in this photo'
+                            : 'Unable to complete the check'
+                      }}
+                    </h2>
                     <p style="margin: 0.35rem 0 0;">{{ safemeds.checkError() }}</p>
                   </div>
                 </div>
               </div>
-              <button type="button" class="sl-btn sl-btn--primary" (click)="onCheckAnother()">
-                Try again
-              </button>
+
+              @if (safemeds.checkPhotoIssue()) {
+                <div class="cm-error-guide">
+                  <strong>Quick 3-step photo guide:</strong>
+                  <ul>
+                    <li>Place the box, bottle, or blister pack on a flat, well-lit surface.</li>
+                    <li>Hold your phone steady about 15&ndash;20 cm above the printed text.</li>
+                    <li>Snap the <strong>front label</strong> first, then add the <strong>back label</strong> (expiry &amp; Ghana FDA #).</li>
+                  </ul>
+                </div>
+              }
+
+              <div class="cm-error-actions">
+                <button type="button" class="sl-btn sl-btn--primary" (click)="onCheckAnother()">
+                  {{ safemeds.checkPhotoIssue() ? 'Retake photo or type name' : 'Try again' }}
+                </button>
+              </div>
             </div>
           }
 
@@ -586,6 +604,21 @@ interface StoryCard {
                   <dd class="sl-next-action-text">{{ result.recommendedAction }}</dd>
                 </div>
               </dl>
+
+              @if (result.photoQuality === 'needs_back_label' && result.photoIssueMessage) {
+                <div class="sm-consequence-card" data-severity="caution">
+                  <div class="sm-consequence-card__head">
+                    <div>
+                      <span class="sl-meta-kicker">TIP FOR A FULLER CHECK</span>
+                      <h3>Add a photo of the back label</h3>
+                    </div>
+                    <button type="button" class="sl-btn sl-btn--outline" (click)="onAddMorePhotosFromVerdict()">
+                      + Add back photo
+                    </button>
+                  </div>
+                  <p class="sm-consequence-text">{{ result.photoIssueMessage }}</p>
+                </div>
+              }
 
               @if (result.summary) {
                 <p class="sl-result-narrative cm-result-narrative">{{ result.summary }}</p>
@@ -715,35 +748,65 @@ interface StoryCard {
                 <pre class="sm-family-card__preview">{{ buildFamilyCardText(result) }}</pre>
               </div>
 
-              <!-- Safe Nearby Pharmacies (Location-Aware) -->
-              @if (verdictPartners().length) {
-                <div class="sm-verified-bridge">
-                  <div class="sm-verified-bridge__head">
-                    <div>
-                      <span class="sl-meta-kicker">
-                        {{ safemeds.selectedLocation() ? 'NEAR ' + safemeds.selectedLocation().toUpperCase() : 'NEARBY PHARMACIES IN ACCRA' }}
-                      </span>
-                      <strong>Free community directory &mdash; check sealed refills or ask a pharmacist</strong>
-                    </div>
-                    <div class="cm-verdict-loc-wrap">
-                      <label for="verdict-area-select" class="sr-only">Change Accra area</label>
+              <!-- Safe Nearby Pharmacies (Select Location on Verdict Page) -->
+              <div class="sm-verified-bridge">
+                <div class="sm-verified-bridge__head">
+                  <div>
+                    <span class="sl-meta-kicker">
+                      {{ safemeds.selectedLocation() ? 'PARTNER PHARMACIES NEAR ' + safemeds.selectedLocation().toUpperCase() : 'FIND PARTNER PHARMACIES NEAR YOU' }}
+                    </span>
+                    <strong>
+                      {{ safemeds.selectedLocation()
+                        ? 'Verified community directory — check sealed refills or ask a pharmacist'
+                        : 'Select your area or use GPS to see verified partner pharmacies nearby' }}
+                    </strong>
+                  </div>
+                  <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
+                    View all &rarr;
+                  </button>
+                </div>
+
+                <div class="cm-location-block cm-verdict-location-block">
+                  <div class="cm-location-row">
+                    <label for="verdict-area-select" class="cm-label cm-location-label">Choose your area in Accra</label>
+                    <div class="cm-location-controls">
                       <select
                         id="verdict-area-select"
-                        class="cm-location-select cm-location-select--compact"
+                        class="cm-location-select"
                         [ngModel]="safemeds.selectedLocation()"
                         (ngModelChange)="onLocationSelect($event)"
                       >
-                        <option value="">Any Accra area</option>
-                        <option value="__gps__">Use my current location</option>
+                        <option value="">Select an area to see partner pharmacies...</option>
+                        <option value="__gps__">Use current location</option>
                         @for (area of safemeds.accraLocalities; track area) {
                           <option [value]="area">{{ area }}</option>
                         }
                       </select>
-                      <button type="button" class="sl-link-btn" (click)="safemeds.navigateTo('businesses')">
-                        View all &rarr;
+                      <button
+                        type="button"
+                        class="cm-gps-btn"
+                        [disabled]="safemeds.isLocating()"
+                        (click)="safemeds.detectCurrentLocation()"
+                        title="Detect my current location with OpenStreetMap"
+                      >
+                        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2" stroke-linecap="round" />
+                          <circle cx="10" cy="10" r="4.2" />
+                          <circle cx="10" cy="10" r="1.4" fill="currentColor" stroke="none" />
+                        </svg>
+                        <span>{{ safemeds.isLocating() ? 'Locating...' : 'Use GPS' }}</span>
                       </button>
                     </div>
                   </div>
+                  @if (safemeds.detectedAreaLabel(); as detected) {
+                    <p class="cm-location-note" role="status">{{ detected }}</p>
+                  }
+                  @if (safemeds.locationError(); as locErr) {
+                    <p class="cm-location-err" role="alert">{{ locErr }}</p>
+                  }
+                </div>
+
+                @if (verdictPartners().length) {
                   <div class="cm-rec-grid">
                     @for (prov of verdictPartners(); track prov.id) {
                       <div class="sm-mini-provider cm-provider-card">
@@ -794,8 +857,12 @@ interface StoryCard {
                       </div>
                     }
                   </div>
-                </div>
-              }
+                } @else {
+                  <p class="cm-verdict-loc-empty">
+                    Pick your neighbourhood above or tap <strong>Use GPS</strong> to view verified partner pharmacies near you.
+                  </p>
+                }
+              </div>
 
               <!-- Collapsible Safety Details Reviewed -->
               <div class="sl-details-disclosure">
@@ -1005,32 +1072,40 @@ interface StoryCard {
     .cm-condition-group {
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
+      gap: 0.4rem;
     }
 
     .cm-label {
-      font-size: 0.96rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: var(--text-primary);
     }
 
     .cm-condition-pills {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
+      flex-wrap: nowrap;
+      gap: 0.35rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .cm-condition-pills::-webkit-scrollbar {
+      display: none;
     }
 
     .cm-pill {
-      min-height: 44px;
-      padding: 0.45rem 0.95rem;
+      min-height: 34px;
+      padding: 0.28rem 0.72rem;
       border-radius: 999px;
       border: 1px solid var(--border-strong);
       background: var(--bg-inset);
       color: var(--text-secondary);
       font-family: var(--font-sans);
-      font-size: 0.92rem;
+      font-size: 0.82rem;
       font-weight: 600;
       white-space: nowrap;
+      flex-shrink: 0;
       cursor: pointer;
       transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
     }
@@ -1129,12 +1204,12 @@ interface StoryCard {
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
+      gap: 0.4rem;
       width: 100%;
       max-width: 100%;
       box-sizing: border-box;
-      min-height: 120px;
-      padding: 1rem 0.95rem;
+      min-height: calc(140px + 1cm);
+      padding: 1.5rem 0.95rem;
       border-radius: 18px;
       border: 1.5px dashed var(--border-accent);
       background: linear-gradient(155deg, rgba(13, 74, 62, 0.06) 0%, rgba(34, 197, 139, 0.09) 100%);
@@ -1222,14 +1297,145 @@ interface StoryCard {
       line-height: 1.35;
     }
 
+    .cm-camera-hero--gallery {
+      align-items: stretch;
+      text-align: left;
+      min-height: 120px;
+      border-style: solid;
+      cursor: default;
+      gap: 0.65rem;
+      padding: 0.9rem;
+    }
+
+    .cm-gallery-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+    }
+
+    .cm-gallery-hint {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .cm-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .cm-gallery-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-page);
+    }
+
+    .cm-gallery-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cm-gallery-tag {
+      position: absolute;
+      left: 5px;
+      bottom: 5px;
+      padding: 0.12rem 0.42rem;
+      border-radius: 999px;
+      background: rgba(6, 33, 26, 0.82);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 700;
+    }
+
+    .cm-gallery-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(159, 36, 36, 0.92);
+      color: #ffffff;
+      font-size: 1rem;
+      line-height: 1;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cm-gallery-add {
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border-accent);
+      background: var(--bg-surface);
+      color: var(--accent-fg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 0.35rem;
+      cursor: pointer;
+    }
+
+    .cm-gallery-add__plus {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .cm-photo-tips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.35rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .cm-error-guide {
+      padding: 0.95rem 1.05rem;
+      border-radius: 14px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .cm-error-guide ul {
+      margin: 0.45rem 0 0;
+      padding-left: 1.2rem;
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .cm-error-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
     .cm-camera-hero--attached {
       flex-direction: row;
       text-align: left;
-      min-height: 112px;
+      min-height: calc(112px + 1cm);
       border-style: solid;
       cursor: default;
       gap: 0.95rem;
-      padding: 0.95rem 1rem;
+      padding: 1.15rem 1rem;
     }
 
     .cm-camera-hero__thumb {
@@ -2014,6 +2220,21 @@ interface StoryCard {
       gap: 0.55rem;
     }
 
+    .cm-verdict-location-block {
+      margin-bottom: 0.85rem;
+    }
+
+    .cm-verdict-loc-empty {
+      margin: 0;
+      padding: 0.85rem 1rem;
+      border-radius: 14px;
+      background: var(--bg-inset);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
     .cm-rec-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
@@ -2318,10 +2539,9 @@ export class CheckMedicineComponent implements OnDestroy {
   readonly familyCardCopied = signal<boolean>(false);
   readonly isSpeaking = signal<boolean>(false);
 
-  readonly pendingImageBase64 = signal<string | null>(null);
-  readonly pendingImageMime = signal<string>('image/jpeg');
-  readonly pendingImageName = signal<string | null>(null);
-  readonly pendingImagePreview = signal<string | null>(null);
+  readonly pendingPhotos = signal<
+    { id: string; base64: string; mimeType: string; name: string; preview: string }[]
+  >([]);
 
   readonly conditions: { id: HealthConditionId; label: string }[] = [
     { id: 'heart', label: 'Heart & BP' },
@@ -2357,10 +2577,10 @@ export class CheckMedicineComponent implements OnDestroy {
     {
       id: 'verified-pharmacist',
       eyebrow: 'Trusted Next Step',
-      title: 'Talk to a verified pharmacist',
-      body: 'SafeMeds stays free for families. Every check connects you directly to pharmacies, clinics, and tele-pharmacists verified against Pharmacy Council Ghana credentials.',
-      statValue: '100%',
-      statLabel: 'license-verified partners',
+      title: 'Find a trusted pharmacy near you',
+      body: 'SafeMeds stays 100% free for families. Every check connects you directly to real established pharmacies in your Accra area with directions, phone numbers, and websites.',
+      statValue: '100% Free',
+      statLabel: 'Accra community directory',
       image: '/assets/scenes/scene-4-pharmacy.webp',
       imageAlt: 'A smiling licensed Ghanaian pharmacist counseling a patient across the pharmacy counter.',
       objectPosition: 'center 20%',
@@ -2370,12 +2590,8 @@ export class CheckMedicineComponent implements OnDestroy {
 
   readonly verdictPartners = computed(() => {
     const loc = this.safemeds.selectedLocation();
-    if (loc) {
-      return this.safemeds.getRecommendedForLocation(loc, 3);
-    }
-    const fromResult = this.safemeds.checkResult()?.recommendedProviders;
-    if (fromResult && fromResult.length > 0) return fromResult;
-    return this.safemeds.getRecommendedForLocation('', 3);
+    if (!loc) return [];
+    return this.safemeds.getRecommendedForLocation(loc, 3);
   });
 
   readonly activeConditionLabel = computed(() => {
@@ -2430,47 +2646,77 @@ export class CheckMedicineComponent implements OnDestroy {
     this.isSpeaking.set(false);
   }
 
+  photoSlotLabel(index: number): string {
+    return ['Front', 'Back', 'Expiry'][index] || `Photo ${index + 1}`;
+  }
+
   onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-      this.safemeds.checkError.set('Please select an image smaller than 4 MB.');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      const commaIdx = dataUrl.indexOf(',');
-      if (commaIdx > -1) {
-        this.pendingImagePreview.set(dataUrl);
-        this.pendingImageBase64.set(dataUrl.slice(commaIdx + 1));
-        this.pendingImageMime.set(file.type || 'image/jpeg');
-        this.pendingImageName.set(file.name);
-        this.safemeds.checkError.set(null);
+    const files = Array.from(input.files || []);
+    if (files.length === 0) return;
+
+    const remainingSlots = Math.max(0, 3 - this.pendingPhotos().length);
+    const toProcess = files.slice(0, remainingSlots);
+    for (const file of toProcess) {
+      if (file.size > 4 * 1024 * 1024) {
+        this.safemeds.checkError.set('Please choose photos smaller than 4 MB each.');
+        continue;
       }
-    };
-    reader.readAsDataURL(file);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx > -1) {
+          this.pendingPhotos.update((list) => {
+            if (list.length >= 3) return list;
+            return [
+              ...list,
+              {
+                id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                preview: dataUrl,
+                base64: dataUrl.slice(commaIdx + 1),
+                mimeType: file.type || 'image/jpeg',
+                name: file.name
+              }
+            ];
+          });
+          this.safemeds.checkError.set(null);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+    input.value = '';
+  }
+
+  removePhoto(id: string): void {
+    this.pendingPhotos.update((list) => list.filter((p) => p.id !== id));
   }
 
   clearPhoto(): void {
-    this.pendingImageBase64.set(null);
-    this.pendingImagePreview.set(null);
-    this.pendingImageName.set(null);
+    this.pendingPhotos.set([]);
+  }
+
+  onAddMorePhotosFromVerdict(): void {
+    this.stopSpeak();
+    this.showSignals.set(false);
+    this.safemeds.checkPhase.set('idle');
   }
 
   onSubmit(): void {
     this.stopSpeak();
     this.showSignals.set(false);
     this.resultLang.set('en');
-    const b64 = this.pendingImageBase64();
-    const imagePayload = b64
-      ? {
-          imageBase64: b64,
-          imageMimeType: this.pendingImageMime(),
-          imageName: this.pendingImageName() || 'label.jpg'
-        }
-      : undefined;
+    const photos = this.pendingPhotos();
+    const imagePayload =
+      photos.length > 0
+        ? {
+            images: photos.map((p) => ({
+              imageBase64: p.base64,
+              imageMimeType: p.mimeType,
+              imageName: p.name || 'label.jpg'
+            }))
+          }
+        : undefined;
     void this.safemeds.checkIdentifier(undefined, imagePayload);
   }
 

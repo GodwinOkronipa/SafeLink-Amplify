@@ -181,10 +181,10 @@ function readJsonBody(req) {
     req.on('data', (chunk) => {
       if (rejected) return;
       bytes += Buffer.byteLength(chunk);
-      if (bytes > 6e6) {
+      if (bytes > 12e6) {
         rejected = true;
         req.destroy();
-        reject(new Error('Request payload too large (max 6 MB)'));
+        reject(new Error('Request payload too large (max 12 MB)'));
         return;
       }
       raw += chunk;
@@ -417,32 +417,58 @@ export async function handleSafeMedsApiRequest(req, res) {
     const body = await readJsonBody(req);
     const condition = body?.condition || 'heart';
     const location = String(body?.location || '').trim().slice(0, 80);
+    const incomingImages = Array.isArray(body?.images) && body.images.length > 0 ? body.images.slice(0, 3) : null;
+    const hasPhotos = Boolean(incomingImages || body?.imageBase64);
     let effectiveInput = String(body?.identifier || '').trim();
     const agentResult = await runBedrockSafetyAgent({
       query: effectiveInput,
       condition,
       location,
+      images: incomingImages,
       imageBase64: body?.imageBase64 || null,
       imageMimeType: body?.imageMimeType || 'image/jpeg'
     });
     let visionData = null;
     if (agentResult?.usedBedrock) {
-      effectiveInput = effectiveInput || agentResult.extractedName;
+      if ((agentResult.photoQuality === 'blurry' || agentResult.photoQuality === 'no_medicine') && !effectiveInput) {
+        sendJson(res, 422, {
+          ok: false,
+          photoIssue: agentResult.photoQuality,
+          error:
+            agentResult.photoIssueMessage ||
+            (agentResult.photoQuality === 'no_medicine'
+              ? 'We could not spot a medicine in this photo. Place the pack on a flat surface and snap the label, or type the name instead.'
+              : 'This photo looks blurry or too dark. Move into brighter light and snap a clearer photo, or type the name instead.')
+        });
+        return true;
+      }
+      effectiveInput = effectiveInput || agentResult.extractedName || '';
       visionData = {
-        usedVisionAi: Boolean(body?.imageBase64),
+        usedVisionAi: hasPhotos,
+        photoQuality: agentResult.photoQuality || 'clear',
+        photoIssueMessage: agentResult.photoIssueMessage || null,
         fdaRegNumber: agentResult.fdaRegNumber,
         activeIngredients: agentResult.activeIngredients,
         visualWarnings: agentResult.visualWarnings,
         note: 'Verified with the SafeMeds Amazon Bedrock Safety Agent.'
       };
-    } else if (body?.imageBase64) {
+    } else if (hasPhotos) {
       visionData = await analyzeMedicinePhoto({
+        images: incomingImages,
         imageBase64: body.imageBase64,
         imageMimeType: body.imageMimeType,
         imageName: body.imageName,
         userHint: effectiveInput
       });
-      effectiveInput = effectiveInput || visionData.extractedName;
+      if ((visionData.photoQuality === 'blurry' || visionData.photoQuality === 'no_medicine') && !effectiveInput) {
+        sendJson(res, 422, {
+          ok: false,
+          photoIssue: visionData.photoQuality,
+          error: visionData.photoIssueMessage || 'We could not read the medicine label clearly. Please retake a clearer photo or type the name.'
+        });
+        return true;
+      }
+      effectiveInput = effectiveInput || visionData.extractedName || '';
     }
     const webSearch =
       agentResult?.webSearch ||
@@ -459,6 +485,8 @@ export async function handleSafeMedsApiRequest(req, res) {
     }
     result.webSearchResults = webSearch?.results || [];
     result.drugReference = webSearch?.drugReference || null;
+    result.photoQuality = visionData?.photoQuality || 'clear';
+    result.photoIssueMessage = visionData?.photoIssueMessage || null;
     if (agentResult?.usedBedrock) {
       result.agentMode = 'amazon-bedrock';
       result.agentTrace = agentResult.trace;
@@ -504,12 +532,15 @@ export async function handleSafeMedsApiRequest(req, res) {
       res.write(`${JSON.stringify(obj)}\n`);
     };
 
+    const incomingImages = Array.isArray(body?.images) && body.images.length > 0 ? body.images.slice(0, 3) : null;
+    const hasPhotos = Boolean(incomingImages || body?.imageBase64);
     let effectiveInput = String(body?.identifier || '').trim();
     const agentTrace = [];
     const agentResult = await runBedrockSafetyAgent({
       query: effectiveInput,
       condition,
       location,
+      images: incomingImages,
       imageBase64: body?.imageBase64 || null,
       imageMimeType: body?.imageMimeType || 'image/jpeg',
       onToolStep: (step) => {
@@ -519,25 +550,54 @@ export async function handleSafeMedsApiRequest(req, res) {
 
     let visionData = null;
     if (agentResult?.usedBedrock) {
+      if ((agentResult.photoQuality === 'blurry' || agentResult.photoQuality === 'no_medicine') && !effectiveInput) {
+        emit({
+          stage: 'validate',
+          status: 'error',
+          photoIssue: agentResult.photoQuality,
+          error:
+            agentResult.photoIssueMessage ||
+            (agentResult.photoQuality === 'no_medicine'
+              ? 'We could not spot a medicine in this photo. Place the pack on a flat surface and snap the label, or type the name instead.'
+              : 'This photo looks blurry or too dark. Move into brighter light and snap a clearer photo, or type the name instead.')
+        });
+        res.end();
+        return true;
+      }
       if (!effectiveInput) {
-        effectiveInput = agentResult.extractedName || 'Scanned Medicine';
+        effectiveInput = agentResult.extractedName || '';
       }
       visionData = {
-        usedVisionAi: Boolean(body?.imageBase64),
+        usedVisionAi: hasPhotos,
+        photoQuality: agentResult.photoQuality || 'clear',
+        photoIssueMessage: agentResult.photoIssueMessage || null,
         fdaRegNumber: agentResult.fdaRegNumber,
         activeIngredients: agentResult.activeIngredients,
         visualWarnings: agentResult.visualWarnings,
         note: 'Verified with the SafeMeds Amazon Bedrock Safety Agent.'
       };
-    } else if (body?.imageBase64) {
+    } else if (hasPhotos) {
       visionData = await analyzeMedicinePhoto({
+        images: incomingImages,
         imageBase64: body.imageBase64,
         imageMimeType: body.imageMimeType,
         imageName: body.imageName,
         userHint: effectiveInput
       });
+      if ((visionData.photoQuality === 'blurry' || visionData.photoQuality === 'no_medicine') && !effectiveInput) {
+        emit({
+          stage: 'validate',
+          status: 'error',
+          photoIssue: visionData.photoQuality,
+          error:
+            visionData.photoIssueMessage ||
+            'We could not read the medicine label clearly. Please retake a clearer photo or type the name.'
+        });
+        res.end();
+        return true;
+      }
       if (!effectiveInput) {
-        effectiveInput = visionData.extractedName || 'Uploaded Medicine Label';
+        effectiveInput = visionData.extractedName || '';
       }
     }
 
@@ -624,6 +684,8 @@ export async function handleSafeMedsApiRequest(req, res) {
       manufacturer: existing?.manufacturer || visionData?.manufacturer || null,
       batchNumber: existing?.batchNumber || visionData?.batchNumber || null,
       visionNote: visionData?.note || null,
+      photoQuality: visionData?.photoQuality || 'clear',
+      photoIssueMessage: visionData?.photoIssueMessage || null,
       visualContext: agentResult?.visualContext || null,
       drugClassAdvice: agentResult?.drugClassAdvice || null,
       communityReports: existing ? safeMedsStore.getRecentReportsForIndicator(existing.id, 4) : [],

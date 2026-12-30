@@ -263,6 +263,7 @@ export async function runBedrockSafetyAgent({
   query,
   condition = 'heart',
   location = '',
+  images = null,
   imageBase64 = null,
   imageMimeType = 'image/jpeg',
   onToolStep = null
@@ -294,29 +295,42 @@ export async function runBedrockSafetyAgent({
     '3. Always call inspect_label_heuristics to evaluate FDA/SD or FDA/HD registration cues and risk keywords.',
     '4. Always call check_condition_interactions for the patient condition.',
     '5. Always call find_verified_partners so the family has nearby licensed pharmacies in their area.',
+    'Photo Quality & Error Reasoning Rules:',
+    '- If one or more photos are attached, check photo quality FIRST before guessing:',
+    '  * If the photo is too blurry, dark, cropped, or unreadable to tell what the medicine is (and no product name was typed), set "photoQuality": "blurry" and explain kindly how to retake a clearer photo.',
+    '  * If the photo does NOT show any medicine, herbal bottle, blister pack, or medical label (e.g., a random object, face, floor, food) and no product name was typed, set "photoQuality": "no_medicine" and politely explain no medicine was seen.',
+    '  * If you can read the front of the pack, but the expiry date or Ghana FDA code is not visible, set "photoQuality": "needs_back_label" and invite the user to add a photo of the back label.',
+    '  * Otherwise set "photoQuality": "clear".',
     'Clinical & Asymmetric Safety Rules:',
     '- NEVER declare a medicine "100% safe" or clear it from a photo or FDA format alone. A false negative (calling a harmful or fake drug safe) can be fatal; erring on the side of caution is protective.',
     '- Understand what the drug actually is and advise the patient directly: even a genuine FDA-registered drug (like diclofenac, ibuprofen, or steroids) can be dangerous for Heart & BP, Kidney, or Pregnancy patients.',
     '- When lookup_community_alerts returns recentReports or reportCount > 0, explicitly summarize what other Ghanaians/pharmacists reported so the user understands WHY people flagged it.',
     '- Never diagnose diseases or claim laboratory chemical authentication from a photo. Be calm, warm, direct, and easy for an elderly reader to understand.',
     'End with a concise JSON object (no markdown fences) containing:',
-    '{"extractedName": string, "fdaRegNumber": string|null, "activeIngredients": string|null, "visualContext": string|null, "drugClassAdvice": string|null, "agentSummary": string, "nextStep": string, "visualWarnings": string[]}'
+    '{"photoQuality": "clear"|"blurry"|"no_medicine"|"needs_back_label", "photoIssueMessage": string|null, "extractedName": string|null, "fdaRegNumber": string|null, "activeIngredients": string|null, "visualContext": string|null, "drugClassAdvice": string|null, "agentSummary": string, "nextStep": string, "visualWarnings": string[]}'
   ].join('\n');
 
   const userContent = [];
-  if (imageBase64) {
-    const cleanB64 = String(imageBase64).replace(/^data:[^;]+;base64,/, '');
+  const photoList = Array.isArray(images) && images.length > 0
+    ? images.slice(0, 3)
+    : imageBase64
+      ? [{ imageBase64, imageMimeType }]
+      : [];
+
+  for (const img of photoList) {
+    const cleanB64 = String(img?.imageBase64 || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (!cleanB64) continue;
     userContent.push({
       image: {
-        format: mapImageFormat(imageMimeType),
+        format: mapImageFormat(img?.imageMimeType || imageMimeType),
         source: { bytes: Buffer.from(cleanB64, 'base64') }
       }
     });
   }
   userContent.push({
     text: query
-      ? `Investigate this medicine for a ${condMeta.label} patient: "${query}".`
-      : `Read the attached medicine packaging photo and investigate its safety for a ${condMeta.label} patient.`
+      ? `Investigate this medicine for a ${condMeta.label} patient: "${query}".${photoList.length > 0 ? ` (${photoList.length} packaging photo(s) attached.)` : ''}`
+      : `Inspect the ${photoList.length} attached packaging photo(s) carefully. First check whether the photo is clear and actually shows a medicine/herbal product, then investigate its safety for a ${condMeta.label} patient.`
   });
 
   const messages = [{ role: 'user', content: userContent }];
@@ -413,7 +427,11 @@ export async function runBedrockSafetyAgent({
       usedBedrock: true,
       modelId: status.modelId,
       region: status.region,
-      extractedName: parsed?.extractedName ? String(parsed.extractedName).trim() : query || 'Scanned Medicine',
+      photoQuality: ['clear', 'blurry', 'no_medicine', 'needs_back_label'].includes(parsed?.photoQuality)
+        ? parsed.photoQuality
+        : 'clear',
+      photoIssueMessage: parsed?.photoIssueMessage ? String(parsed.photoIssueMessage).trim() : null,
+      extractedName: parsed?.extractedName ? String(parsed.extractedName).trim() : query || null,
       fdaRegNumber: parsed?.fdaRegNumber ? String(parsed.fdaRegNumber).trim() : context.fdaRegNumber,
       activeIngredients: parsed?.activeIngredients ? String(parsed.activeIngredients).trim() : null,
       visualContext: parsed?.visualContext ? String(parsed.visualContext).trim() : null,

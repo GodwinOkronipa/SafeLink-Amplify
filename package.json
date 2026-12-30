@@ -11,6 +11,7 @@
     "dev:server": "tsx watch server.ts",
     "dev:client": "ng serve --proxy-config proxy.conf.json",
     "build": "node scripts/build.mjs",
+    "benchmark": "node scripts/safety-benchmark.mjs",
     "watch": "ng build --watch --configuration development"
   },
   "dependencies": {
@@ -24,7 +25,7 @@
     "@angular/router": "^19.2.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1197.0",
-    "@google/genai": "^2.4.0",
+    "@aws-sdk/client-textract": "^3.700.0",
     "express": "^4.21.2",
     "pg": "^8.23.1",
     "rxjs": "~7.8.0",

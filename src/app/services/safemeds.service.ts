@@ -26,7 +26,7 @@ function createInitialStages(): CheckStageItem[] {
     { key: 'reports', label: 'Checking community warnings', status: 'pending' },
     { key: 'web_search', label: 'Checking Ghana news & FDA alerts', status: 'pending' },
     { key: 'intelligence', label: 'Checking what it means for your health', status: 'pending' },
-    { key: 'assessment', label: 'Finding trusted pharmacies near you', status: 'pending' }
+    { key: 'assessment', label: 'Preparing your safety verdict', status: 'pending' }
   ];
 }
 
@@ -71,6 +71,7 @@ export class SafeMedsService {
   readonly checkStages = signal<CheckStageItem[]>(createInitialStages());
   readonly isChecking = computed(() => this.checkPhase() === 'checking');
   readonly checkError = signal<string | null>(null);
+  readonly checkPhotoIssue = signal<'blurry' | 'no_medicine' | null>(null);
   readonly checkResult = signal<MedicineCheckResult | null>(null);
 
   // Session-only in-memory recent checks
@@ -343,18 +344,41 @@ export class SafeMedsService {
 
   async checkIdentifier(
     rawValue?: string,
-    imagePayload?: { imageBase64: string; imageMimeType: string; imageName: string }
+    imagePayload?: {
+      imageBase64?: string;
+      imageMimeType?: string;
+      imageName?: string;
+      images?: { imageBase64: string; imageMimeType: string; imageName: string }[];
+    }
   ): Promise<void> {
     const query = (rawValue ?? this.checkInput()).trim();
-    if (!query && !imagePayload?.imageBase64) {
-      this.checkError.set('Enter a medicine name, herbal product, Ghana FDA number, or upload a label photo.');
+    const attachedPhotos =
+      imagePayload?.images && imagePayload.images.length > 0
+        ? imagePayload.images.slice(0, 3)
+        : imagePayload?.imageBase64
+          ? [
+              {
+                imageBase64: imagePayload.imageBase64,
+                imageMimeType: imagePayload.imageMimeType || 'image/jpeg',
+                imageName: imagePayload.imageName || 'medicine-photo.jpg'
+              }
+            ]
+          : [];
+
+    if (!query && attachedPhotos.length === 0) {
+      this.checkError.set('Snap a photo of the medicine, or type a medicine name or Ghana FDA number.');
       return;
     }
 
-    const displayQuery = query || `Photo: ${imagePayload?.imageName || 'Medicine label'}`;
+    const displayQuery =
+      query ||
+      (attachedPhotos.length > 1
+        ? `${attachedPhotos.length} Medicine Photos`
+        : `Photo: ${attachedPhotos[0]?.imageName || 'Medicine label'}`);
     this.checkInput.set(query);
     this.activeCheckedQuery.set(displayQuery);
     this.checkError.set(null);
+    this.checkPhotoIssue.set(null);
     this.checkResult.set(null);
     this.checkPhase.set('checking');
     this.checkStages.set([
@@ -362,7 +386,7 @@ export class SafeMedsService {
       { key: 'reports', label: 'Checking community warnings', status: 'pending' },
       { key: 'web_search', label: 'Checking Ghana news & FDA alerts', status: 'pending' },
       { key: 'intelligence', label: 'Checking what it means for your health', status: 'pending' },
-      { key: 'assessment', label: 'Finding trusted pharmacies near you', status: 'pending' }
+      { key: 'assessment', label: 'Preparing your safety verdict', status: 'pending' }
     ]);
 
     if (typeof window !== 'undefined') {
@@ -377,7 +401,14 @@ export class SafeMedsService {
           identifier: query,
           condition: this.selectedCondition(),
           location: this.selectedLocation(),
-          ...(imagePayload || {})
+          ...(attachedPhotos.length > 0
+            ? {
+                images: attachedPhotos,
+                imageBase64: attachedPhotos[0].imageBase64,
+                imageMimeType: attachedPhotos[0].imageMimeType,
+                imageName: attachedPhotos[0].imageName
+              }
+            : {})
         })
       });
 
@@ -405,11 +436,13 @@ export class SafeMedsService {
             status: 'done' | 'error';
             detail?: string;
             error?: string;
+            photoIssue?: 'blurry' | 'no_medicine';
             result?: MedicineCheckResult;
           };
 
           if (event.status === 'error') {
             this.updateStage(event.stage, 'error', event.error);
+            this.checkPhotoIssue.set(event.photoIssue || null);
             this.checkError.set(event.error || 'Unable to complete the safety check.');
             this.checkPhase.set('error');
             return;
