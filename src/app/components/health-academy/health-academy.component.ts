@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { SafeMedsService } from '../../services/safemeds.service';
 import { AcademyLesson } from '../../models/safemeds.model';
 
@@ -12,17 +12,18 @@ import { AcademyLesson } from '../../models/safemeds.model';
     }
 
     .ha-page {
-      max-width: 1020px;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
+      padding: 1.5rem 1.25rem 4rem;
       display: grid;
-      gap: 1.85rem;
+      gap: 1.35rem;
+      box-sizing: border-box;
     }
 
     .ha-header {
-      max-width: 740px;
       display: grid;
-      gap: 0.7rem;
+      gap: 0.45rem;
+      max-width: 680px;
     }
 
     .ha-eyebrow {
@@ -37,191 +38,356 @@ import { AcademyLesson } from '../../models/safemeds.model';
     .ha-title {
       margin: 0;
       font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-size: clamp(1.85rem, 4.2vw, 2.75rem);
       font-weight: 600;
       line-height: 1.12;
       letter-spacing: -0.02em;
-      color: var(--text-primary, #13231f);
+      color: var(--text-primary);
     }
 
     .ha-lead {
       margin: 0;
-      font-size: 1.0625rem;
-      line-height: 1.65;
-      color: var(--text-secondary, #435751);
+      font-size: 1rem;
+      line-height: 1.58;
+      color: var(--text-secondary);
     }
 
-    .ha-toolbar {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
+    /* Language + Slim Progress Card */
+    .ha-control-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 18px;
       padding: 1rem 1.15rem;
+      display: grid;
+      gap: 0.85rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .ha-control-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.14));
+      gap: 0.65rem;
     }
 
-    .ha-lang-group {
-      display: flex;
+    .ha-control-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .ha-lang-pills {
+      display: inline-flex;
+      gap: 0.35rem;
       flex-wrap: wrap;
-      gap: 0.5rem;
     }
 
     .ha-lang-btn {
-      min-height: 50px;
-      padding: 0.6rem 1.15rem;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-strong, #c2d0c8);
-      background: var(--bg-page, #faf8f4);
-      color: var(--text-primary, #13231f);
+      min-height: 40px;
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-inset);
+      color: var(--text-primary);
       font-family: inherit;
-      font-size: 0.98rem;
-      font-weight: 600;
+      font-size: 0.88rem;
+      font-weight: 700;
       cursor: pointer;
-      transition: background-color 150ms ease, border-color 150ms ease;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
     }
 
     .ha-lang-btn.is-selected {
       background: var(--btn-primary-bg);
-      border-color: var(--accent-fg);
-      color: #ffffff;
-    }
-
-    .ha-progress-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.65rem;
-      padding: 0.6rem 1rem;
-      border-radius: 12px;
-      background: var(--state-safe-bg, #ecf8f3);
-      border: 1px solid var(--state-safe-border, #a7dec8);
-      color: var(--state-safe-fg, #0b5a44);
-      font-size: 0.98rem;
-      font-weight: 600;
-    }
-
-    .ha-progress-badge strong {
-      font-size: 1.2rem;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .ha-list {
-      display: grid;
-      gap: 1.25rem;
-    }
-
-    .ha-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1.5px solid var(--border-hairline, #dde5e0);
-      border-radius: 20px;
-      padding: 1.65rem;
-      display: grid;
-      gap: 1rem;
-      box-shadow: var(--shadow-subtle, 0 10px 28px -18px rgba(13, 74, 62, 0.14));
-    }
-
-    .ha-card.is-done {
-      border-color: var(--state-safe-border, #a7dec8);
-    }
-
-    .ha-card-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-    }
-
-    .ha-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.55rem;
-      font-size: 0.94rem;
-      color: var(--text-muted, #5c716b);
-      font-weight: 500;
-    }
-
-    .ha-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      background: var(--bg-muted, #f1f5f2);
-      border: 1px solid var(--border-strong, #c2d0c8);
-      font-family: var(--font-mono, monospace);
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--accent-fg);
-    }
-
-    .ha-done-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      background: var(--state-safe-bg, #ecf8f3);
-      border: 1px solid var(--state-safe-border, #a7dec8);
-      color: var(--state-safe-fg, #0b5a44);
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-
-    .ha-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 50px;
-      padding: 0.65rem 1.35rem;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-accent);
-      background: var(--bg-surface, #ffffff);
-      color: var(--accent-fg);
-      font-family: inherit;
-      font-size: 0.98rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
-    }
-
-    .ha-btn:hover {
-      background: var(--btn-primary-bg);
+      border-color: var(--btn-primary-bg);
       color: var(--btn-primary-fg);
     }
 
-    .ha-card-title {
-      margin: 0;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: 1.55rem;
-      font-weight: 600;
-      line-height: 1.24;
-      color: var(--text-primary, #13231f);
-    }
-
-    .ha-card-desc {
-      margin: 0;
-      font-size: 1.04rem;
-      line-height: 1.6;
-      color: var(--text-secondary, #435751);
-    }
-
-    .ha-local-box {
-      background: var(--state-info-bg, #eef6f3);
-      border: 1px solid var(--state-info-border, #bddbd1);
-      border-radius: 14px;
-      padding: 1.1rem 1.25rem;
+    .ha-prog-wrap {
       display: grid;
       gap: 0.35rem;
     }
 
-    .ha-kicker {
-      font-size: 0.8rem;
+    .ha-prog-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
       font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .ha-prog-row strong {
+      color: var(--accent-fg);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ha-prog-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      overflow: hidden;
+    }
+
+    .ha-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--btn-primary-bg);
+      transition: width 300ms ease;
+    }
+
+    /* 10-Second Visual Shop Cheat Sheet */
+    .ha-cheatsheet {
+      background: var(--state-safe-bg);
+      border: 1.5px solid var(--state-safe-border);
+      border-radius: 18px;
+      padding: 1rem 1.15rem;
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    .ha-cheatsheet-kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--state-safe-fg);
+    }
+
+    .ha-cheat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .ha-cheat-tile {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 13px;
+      padding: 0.7rem 0.6rem;
+      text-align: center;
+      display: grid;
+      gap: 0.15rem;
+    }
+
+    .ha-cheat-tile strong {
+      font-family: var(--font-mono, monospace);
+      font-size: 0.96rem;
+      color: var(--accent-fg);
+    }
+
+    .ha-cheat-tile span {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.25;
+    }
+
+    /* Illustrated Guide Row Cards */
+    .ha-guide-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .ha-guide-row {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.95rem 1rem;
+      border-radius: 18px;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow-subtle);
+      transition: transform 140ms ease, border-color 140ms ease;
+    }
+
+    .ha-guide-row:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-accent);
+    }
+
+    .ha-guide-row.is-done {
+      border-color: var(--state-safe-border);
+    }
+
+    .ha-guide-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: var(--state-safe-bg);
+      border: 1.5px solid var(--state-safe-border);
+      color: var(--accent-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ha-guide-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .ha-guide-body {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .ha-guide-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+
+    .ha-guide-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .ha-audience-pill {
+      padding: 0.12rem 0.55rem;
+      border-radius: 999px;
+      background: var(--state-info-bg);
+      border: 1px solid var(--state-info-border);
+      color: var(--state-info-fg);
+      font-weight: 700;
+    }
+
+    .ha-done-mark {
+      color: var(--state-safe-fg);
+      font-weight: 800;
+    }
+
+    .ha-guide-cta {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Warm Camera Scanner Bridge */
+    .ha-scan-bridge {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 18px;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+    }
+
+    .ha-scan-bridge strong {
+      display: block;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .ha-scan-bridge span {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    /* Focused Distraction-Free Reader View */
+    .ha-reader {
+      display: grid;
+      gap: 1.15rem;
+    }
+
+    .ha-reader-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .ha-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--accent-fg);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ha-reader-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 20px;
+      padding: 1.45rem 1.5rem;
+      display: grid;
+      gap: 0.95rem;
+      box-shadow: var(--shadow-subtle);
+    }
+
+    .ha-reader-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .ha-listen-btn {
+      min-height: 40px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-accent);
+      background: var(--state-safe-bg);
+      color: var(--accent-fg);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ha-reader-title {
+      margin: 0;
+      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+      font-size: clamp(1.45rem, 3.4vw, 2rem);
+      font-weight: 600;
+      line-height: 1.22;
+      color: var(--text-primary);
+    }
+
+    .ha-local-box {
+      background: var(--state-info-bg);
+      border: 1px solid var(--state-info-border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .ha-kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent-fg);
@@ -229,324 +395,473 @@ import { AcademyLesson } from '../../models/safemeds.model';
 
     .ha-local-box p {
       margin: 0;
-      font-size: 1.04rem;
-      line-height: 1.6;
-      color: var(--text-primary, #13231f);
+      font-size: 1rem;
+      line-height: 1.58;
+      color: var(--text-primary);
     }
 
-    .ha-expanded {
-      border-top: 1px solid var(--border-hairline, #dde5e0);
-      padding-top: 1.25rem;
+    /* Interactive Tap-to-Check Habits */
+    .ha-habit-list {
       display: grid;
-      gap: 1.25rem;
+      gap: 0.55rem;
     }
 
-    .ha-expanded h3 {
-      margin: 0;
-      font-size: 1.12rem;
-      font-weight: 700;
-      color: var(--text-primary, #13231f);
+    .ha-habit-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.8rem 0.95rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-inset);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.48;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
     }
 
-    .ha-checklist {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 0.65rem;
+    .ha-habit-btn.is-checked {
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-border);
+      color: var(--state-safe-fg);
+      font-weight: 600;
     }
 
-    .ha-checklist li {
-      position: relative;
-      padding-left: 1.85rem;
-      font-size: 1.02rem;
-      line-height: 1.55;
-      color: var(--text-primary, #13231f);
-    }
-
-    .ha-checklist li::before {
-      content: '✓';
-      position: absolute;
-      left: 0;
-      top: 0.05rem;
-      width: 1.35rem;
-      height: 1.35rem;
+    .ha-habit-dot {
+      width: 22px;
+      height: 22px;
       border-radius: 999px;
-      background: var(--state-safe-bg, #ecf8f3);
-      color: var(--state-safe-fg, #0b5a44);
-      font-size: 0.82rem;
-      font-weight: 800;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
     }
 
-    .ha-quiz {
-      background: var(--bg-inset, #f6f8f6);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 1.35rem;
+    .ha-habit-btn.is-checked .ha-habit-dot {
+      background: var(--btn-primary-bg);
+      border-color: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+    }
+
+    /* Scenario Quiz Card */
+    .ha-quiz-card {
+      background: var(--state-info-bg);
+      border: 1.5px solid var(--state-info-border);
+      border-radius: 20px;
+      padding: 1.35rem 1.45rem;
       display: grid;
-      gap: 0.9rem;
+      gap: 0.85rem;
     }
 
     .ha-quiz-q {
       margin: 0;
-      font-size: 1.06rem;
-      font-weight: 600;
-      line-height: 1.5;
-      color: var(--text-primary, #13231f);
+      font-size: 1.03rem;
+      font-weight: 700;
+      line-height: 1.48;
+      color: var(--text-primary);
     }
 
     .ha-quiz-opts {
       display: grid;
-      gap: 0.65rem;
+      gap: 0.55rem;
     }
 
     .ha-quiz-btn {
       width: 100%;
-      min-height: 54px;
-      padding: 0.85rem 1.1rem;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-strong, #c2d0c8);
-      background: var(--bg-surface, #ffffff);
-      color: var(--text-primary, #13231f);
+      min-height: 50px;
+      padding: 0.8rem 1rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       text-align: left;
       font-family: inherit;
-      font-size: 1rem;
-      font-weight: 500;
-      line-height: 1.45;
+      font-size: 0.96rem;
+      font-weight: 600;
+      line-height: 1.42;
       cursor: pointer;
-      transition: border-color 150ms ease, background-color 150ms ease;
     }
 
     .ha-quiz-btn:hover {
-      border-color: var(--accent-fg);
+      border-color: var(--border-accent);
     }
 
     .ha-quiz-btn.is-correct {
-      background: var(--state-safe-bg, #ecf8f3);
-      border-color: var(--state-safe-fg, #0b5a44);
-      color: var(--state-safe-fg, #0b5a44);
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-fg);
+      color: var(--state-safe-fg);
       font-weight: 700;
     }
 
     .ha-quiz-btn.is-wrong {
-      background: var(--state-danger-bg, #fdf2f2);
-      border-color: var(--state-danger-fg, #a61e22);
-      color: var(--state-danger-fg, #a61e22);
+      background: var(--state-danger-bg);
+      border-color: var(--state-danger-fg);
+      color: var(--state-danger-fg);
       font-weight: 700;
     }
 
     .ha-feedback {
       margin: 0;
-      padding: 0.9rem 1.05rem;
+      padding: 0.9rem 1rem;
       border-radius: 12px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      font-size: 0.98rem;
-      line-height: 1.55;
-      color: var(--text-primary, #13231f);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      font-size: 0.95rem;
+      line-height: 1.52;
+      color: var(--text-primary);
     }
 
-    .ha-mission {
-      background: var(--bg-muted, #f1f5f2);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 20px;
-      padding: 1.65rem;
-      display: grid;
-      gap: 0.75rem;
+    .ha-reader-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      justify-content: space-between;
     }
 
-    .ha-mission h2 {
-      margin: 0;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: 1.5rem;
-      color: var(--text-primary, #13231f);
+    .ha-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 1.25rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
     }
 
-    .ha-targets {
-      margin: 0.25rem 0 0;
-      padding-left: 1.25rem;
-      display: grid;
-      gap: 0.45rem;
-      font-size: 1rem;
-      color: var(--text-secondary, #435751);
+    .ha-btn--primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
     }
 
-    @media (max-width: 640px) {
+    .ha-btn--outline {
+      background: var(--bg-surface);
+      color: var(--accent-fg);
+      border-color: var(--border-accent);
+    }
+
+    @media (max-width: 720px) {
       .ha-page {
-        padding: 1.25rem 1rem 3rem;
+        padding: 1.1rem 0.95rem 3rem;
       }
 
-      .ha-card {
-        padding: 1.25rem;
+      .ha-guide-list {
+        grid-template-columns: 1fr;
       }
 
-      .ha-lang-group {
-        width: 100%;
-      }
-
-      .ha-lang-btn {
-        flex: 1 1 auto;
-        text-align: center;
-      }
-
-      .ha-btn {
+      .ha-reader-actions .ha-btn,
+      .ha-scan-bridge .ha-btn {
         width: 100%;
       }
     }
   `],
   template: `
     <section class="ha-page" aria-labelledby="academy-page-title">
-      <header class="ha-header">
-        <p class="ha-eyebrow">Family medicine literacy · English · Twi · Eʋegbe</p>
-        <h1 id="academy-page-title" class="ha-title">SafeMeds Health Academy</h1>
-        <p class="ha-lead">
-          Calm, practical medicine-safety lessons built for heart and blood-pressure patients, older adults, and family caregivers across Ghana — available in English with Twi and Eʋegbe (Ewe) summaries.
-        </p>
-      </header>
+      @if (activeLesson(); as lesson) {
+        <!-- FOCUSED DISTRACTION-FREE READER VIEW -->
+        <div class="ha-reader">
+          <div class="ha-reader-nav">
+            <button type="button" class="ha-back-btn" (click)="closeLesson()">
+              &larr; All guides
+            </button>
+            <div class="ha-lang-pills" role="group" aria-label="Guide language">
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'en'" (click)="setLanguage('en')">EN</button>
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'twi'" (click)="setLanguage('twi')">Twi</button>
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'ewe'" (click)="setLanguage('ewe')">Ewe</button>
+            </div>
+          </div>
 
-      <div class="ha-toolbar">
-        <div class="ha-lang-group" role="group" aria-label="Select guide language">
-          <button
-            type="button"
-            class="ha-lang-btn"
-            [class.is-selected]="language() === 'en'"
-            (click)="language.set('en')"
-          >
-            English
-          </button>
-          <button
-            type="button"
-            class="ha-lang-btn"
-            [class.is-selected]="language() === 'twi'"
-            (click)="language.set('twi')"
-          >
-            English + Twi
-          </button>
-          <button
-            type="button"
-            class="ha-lang-btn"
-            [class.is-selected]="language() === 'ewe'"
-            (click)="language.set('ewe')"
-          >
-            English + Eʋegbe
-          </button>
-        </div>
+          <article class="ha-reader-card">
+            <div class="ha-reader-top">
+              <span class="ha-kicker">Guide 0{{ lesson.number }} &middot; {{ lesson.duration }} &middot; {{ lesson.audience }}</span>
+              @if (language() === 'en') {
+                <button type="button" class="ha-listen-btn" (click)="toggleSpeak(lesson)">
+                  {{ isSpeaking() ? 'Stop audio' : 'Listen' }}
+                </button>
+              }
+            </div>
 
-        <div class="ha-progress-badge" aria-live="polite">
-          <strong>{{ safemeds.academyCorrectCount() }} / {{ totalLessons() }}</strong>
-          <span>checks completed</span>
-        </div>
-      </div>
+            <h1 id="academy-page-title" class="ha-reader-title">{{ lesson.title }}</h1>
+            <p class="ha-lead">{{ lesson.summary }}</p>
 
-      @if (safemeds.academy(); as ac) {
-        <div class="ha-list">
-          @for (lesson of ac.lessons; track lesson.id) {
-            <article class="ha-card" [class.is-done]="isLessonDone(lesson.id)">
-              <div class="ha-card-head">
-                <div class="ha-meta">
-                  <span class="ha-num">0{{ lesson.number }}</span>
-                  <span>{{ lesson.audience }}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{{ lesson.duration }}</span>
-                  @if (isLessonDone(lesson.id)) {
-                    <span class="ha-done-pill">✓ Completed</span>
-                  }
-                </div>
+            @if (language() !== 'en') {
+              <div class="ha-local-box">
+                <span class="ha-kicker">{{ language() === 'ewe' ? 'Eʋegbe summary' : 'Twi summary' }}</span>
+                <p>{{ language() === 'ewe' ? lesson.localGuides.ewe : lesson.localGuides.twi }}</p>
+              </div>
+            }
+          </article>
+
+          <!-- Interactive Tap-to-Check Habits -->
+          <section class="ha-reader-card" aria-label="Family safety habits">
+            <span class="ha-kicker">Tap to check off your family habits</span>
+            <div class="ha-habit-list">
+              @for (point of lesson.checklist; track point; let hIdx = $index) {
                 <button
                   type="button"
-                  class="ha-btn"
-                  (click)="toggleExpand(lesson.id)"
-                  [attr.aria-expanded]="expandedId() === lesson.id"
+                  class="ha-habit-btn"
+                  [class.is-checked]="isHabitChecked(lesson.id, hIdx)"
+                  (click)="toggleHabit(lesson.id, hIdx)"
                 >
-                  {{ expandedId() === lesson.id ? 'Close guide' : 'Read guide' }}
+                  <span class="ha-habit-dot" aria-hidden="true">{{ isHabitChecked(lesson.id, hIdx) ? '✓' : '' }}</span>
+                  <span>{{ point }}</span>
                 </button>
-              </div>
-
-              <h2 class="ha-card-title">{{ lesson.title }}</h2>
-              <p class="ha-card-desc">{{ lesson.summary }}</p>
-
-              @if (language() !== 'en') {
-                <div class="ha-local-box">
-                  <span class="ha-kicker">
-                    {{ language() === 'ewe' ? 'Eʋegbe summary' : 'Twi summary' }}
-                  </span>
-                  <p>{{ language() === 'ewe' ? lesson.localGuides.ewe : lesson.localGuides.twi }}</p>
-                </div>
               }
+            </div>
+          </section>
 
-              @if (expandedId() === lesson.id) {
-                <div class="ha-expanded">
-                  <div>
-                    <h3>Key steps to protect your family</h3>
-                    <ul class="ha-checklist">
-                      @for (point of lesson.checklist; track point) {
-                        <li>{{ point }}</li>
-                      }
-                    </ul>
-                  </div>
-
-                  <div class="ha-quiz">
-                    <span class="ha-kicker">Real-life scenario check</span>
-                    <p class="ha-quiz-q">{{ lesson.quiz.question }}</p>
-
-                    <div class="ha-quiz-opts">
-                      @for (opt of lesson.quiz.options; track opt; let idx = $index) {
-                        <button
-                          type="button"
-                          class="ha-quiz-btn"
-                          [class.is-correct]="selectedChoice(lesson.id) === idx && idx === lesson.quiz.correctIndex"
-                          [class.is-wrong]="selectedChoice(lesson.id) === idx && idx !== lesson.quiz.correctIndex"
-                          (click)="answerQuiz(lesson, idx)"
-                        >
-                          {{ opt }}
-                        </button>
-                      }
-                    </div>
-
-                    @if (selectedChoice(lesson.id) !== null) {
-                      <p class="ha-feedback" role="status">
-                        <strong>
-                          {{ selectedChoice(lesson.id) === lesson.quiz.correctIndex ? 'Correct:' : 'Helpful note:' }}
-                        </strong>
-                        {{ lesson.quiz.explanation }}
-                      </p>
-                    }
-                  </div>
-                </div>
+          <!-- 1-Question Scenario Check -->
+          <section class="ha-quiz-card" aria-label="Scenario check">
+            <span class="ha-kicker">What would you do?</span>
+            <p class="ha-quiz-q">{{ lesson.quiz.question }}</p>
+            <div class="ha-quiz-opts">
+              @for (opt of lesson.quiz.options; track opt; let idx = $index) {
+                <button
+                  type="button"
+                  class="ha-quiz-btn"
+                  [class.is-correct]="selectedChoice(lesson.id) === idx && idx === lesson.quiz.correctIndex"
+                  [class.is-wrong]="selectedChoice(lesson.id) === idx && idx !== lesson.quiz.correctIndex"
+                  (click)="answerQuiz(lesson, idx)"
+                >
+                  {{ opt }}
+                </button>
               }
-            </article>
-          }
+            </div>
+            @if (selectedChoice(lesson.id) !== null) {
+              <p class="ha-feedback" role="status">
+                <strong>{{ selectedChoice(lesson.id) === lesson.quiz.correctIndex ? '✓ Great instinct:' : 'Helpful tip:' }}</strong>
+                {{ lesson.quiz.explanation }}
+              </p>
+            }
+          </section>
+
+          <div class="ha-reader-actions">
+            <a
+              class="ha-btn ha-btn--outline"
+              [href]="buildWhatsAppLessonUrl(lesson)"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Share guide on WhatsApp &nearr;
+            </a>
+            <button type="button" class="ha-btn ha-btn--primary" (click)="openNextLesson(lesson.id)">
+              Next guide &rarr;
+            </button>
+          </div>
+        </div>
+      } @else {
+        <!-- ILLUSTRATED GUIDE DIRECTORY VIEW -->
+        <header class="ha-header">
+          <p class="ha-eyebrow">Family medicine literacy &middot; English &middot; Twi &middot; Eʋegbe</p>
+          <h1 id="academy-page-title" class="ha-title">SafeMeds Health Academy</h1>
+          <p class="ha-lead">
+            Short, calm medicine-safety guides for heart patients, older adults, and family caregivers across Ghana.
+          </p>
+        </header>
+
+        <div class="ha-control-card">
+          <div class="ha-control-top">
+            <span class="ha-control-label">Guide language</span>
+            <div class="ha-lang-pills" role="group" aria-label="Select guide language">
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'en'" (click)="setLanguage('en')">English</button>
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'twi'" (click)="setLanguage('twi')">+ Twi</button>
+              <button type="button" class="ha-lang-btn" [class.is-selected]="language() === 'ewe'" (click)="setLanguage('ewe')">+ Eʋegbe</button>
+            </div>
+          </div>
+
+          <div class="ha-prog-wrap" aria-live="polite">
+            <div class="ha-prog-row">
+              <span>Your family safety progress</span>
+              <strong>{{ safemeds.academyCorrectCount() }} / {{ totalLessons() }} done</strong>
+            </div>
+            <div class="ha-prog-track" aria-hidden="true">
+              <div class="ha-prog-fill" [style.width.%]="progressPercent()"></div>
+            </div>
+          </div>
         </div>
 
-        <section class="ha-mission" aria-label="Community health mission">
-          <h2>{{ ac.fellowshipAlignment.track }}</h2>
-          <p class="ha-lead">
-            Designed with families and chronic-care caregivers in {{ ac.fellowshipAlignment.pilotArea }}.
-          </p>
-          <ul class="ha-targets">
-            @for (target of ac.fellowshipAlignment.targets; track target) {
-              <li>{{ target }}</li>
-            }
-          </ul>
+        <!-- 10-Second Visual Shop Cheat Sheet -->
+        <section class="ha-cheatsheet" aria-label="10-second pharmacy shop cheat sheet">
+          <span class="ha-cheatsheet-kicker">10-Second Shop Cheat Sheet</span>
+          <div class="ha-cheat-grid">
+            <div class="ha-cheat-tile">
+              <strong>FDA/SD</strong>
+              <span>Orthodox drugs</span>
+            </div>
+            <div class="ha-cheat-tile">
+              <strong>FDA/HD</strong>
+              <span>Herbal drugs</span>
+            </div>
+            <div class="ha-cheat-tile">
+              <strong>Seal + EXP</strong>
+              <span>Intact &amp; valid</span>
+            </div>
+          </div>
         </section>
+
+        @if (safemeds.academy(); as ac) {
+          <div class="ha-guide-list">
+            @for (lesson of ac.lessons; track lesson.id; let idx = $index) {
+              <button
+                type="button"
+                class="ha-guide-row"
+                [class.is-done]="isLessonDone(lesson.id)"
+                (click)="openLesson(lesson.id)"
+              >
+                <span class="ha-guide-icon" aria-hidden="true">
+                  @if (idx % 4 === 0) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 20s-7-4.3-7-9.5A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7 2.9C19 15.7 12 20 12 20Z" />
+                      <path d="M7.5 12.5h2.5l1.2-2.5 1.8 4.5 1.2-2h2.3" stroke="var(--mint-accent, #22C58B)" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  } @else if (idx % 4 === 1) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="6.5" />
+                      <path d="M16 16l4 4" stroke-linecap="round" />
+                      <path d="M8.5 11l1.8 1.8L13.8 9" stroke="var(--mint-accent, #22C58B)" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  } @else if (idx % 4 === 2) {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" stroke="var(--mint-accent, #22C58B)" stroke-linecap="round" />
+                    </svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 11a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7c0 3.8-3.1 6.8-7 6.8H9.5L5 20.5V15a6.8 6.8 0 0 1-1-4Z" />
+                      <path d="M9 11h6M9 14h3.5" stroke="var(--mint-accent, #22C58B)" stroke-linecap="round" />
+                    </svg>
+                  }
+                </span>
+
+                <span class="ha-guide-body">
+                  <strong class="ha-guide-title">{{ lesson.title }}</strong>
+                  <span class="ha-guide-meta">
+                    <span class="ha-audience-pill">{{ lesson.audience }}</span>
+                    <span>{{ lesson.duration }}</span>
+                    @if (isLessonDone(lesson.id)) {
+                      <span class="ha-done-mark">&#10003; Done</span>
+                    }
+                  </span>
+                </span>
+
+                <span class="ha-guide-cta" aria-hidden="true">Read &rarr;</span>
+              </button>
+            }
+          </div>
+        }
+
+        <div class="ha-scan-bridge">
+          <div>
+            <strong>Have a medicine bottle or box in front of you?</strong>
+            <span>Snap a photo right now to check Ghana FDA alerts and health risks.</span>
+          </div>
+          <button type="button" class="ha-btn ha-btn--primary" (click)="safemeds.navigateTo('check')">
+            Open camera scanner &rarr;
+          </button>
+        </div>
       }
     </section>
   `
 })
-export class HealthAcademyComponent {
+export class HealthAcademyComponent implements OnDestroy {
   readonly safemeds = inject(SafeMedsService);
 
   readonly language = signal<'en' | 'ewe' | 'twi'>('en');
-  readonly expandedId = signal<string>('lesson-heart-otc');
+  readonly activeLessonId = signal<string | null>(null);
   readonly quizAnswers = signal<Record<string, number>>({});
+  readonly checkedHabits = signal<Set<string>>(new Set());
+  readonly isSpeaking = signal<boolean>(false);
 
   readonly totalLessons = computed(() => this.safemeds.academy()?.lessons.length ?? 4);
 
-  toggleExpand(lessonId: string): void {
-    this.expandedId.update((curr) => (curr === lessonId ? '' : lessonId));
+  readonly progressPercent = computed(() => {
+    const total = this.totalLessons();
+    if (!total) return 0;
+    return Math.round((this.safemeds.academyCorrectCount() / total) * 100);
+  });
+
+  readonly activeLesson = computed<AcademyLesson | null>(() => {
+    const id = this.activeLessonId();
+    if (!id) return null;
+    return (this.safemeds.academy()?.lessons ?? []).find((l) => l.id === id) || null;
+  });
+
+  ngOnDestroy(): void {
+    this.stopSpeak();
+  }
+
+  setLanguage(lang: 'en' | 'twi' | 'ewe'): void {
+    this.stopSpeak();
+    this.language.set(lang);
+  }
+
+  openLesson(lessonId: string): void {
+    this.stopSpeak();
+    this.activeLessonId.set(lessonId);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  closeLesson(): void {
+    this.stopSpeak();
+    this.activeLessonId.set(null);
+  }
+
+  openNextLesson(currentId: string): void {
+    const lessons = this.safemeds.academy()?.lessons ?? [];
+    if (lessons.length === 0) return;
+    const idx = lessons.findIndex((l) => l.id === currentId);
+    const next = lessons[(idx + 1) % lessons.length];
+    if (next) this.openLesson(next.id);
+  }
+
+  toggleSpeak(lesson: AcademyLesson): void {
+    if (this.language() !== 'en') return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (this.isSpeaking()) {
+      this.stopSpeak();
+      return;
+    }
+    const text = `${lesson.title}. ${lesson.summary}`;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 0.92;
+    utter.onend = () => this.isSpeaking.set(false);
+    utter.onerror = () => this.isSpeaking.set(false);
+    this.isSpeaking.set(true);
+    window.speechSynthesis.speak(utter);
+  }
+
+  stopSpeak(): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    this.isSpeaking.set(false);
+  }
+
+  isHabitChecked(lessonId: string, idx: number): boolean {
+    return this.checkedHabits().has(`${lessonId}-${idx}`);
+  }
+
+  toggleHabit(lessonId: string, idx: number): void {
+    const key = `${lessonId}-${idx}`;
+    const next = new Set(this.checkedHabits());
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    this.checkedHabits.set(next);
   }
 
   isLessonDone(lessonId: string): boolean {
@@ -563,5 +878,16 @@ export class HealthAcademyComponent {
     if (idx === lesson.quiz.correctIndex) {
       this.safemeds.markLessonCompleted(lesson.id);
     }
+  }
+
+  buildWhatsAppLessonUrl(lesson: AcademyLesson): string {
+    const localNote =
+      this.language() === 'twi'
+        ? `\n\nTwi: ${lesson.localGuides.twi}`
+        : this.language() === 'ewe'
+          ? `\n\nEʋegbe: ${lesson.localGuides.ewe}`
+          : '';
+    const msg = `SafeMeds Africa Health Guide — ${lesson.title}\n\n${lesson.summary}${localNote}\n\nCheck any medicine free at https://safemeds.amplify.app`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }
 }

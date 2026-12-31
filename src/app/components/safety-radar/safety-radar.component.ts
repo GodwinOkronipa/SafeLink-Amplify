@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { SafeMedsService } from '../../services/safemeds.service';
 import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
 
+type QuickFilter = 'all' | 'high' | 'herbal' | 'heart' | 'under_review' | 'official';
+
 @Component({
   selector: 'app-safety-radar',
   standalone: true,
@@ -14,17 +16,18 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
     }
 
     .sr-page {
-      max-width: 1120px;
+      max-width: 960px;
       margin: 0 auto;
-      padding: 2rem 1.25rem 4rem;
+      padding: 1.5rem 1.25rem 4rem;
       display: grid;
-      gap: 2rem;
+      gap: 1.35rem;
+      box-sizing: border-box;
     }
 
     .sr-header {
-      max-width: 720px;
       display: grid;
-      gap: 0.75rem;
+      gap: 0.45rem;
+      max-width: 700px;
     }
 
     .sr-eyebrow {
@@ -39,360 +42,372 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
     .sr-title {
       margin: 0;
       font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-size: clamp(1.85rem, 4.2vw, 2.75rem);
       font-weight: 600;
       line-height: 1.12;
       letter-spacing: -0.02em;
-      color: var(--text-primary, #13231f);
+      color: var(--text-primary);
     }
 
-    .sr-lead {
-      margin: 0;
-      font-size: 1.0625rem;
-      line-height: 1.65;
-      color: var(--text-secondary, #435751);
-    }
-
-    .sr-pulse-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-    }
-
-    .sr-pulse-stat {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 1.35rem 1.25rem;
-      display: grid;
-      gap: 0.25rem;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.14));
-    }
-
-    .sr-pulse-stat strong {
-      font-size: clamp(1.85rem, 3.5vw, 2.35rem);
-      font-weight: 700;
-      line-height: 1.1;
-      color: var(--accent-fg);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sr-pulse-stat span {
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: var(--text-secondary, #435751);
-    }
-
-    .sr-section-title {
-      margin: 0 0 1rem;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: 1.55rem;
+    .sr-summary-line {
+      margin: 0.15rem 0 0;
+      font-size: 0.96rem;
       font-weight: 600;
-      color: var(--text-primary, #13231f);
-    }
-
-    .sr-how-card {
-      background: var(--bg-muted, #f1f5f2);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 20px;
-      padding: 1.5rem;
-    }
-
-    .sr-how-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1.25rem;
-    }
-
-    .sr-how-step {
-      display: grid;
-      gap: 0.4rem;
-      align-content: start;
-    }
-
-    .sr-step-num {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-strong, #c2d0c8);
-      font-family: var(--font-mono, monospace);
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--accent-fg);
-    }
-
-    .sr-how-step strong {
-      font-size: 1rem;
-      line-height: 1.35;
-      color: var(--text-primary, #13231f);
-    }
-
-    .sr-how-step p {
-      margin: 0;
-      font-size: 0.95rem;
-      line-height: 1.55;
-      color: var(--text-secondary, #435751);
-    }
-
-    .sr-trends-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-    }
-
-    .sr-trend-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 1.35rem;
-      display: grid;
-      gap: 0.5rem;
-      align-content: start;
-    }
-
-    .sr-trend-meta {
+      color: var(--text-secondary);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      font-size: 0.85rem;
-      color: var(--text-muted, #5c716b);
+      gap: 0.4rem 0.65rem;
     }
 
-    .sr-trend-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.25rem 0.65rem;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      background: var(--state-warn-bg, #fef8ec);
-      color: var(--state-warn-fg, #8a4e04);
-      border: 1px solid var(--state-warn-border, #efd19a);
+    .sr-summary-danger {
+      color: var(--state-danger-fg);
+      font-weight: 800;
     }
 
-    .sr-trend-card h3 {
-      margin: 0;
-      font-size: 1.08rem;
-      line-height: 1.35;
-      color: var(--text-primary, #13231f);
-    }
-
-    .sr-trend-card p {
-      margin: 0;
-      font-size: 0.96rem;
-      line-height: 1.55;
-      color: var(--text-secondary, #435751);
-    }
-
-    .sr-filter-bar {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 16px;
-      padding: 1rem;
+    .sr-controls {
       display: grid;
-      grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr);
-      gap: 0.85rem;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.14));
+      gap: 0.75rem;
+      min-width: 0;
     }
 
     .sr-input {
       width: 100%;
       min-width: 0;
-      min-height: 52px;
-      padding: 0.75rem 1rem;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-strong, #c2d0c8);
-      background: var(--bg-page, #faf8f4);
-      color: var(--text-primary, #13231f);
+      max-width: 100%;
+      box-sizing: border-box;
+      min-height: 50px;
+      padding: 0.7rem 1rem;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-primary);
       font-family: inherit;
-      font-size: 1rem;
+      font-size: 0.98rem;
       line-height: 1.4;
       transition: border-color 150ms ease, box-shadow 150ms ease;
     }
 
     .sr-input:focus {
       outline: none;
-      border-color: var(--accent-fg);
-      box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.15);
+      border-color: var(--border-accent);
+      box-shadow: 0 0 0 3px rgba(13, 74, 62, 0.16);
     }
 
-    .sr-list {
-      display: grid;
-      gap: 1rem;
-    }
-
-    .sr-alert-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-left: 5px solid var(--border-strong, #c2d0c8);
-      border-radius: 16px;
-      padding: 1.5rem;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 1.25rem;
-      align-items: start;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.12));
-    }
-
-    .sr-alert-card[data-risk="high"] {
-      border-left-color: var(--state-danger-fg, #a61e22);
-    }
-
-    .sr-alert-card[data-risk="elevated"] {
-      border-left-color: var(--state-warn-fg, #8a4e04);
-    }
-
-    .sr-alert-card[data-risk="official"],
-    .sr-alert-card[data-risk="low"] {
-      border-left-color: var(--state-safe-fg, #0b5a44);
-    }
-
-    .sr-alert-main {
-      min-width: 0;
-      display: grid;
-      gap: 0.65rem;
-    }
-
-    .sr-alert-top {
+    .sr-chips {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 0.55rem;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 0.15rem;
+      scrollbar-width: none;
     }
 
-    .sr-severity-tag {
+    .sr-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sr-chip {
+      min-height: 40px;
+      padding: 0.35rem 0.9rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .sr-chip.is-selected {
+      background: var(--btn-primary-bg);
+      border-color: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+    }
+
+    .sr-list-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .sr-list-kicker {
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    /* Compact Mobile-First Alert Rows (Matching Partners Design Language) */
+    .sr-row-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .sr-row-card {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.9rem 1rem;
+      border-radius: 18px;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: var(--shadow-subtle);
+      transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .sr-row-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-accent);
+    }
+
+    .sr-row-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
       display: inline-flex;
       align-items: center;
-      padding: 0.3rem 0.75rem;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+      border: 1.5px solid var(--border-strong);
+      background: var(--state-info-bg);
+      color: var(--state-info-fg);
+    }
+
+    .sr-row-icon[data-risk="high"] {
+      background: var(--state-danger-bg);
+      border-color: var(--state-danger-border);
+      color: var(--state-danger-fg);
+    }
+
+    .sr-row-icon[data-risk="elevated"] {
+      background: var(--state-warn-bg);
+      border-color: var(--state-warn-border);
+      color: var(--state-warn-fg);
+    }
+
+    .sr-row-icon[data-risk="official"],
+    .sr-row-icon[data-risk="low"] {
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-border);
+      color: var(--state-safe-fg);
+    }
+
+    .sr-row-body {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .sr-row-title {
+      font-size: 0.98rem;
+      font-weight: 800;
+      line-height: 1.25;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sr-row-pill {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.14rem 0.58rem;
       border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid var(--state-info-border);
+      background: var(--state-info-bg);
+      color: var(--state-info-fg);
+    }
+
+    .sr-row-pill[data-risk="high"] {
+      background: var(--state-danger-bg);
+      border-color: var(--state-danger-border);
+      color: var(--state-danger-fg);
+    }
+
+    .sr-row-pill[data-risk="elevated"] {
+      background: var(--state-warn-bg);
+      border-color: var(--state-warn-border);
+      color: var(--state-warn-fg);
+    }
+
+    .sr-row-pill[data-risk="official"],
+    .sr-row-pill[data-risk="low"] {
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-border);
+      color: var(--state-safe-fg);
+    }
+
+    .sr-row-sub {
       font-size: 0.82rem;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sr-row-cta {
+      font-size: 0.86rem;
       font-weight: 700;
-      letter-spacing: 0.01em;
-      background: var(--state-info-bg, #eef6f3);
-      color: var(--state-info-fg, #0d4a3e);
-      border: 1px solid var(--state-info-border, #bddbd1);
+      color: var(--accent-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
-    .sr-severity-tag[data-risk="high"] {
-      background: var(--state-danger-bg, #fdf2f2);
-      color: var(--state-danger-fg, #a61e22);
-      border-color: var(--state-danger-border, #f0b8ba);
+    /* Dedicated Alert Detail View */
+    .sr-detail {
+      display: grid;
+      gap: 1.15rem;
     }
 
-    .sr-severity-tag[data-risk="elevated"] {
-      background: var(--state-warn-bg, #fef8ec);
-      color: var(--state-warn-fg, #8a4e04);
-      border-color: var(--state-warn-border, #efd19a);
+    .sr-back-btn {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0 0.95rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--accent-fg);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
-    .sr-severity-tag[data-risk="official"],
-    .sr-severity-tag[data-risk="low"] {
-      background: var(--state-safe-bg, #ecf8f3);
-      color: var(--state-safe-fg, #0b5a44);
-      border-color: var(--state-safe-border, #a7dec8);
+    .sr-detail-banner {
+      border-radius: 20px;
+      padding: 1.45rem 1.5rem;
+      display: grid;
+      gap: 0.5rem;
+      border: 1.5px solid var(--border-hairline);
+      background: var(--state-info-bg);
+      color: var(--state-info-fg);
     }
 
-    .sr-meta-pill {
-      font-size: 0.88rem;
-      color: var(--text-muted, #5c716b);
-      font-weight: 500;
+    .sr-detail-banner[data-risk="high"] {
+      background: var(--state-danger-bg);
+      border-color: var(--state-danger-border);
+      color: var(--state-danger-fg);
     }
 
-    .sr-alert-name {
+    .sr-detail-banner[data-risk="elevated"] {
+      background: var(--state-warn-bg);
+      border-color: var(--state-warn-border);
+      color: var(--state-warn-fg);
+    }
+
+    .sr-detail-banner[data-risk="official"],
+    .sr-detail-banner[data-risk="low"] {
+      background: var(--state-safe-bg);
+      border-color: var(--state-safe-border);
+      color: var(--state-safe-fg);
+    }
+
+    .sr-detail-title {
       margin: 0;
-      font-size: 1.3rem;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--text-primary, #13231f);
+      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
+      font-size: clamp(1.5rem, 3.5vw, 2.15rem);
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--text-primary);
       overflow-wrap: anywhere;
     }
 
-    .sr-alert-name code {
-      font-family: var(--font-sans, inherit);
-      font-weight: 700;
+    .sr-detail-card {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 20px;
+      padding: 1.4rem 1.45rem;
+      display: grid;
+      gap: 1.1rem;
+      box-shadow: var(--shadow-subtle);
     }
 
-    .sr-alert-desc {
+    .sr-detail-card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-fg);
+    }
+
+    .sr-detail-narrative {
       margin: 0;
-      font-size: 1.02rem;
-      line-height: 1.6;
-      color: var(--text-secondary, #435751);
+      font-size: 1.03rem;
+      line-height: 1.62;
+      color: var(--text-primary);
     }
 
-    .sr-specs {
+    .sr-spec-grid {
+      margin: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem 1rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .sr-spec-grid dt {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .sr-spec-grid dd {
+      margin: 0.2rem 0 0;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .sr-detail-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.6rem 1.25rem;
-      font-size: 0.94rem;
-      color: var(--text-secondary, #435751);
-      padding-top: 0.2rem;
-    }
-
-    .sr-specs strong {
-      color: var(--text-primary, #13231f);
-      font-weight: 600;
-    }
-
-    .sr-alert-side {
-      display: grid;
-      gap: 1rem;
-      justify-items: end;
-      min-width: 190px;
-    }
-
-    .sr-report-count {
-      background: var(--bg-inset, #f6f8f6);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 12px;
-      padding: 0.65rem 1rem;
-      text-align: center;
-      min-width: 112px;
-    }
-
-    .sr-report-count strong {
-      display: block;
-      font-size: 1.5rem;
-      font-weight: 700;
-      line-height: 1.1;
-      color: var(--text-primary, #13231f);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .sr-report-count span {
-      font-size: 0.85rem;
-      color: var(--text-muted, #5c716b);
-    }
-
-    .sr-actions {
-      display: grid;
-      gap: 0.55rem;
-      width: 100%;
+      gap: 0.65rem;
     }
 
     .sr-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-height: 50px;
-      padding: 0.65rem 1.25rem;
-      border-radius: 12px;
+      gap: 0.4rem;
+      min-height: 48px;
+      padding: 0 1.2rem;
+      border-radius: 999px;
       font-family: inherit;
-      font-size: 0.98rem;
-      font-weight: 600;
+      font-size: 0.94rem;
+      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       border: 1.5px solid transparent;
-      transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
-    }
-
-    .sr-btn:active {
-      transform: translateY(1px);
+      transition: background-color 140ms ease, border-color 140ms ease;
     }
 
     .sr-btn:disabled {
@@ -410,94 +425,159 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
     }
 
     .sr-btn--outline {
-      background: var(--bg-surface, #ffffff);
+      background: var(--bg-surface);
       color: var(--accent-fg);
-      border-color: var(--accent-fg);
-    }
-
-    .sr-btn--outline:hover:not(:disabled) {
-      background: var(--bg-muted, #f1f5f2);
+      border-color: var(--border-accent);
     }
 
     .sr-btn--ghost {
-      background: var(--bg-muted, #f1f5f2);
-      color: var(--text-primary, #13231f);
-      border-color: var(--border-hairline, #dde5e0);
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: var(--border-strong);
     }
 
-    .sr-btn--ghost:hover:not(:disabled) {
-      border-color: var(--border-strong, #c2d0c8);
-    }
-
-    .sr-empty {
-      background: var(--bg-surface, #ffffff);
-      border: 1.5px dashed var(--border-strong, #c2d0c8);
-      border-radius: 16px;
-      padding: 2.5rem 1.5rem;
-      text-align: center;
-      font-size: 1.05rem;
-      color: var(--text-secondary, #435751);
-    }
-
-    .sr-appeal-card {
-      background: var(--bg-surface, #ffffff);
-      border: 1px solid var(--border-hairline, #dde5e0);
-      border-radius: 20px;
-      padding: 1.75rem;
+    /* Calm Bottom Accordions */
+    .sr-accordions {
       display: grid;
-      gap: 1.15rem;
-      box-shadow: var(--shadow-subtle, 0 8px 24px -16px rgba(13, 74, 62, 0.14));
+      gap: 0.65rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border-hairline);
     }
 
-    .sr-appeal-card h2 {
+    .sr-acc-item {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-hairline);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .sr-acc-trigger {
+      width: 100%;
+      min-height: 54px;
+      padding: 0.85rem 1.15rem;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      cursor: pointer;
+    }
+
+    .sr-acc-icon {
+      font-size: 1.25rem;
+      color: var(--accent-fg);
+      flex-shrink: 0;
+    }
+
+    .sr-acc-body {
+      padding: 0 1.15rem 1.15rem;
+      display: grid;
+      gap: 0.9rem;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .sr-how-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+
+    .sr-how-step {
+      padding: 0.85rem;
+      border-radius: 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .sr-how-step strong {
+      color: var(--text-primary);
+      font-size: 0.94rem;
+    }
+
+    .sr-how-step p {
       margin: 0;
-      font-family: var(--font-serif, 'Newsreader', Georgia, serif);
-      font-size: 1.55rem;
-      font-weight: 600;
-      color: var(--text-primary, #13231f);
+      font-size: 0.88rem;
+    }
+
+    .sr-trend-list {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .sr-trend-item {
+      padding: 0.85rem 1rem;
+      border-radius: 12px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .sr-trend-item strong {
+      color: var(--text-primary);
+      font-size: 0.96rem;
+    }
+
+    .sr-trend-item p {
+      margin: 0;
+      font-size: 0.9rem;
     }
 
     .sr-appeal-form {
       display: grid;
-      gap: 1rem;
-    }
-
-    .sr-two-col {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
+      gap: 0.85rem;
     }
 
     .sr-field {
       display: grid;
-      gap: 0.45rem;
+      gap: 0.35rem;
     }
 
     .sr-label {
-      font-size: 0.96rem;
-      font-weight: 600;
-      color: var(--text-primary, #13231f);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
     }
 
     .sr-status-box {
-      padding: 1rem 1.2rem;
+      padding: 0.9rem 1rem;
       border-radius: 12px;
-      background: var(--state-safe-bg, #ecf8f3);
-      border: 1px solid var(--state-safe-border, #a7dec8);
-      color: var(--state-safe-fg, #0b5a44);
-      font-size: 1rem;
-      line-height: 1.55;
+      background: var(--state-safe-bg);
+      border: 1px solid var(--state-safe-border);
+      color: var(--state-safe-fg);
+      font-size: 0.94rem;
+      font-weight: 600;
     }
 
     .sr-error {
       margin: 0;
-      padding: 0.85rem 1rem;
+      padding: 0.8rem 1rem;
       border-radius: 10px;
-      background: var(--state-danger-bg, #fdf2f2);
-      border: 1px solid var(--state-danger-border, #f0b8ba);
-      color: var(--state-danger-fg, #a61e22);
-      font-size: 0.96rem;
-      font-weight: 500;
+      background: var(--state-danger-bg);
+      border: 1px solid var(--state-danger-border);
+      color: var(--state-danger-fg);
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+
+    .sr-empty {
+      grid-column: 1 / -1;
+      background: var(--bg-surface);
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 16px;
+      padding: 2rem 1.25rem;
+      text-align: center;
+      color: var(--text-secondary);
     }
 
     .mono-code {
@@ -505,327 +585,327 @@ import { AppealRecord, MedicineIndicator } from '../../models/safemeds.model';
       font-size: 0.9em;
     }
 
-    @media (max-width: 920px) {
-      .sr-how-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-
-      .sr-trends-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-filter-bar {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-alert-card {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-alert-side {
-        justify-items: stretch;
-        grid-template-columns: auto minmax(0, 1fr);
-        align-items: center;
-      }
-
-      .sr-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 640px) {
+    @media (max-width: 720px) {
       .sr-page {
-        padding: 1.25rem 1rem 3rem;
-        gap: 1.5rem;
+        padding: 1.1rem 0.95rem 3rem;
       }
 
-      .sr-pulse-grid {
+      .sr-row-list,
+      .sr-how-grid,
+      .sr-spec-grid {
         grid-template-columns: 1fr;
       }
 
-      .sr-how-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-two-col {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-alert-side {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-report-count {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 0.5rem;
-      }
-
-      .sr-actions {
-        grid-template-columns: 1fr;
-      }
-
-      .sr-appeal-card {
-        padding: 1.25rem;
+      .sr-detail-actions .sr-btn {
+        width: 100%;
       }
     }
   `],
   template: `
     <section class="sr-page" aria-labelledby="radar-page-title">
-      <header class="sr-header">
-        <p class="sr-eyebrow">Community safety updates · Ghana</p>
-        <h1 id="radar-page-title" class="sr-title">Medicine Safety Updates</h1>
-        <p class="sr-lead">
-          Moderated alerts on unregistered herbal mixtures, suspected counterfeit batches, and heat-damaged heart medicines across Ghana. Unverified reports are clearly labeled, and licensed pharmacies or manufacturers can appeal anytime.
-        </p>
-      </header>
+      @if (selectedAlert(); as alert) {
+        <!-- DEDICATED ALERT DETAIL VIEW -->
+        <div class="sr-detail">
+          <button type="button" class="sr-back-btn" (click)="closeAlert()">
+            &larr; Back to updates
+          </button>
 
-      @if (safemeds.overview()?.metrics; as m) {
-        <div class="sr-pulse-grid" aria-label="Safety updates live metrics">
-          <div class="sr-pulse-stat">
-            <strong>{{ m.verifiedWarnings }}</strong>
-            <span>Verified Unsafe / Recalls</span>
+          <div class="sr-detail-banner" [attr.data-risk]="alert.riskLevel">
+            <span class="sr-row-pill" [attr.data-risk]="alert.riskLevel">
+              {{ severityTag(alert) }}
+            </span>
+            <h1 id="radar-page-title" class="sr-detail-title">{{ alert.displayIdentifier }}</h1>
+            <div style="font-size: 0.92rem; font-weight: 600; opacity: 0.92;">
+              {{ typeLabel(alert.type) }} &middot; {{ alert.region }}
+            </div>
           </div>
-          <div class="sr-pulse-stat">
-            <strong>{{ m.underReview }}</strong>
-            <span>Under Active Review</span>
-          </div>
-          <div class="sr-pulse-stat">
-            <strong>{{ m.totalCommunityReports }}</strong>
-            <span>Community Reports</span>
-          </div>
-        </div>
-      }
 
-      <section class="sr-how-card" aria-label="How medicine safety alerts are reviewed">
-        <h2 class="sr-section-title">How SafeMeds verifies community alerts</h2>
-        <div class="sr-how-grid">
-          <div class="sr-how-step">
-            <span class="sr-step-num">01</span>
-            <strong>Family &amp; pharmacist reports</strong>
-            <p>Households and clinicians submit product names, batch numbers, and packaging clues without sharing patient names.</p>
-          </div>
-          <div class="sr-how-step">
-            <span class="sr-step-num">02</span>
-            <strong>FDA &amp; moderator checks</strong>
-            <p>Moderators review Ghana FDA recalls, registration format, and repeat regional clusters before raising an alert.</p>
-          </div>
-          <div class="sr-how-step">
-            <span class="sr-step-num">03</span>
-            <strong>Clear confidence labels</strong>
-            <p>Every record distinguishes Verified Unsafe, Under Review, Unverified, and Official FDA Reference.</p>
-          </div>
-          <div class="sr-how-step">
-            <span class="sr-step-num">04</span>
-            <strong>Fair batch appeals</strong>
-            <p>Licensed distributors and pharmacies can file a batch appeal so unaffected authentic stock is never misattributed.</p>
-          </div>
-        </div>
-      </section>
+          <article class="sr-detail-card">
+            <div>
+              <h2>Why this was flagged</h2>
+              <p class="sr-detail-narrative">{{ alert.summary }}</p>
+            </div>
 
-      @if (safemeds.overview()?.trends; as trends) {
-        <section aria-label="Regional public health patterns">
-          <h2 class="sr-section-title">Emerging medicine safety patterns</h2>
-          <div class="sr-trends-grid">
-            @for (trend of trends; track trend.id) {
-              <article class="sr-trend-card">
-                <div class="sr-trend-meta">
-                  <span class="sr-trend-badge">{{ trend.risk }}</span>
-                  <span>{{ trend.region }}</span>
-                </div>
-                <h3>{{ trend.title }}</h3>
-                <p>{{ trend.detail }}</p>
-              </article>
+            @if (alert.recommendedAction) {
+              <div>
+                <h2>What to do next</h2>
+                <p class="sr-detail-narrative">{{ alert.recommendedAction }}</p>
+              </div>
             }
-          </div>
-        </section>
-      }
 
-      <div class="sr-filter-bar" role="search" aria-label="Filter safety alerts">
-        <div>
-          <label for="radar-filter-q" class="sr-only">Filter medicine records</label>
+            <dl class="sr-spec-grid">
+              <div>
+                <dt>Main issue</dt>
+                <dd>{{ safemeds.categoryLabel(alert.primaryCategory) }}</dd>
+              </div>
+              <div>
+                <dt>Region</dt>
+                <dd>{{ alert.region }}</dd>
+              </div>
+              <div>
+                <dt>FDA / Batch #</dt>
+                <dd class="mono-code">{{ alert.fdaRegNumber || alert.batchNumber || 'None listed on pack' }}</dd>
+              </div>
+              <div>
+                <dt>Last reviewed</dt>
+                <dd>{{ safemeds.formatDate(alert.lastReviewedAt) }}</dd>
+              </div>
+              @if (alert.sourceUrl && alert.sourceLabel) {
+                <div style="grid-column: 1 / -1;">
+                  <dt>Official source</dt>
+                  <dd>
+                    <a
+                      [href]="alert.sourceUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style="color: var(--accent-fg); text-decoration: underline;"
+                    >
+                      {{ alert.sourceLabel }} &nearr;
+                    </a>
+                  </dd>
+                </div>
+              } @else if (alert.isIllustrativeExample) {
+                <div style="grid-column: 1 / -1;">
+                  <dt>Transparency note</dt>
+                  <dd>Illustrative pilot example</dd>
+                </div>
+              }
+            </dl>
+
+            <div class="sr-detail-actions">
+              <a
+                class="sr-btn sr-btn--primary"
+                [href]="buildWhatsAppWarnUrl(alert)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Warn family on WhatsApp &nearr;
+              </a>
+              <button
+                type="button"
+                class="sr-btn sr-btn--outline"
+                (click)="inspectInChecker(alert)"
+              >
+                Check for your health profile &rarr;
+              </button>
+              @if (alert.confidenceStatus !== 'official') {
+                <button
+                  type="button"
+                  class="sr-btn sr-btn--ghost"
+                  (click)="openAppealFromDetail(alert.maskedIdentifier)"
+                >
+                  Report mistake / Appeal
+                </button>
+              }
+            </div>
+          </article>
+        </div>
+      } @else {
+        <!-- ALERTS-FIRST COMPACT DIRECTORY VIEW -->
+        <header class="sr-header">
+          <p class="sr-eyebrow">Ghana medicine safety feed</p>
+          <h1 id="radar-page-title" class="sr-title">Medicine Safety Updates</h1>
+          <p class="sr-summary-line">
+            <span class="sr-summary-danger">{{ verifiedCount() }} Ghana FDA &amp; WHO Alerts</span>
+            <span aria-hidden="true">&middot;</span>
+            <span>{{ watchlistCount() }} Active Watchlist</span>
+          </p>
+        </header>
+
+        <div class="sr-controls" role="search" aria-label="Search and filter safety alerts">
+          <label for="radar-filter-q" class="sr-only">Search safety alerts</label>
           <input
             id="radar-filter-q"
             type="text"
             class="sr-input"
-            placeholder="Search medicines, herbal names, FDA #, batches, or regions..."
+            placeholder="Search medicine, herbal bottle, FDA #, or region..."
             [ngModel]="query()"
             (ngModelChange)="query.set($event)"
           />
+
+          <div class="sr-chips" role="group" aria-label="Filter updates">
+            @for (chip of filterChips; track chip.id) {
+              <button
+                type="button"
+                class="sr-chip"
+                [class.is-selected]="quickFilter() === chip.id"
+                (click)="quickFilter.set(chip.id)"
+              >
+                {{ chip.label }}
+              </button>
+            }
+          </div>
         </div>
 
-        <div>
-          <label for="radar-filter-type" class="sr-only">Filter by product type</label>
-          <select
-            id="radar-filter-type"
-            class="sr-input"
-            [ngModel]="typeFilter()"
-            (ngModelChange)="typeFilter.set($event)"
-          >
-            <option value="all">All product types</option>
-            <option value="herbal">Herbal &amp; street OTC</option>
-            <option value="medicine">Prescription / heart meds</option>
-            <option value="fda_reg">Ghana FDA references</option>
-          </select>
+        <div class="sr-list-head">
+          <span class="sr-list-kicker">Safety alerts ({{ filteredIndicators().length }})</span>
+          <span>Tap any item for details</span>
         </div>
 
-        <div>
-          <label for="radar-filter-status" class="sr-only">Filter by verification status</label>
-          <select
-            id="radar-filter-status"
-            class="sr-input"
-            [ngModel]="statusFilter()"
-            (ngModelChange)="statusFilter.set($event)"
-          >
-            <option value="all">All verification states</option>
-            <option value="verified">Verified Unsafe</option>
-            <option value="under_review">Under Review</option>
-            <option value="unverified">Unverified</option>
-            <option value="appealed">Under Appeal</option>
-            <option value="official">FDA Reference</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="sr-list" aria-live="polite">
-        @for (ind of filteredIndicators(); track ind.id) {
-          <article class="sr-alert-card" [attr.data-risk]="ind.riskLevel">
-            <div class="sr-alert-main">
-              <div class="sr-alert-top">
-                <span class="sr-severity-tag" [attr.data-risk]="ind.riskLevel">
-                  {{ severityTag(ind) }}
-                </span>
-                <span class="sr-meta-pill">{{ typeLabel(ind.type) }}</span>
-                @if (ind.fdaRegNumber) {
-                  <span class="sr-meta-pill">FDA: <span class="mono-code">{{ ind.fdaRegNumber }}</span></span>
-                }
-              </div>
-
-              <h3 class="sr-alert-name"><code>{{ ind.displayIdentifier }}</code></h3>
-              <p class="sr-alert-desc">{{ ind.summary }}</p>
-
-              <div class="sr-specs">
-                <span><strong>Issue:</strong> {{ safemeds.categoryLabel(ind.primaryCategory) }}</span>
-                <span><strong>Region:</strong> {{ ind.region }}</span>
-                <span><strong>Reviewed:</strong> {{ safemeds.formatDate(ind.lastReviewedAt) }}</span>
-                @if (ind.batchNumber) {
-                  <span><strong>Batch:</strong> <span class="mono-code">{{ ind.batchNumber }}</span></span>
-                }
-                @if (ind.sourceUrl && ind.sourceLabel) {
-                  <span>
-                    <strong>Source:</strong>
-                    <a
-                      [href]="ind.sourceUrl"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style="color: var(--accent-fg); font-weight: 700; text-decoration: underline;"
-                    >
-                      {{ ind.sourceLabel }} &nearr;
-                    </a>
-                  </span>
-                } @else if (ind.isIllustrativeExample) {
-                  <span><strong>Note:</strong> Illustrative pilot example</span>
-                }
-              </div>
-            </div>
-
-            <div class="sr-alert-side">
-              <div class="sr-report-count">
-                <strong>{{ ind.reportCount }}</strong>
-                <span>{{ ind.reportCount === 1 ? 'report' : 'reports' }}</span>
-              </div>
-
-              <div class="sr-actions">
-                <button
-                  type="button"
-                  class="sr-btn sr-btn--outline"
-                  (click)="inspectInChecker(ind)"
-                >
-                  Check risks
-                </button>
-                @if (ind.confidenceStatus !== 'official') {
-                  <button
-                    type="button"
-                    class="sr-btn sr-btn--ghost"
-                    (click)="openAppealFor(ind.maskedIdentifier)"
-                  >
-                    Appeal
-                  </button>
-                }
-              </div>
-            </div>
-          </article>
-        } @empty {
-          <div class="sr-empty">
-            <p style="margin: 0 0 0.75rem;">No medicine safety records match your current filters.</p>
+        <div class="sr-row-list" aria-live="polite">
+          @for (ind of filteredIndicators(); track ind.id) {
             <button
               type="button"
-              class="sr-btn sr-btn--outline"
-              (click)="query.set(''); typeFilter.set('all'); statusFilter.set('all')"
+              class="sr-row-card"
+              (click)="openAlert(ind)"
+              [attr.aria-label]="'View safety details for ' + ind.displayIdentifier"
             >
-              Clear filters
+              <span class="sr-row-icon" [attr.data-risk]="ind.riskLevel" aria-hidden="true">
+                {{ riskGlyph(ind.riskLevel) }}
+              </span>
+
+              <span class="sr-row-body">
+                <strong class="sr-row-title">{{ ind.displayIdentifier }}</strong>
+                <span class="sr-row-pill" [attr.data-risk]="ind.riskLevel">{{ severityTag(ind) }}</span>
+                <span class="sr-row-sub">
+                  {{ ind.region }} &middot; {{ ind.sourceLabel || typeLabel(ind.type) }}
+                </span>
+              </span>
+
+              <span class="sr-row-cta" aria-hidden="true">View &rarr;</span>
             </button>
-          </div>
-        }
-      </div>
-
-      <section id="appeal-section" class="sr-appeal-card" aria-labelledby="appeal-heading">
-        <div>
-          <p class="sr-eyebrow">Fair review &amp; batch clarity</p>
-          <h2 id="appeal-heading">Request batch review or file an appeal</h2>
-        </div>
-        <p class="sr-lead">
-          If an authentic Ghana FDA-registered product was misreported or an issue applies only to an unauthorized batch or street vendor, submit a reassessment request with your registration details.
-        </p>
-
-        @if (submittedAppeal(); as apl) {
-          <div class="sr-status-box" role="status">
-            Appeal <strong>{{ apl.referenceCode }}</strong> recorded for <code class="mono-code">{{ apl.identifierDisplay }}</code>. Escalation is paused pending moderator and pharmacist review.
-          </div>
-        } @else {
-          <form class="sr-appeal-form" (ngSubmit)="submitAppeal()" novalidate>
-            <div class="sr-two-col">
-              <div class="sr-field">
-                <label for="appeal-identifier" class="sr-label">Product name, batch #, or FDA reg #</label>
-                <input
-                  id="appeal-identifier"
-                  name="appealIdentifier"
-                  type="text"
-                  class="sr-input"
-                  placeholder="e.g. Amlodipine 10mg Batch #AM-409"
-                  [ngModel]="appealIdentifier()"
-                  (ngModelChange)="appealIdentifier.set($event)"
-                  required
-                />
-              </div>
-              <div class="sr-field">
-                <label for="appeal-reason" class="sr-label">Reason for reassessment</label>
-                <input
-                  id="appeal-reason"
-                  name="appealReason"
-                  type="text"
-                  class="sr-input"
-                  placeholder="e.g. Valid Ghana FDA certificate; issue limited to unboxed street strips"
-                  [ngModel]="appealReason()"
-                  (ngModelChange)="appealReason.set($event)"
-                  required
-                />
-              </div>
-            </div>
-
-            @if (appealError(); as err) {
-              <p class="sr-error" role="alert">{{ err }}</p>
-            }
-
-            <div>
-              <button type="submit" class="sr-btn sr-btn--primary" [disabled]="isAppealing()">
-                {{ isAppealing() ? 'Submitting...' : 'Submit appeal for review' }}
+          } @empty {
+            <div class="sr-empty">
+              <p style="margin: 0 0 0.75rem;">No safety updates match your filter.</p>
+              <button
+                type="button"
+                class="sr-btn sr-btn--outline"
+                (click)="query.set(''); quickFilter.set('all')"
+              >
+                Clear filters
               </button>
             </div>
-          </form>
-        }
-      </section>
+          }
+        </div>
+
+        <!-- CALM COLLAPSIBLE ACCORDIONS AT THE BOTTOM -->
+        <div class="sr-accordions">
+          @if (safemeds.overview()?.trends?.length) {
+            <article class="sr-acc-item">
+              <button
+                type="button"
+                class="sr-acc-trigger"
+                [attr.aria-expanded]="openAccordion() === 'trends'"
+                (click)="toggleAccordion('trends')"
+              >
+                <span>What to watch in Ghana this month</span>
+                <span class="sr-acc-icon" aria-hidden="true">{{ openAccordion() === 'trends' ? '−' : '+' }}</span>
+              </button>
+              @if (openAccordion() === 'trends') {
+                <div class="sr-acc-body">
+                  <div class="sr-trend-list">
+                    @for (trend of safemeds.overview()!.trends; track trend.id) {
+                      <div class="sr-trend-item">
+                        <span style="font-size: 0.78rem; font-weight: 700; color: var(--accent-fg);">{{ trend.region }} &middot; {{ trend.risk }}</span>
+                        <strong>{{ trend.title }}</strong>
+                        <p>{{ trend.detail }}</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </article>
+          }
+
+          <article class="sr-acc-item">
+            <button
+              type="button"
+              class="sr-acc-trigger"
+              [attr.aria-expanded]="openAccordion() === 'how'"
+              (click)="toggleAccordion('how')"
+            >
+              <span>How SafeMeds reviews community alerts</span>
+              <span class="sr-acc-icon" aria-hidden="true">{{ openAccordion() === 'how' ? '−' : '+' }}</span>
+            </button>
+            @if (openAccordion() === 'how') {
+              <div class="sr-acc-body">
+                <div class="sr-how-grid">
+                  <div class="sr-how-step">
+                    <strong>1. Family &amp; pharmacist reports</strong>
+                    <p>Households submit medicine names, batch numbers, and clues without sharing private medical records.</p>
+                  </div>
+                  <div class="sr-how-step">
+                    <strong>2. Ghana FDA &amp; WHO checks</strong>
+                    <p>Moderators verify against official Ghana FDA recalls, WHO alerts, and repeated regional reports.</p>
+                  </div>
+                  <div class="sr-how-step">
+                    <strong>3. Clear confidence labels</strong>
+                    <p>Every item clearly distinguishes Official Recalls, Under Review, Unverified, and Official FDA References.</p>
+                  </div>
+                  <div class="sr-how-step">
+                    <strong>4. Fair batch appeals</strong>
+                    <p>Licensed pharmacies and distributors can submit registration details so unaffected authentic stock is cleared.</p>
+                  </div>
+                </div>
+              </div>
+            }
+          </article>
+
+          <article id="appeal-section" class="sr-acc-item">
+            <button
+              type="button"
+              class="sr-acc-trigger"
+              [attr.aria-expanded]="openAccordion() === 'appeal'"
+              (click)="toggleAccordion('appeal')"
+            >
+              <span>Request a batch review or file an appeal</span>
+              <span class="sr-acc-icon" aria-hidden="true">{{ openAccordion() === 'appeal' ? '−' : '+' }}</span>
+            </button>
+            @if (openAccordion() === 'appeal') {
+              <div class="sr-acc-body">
+                <p style="margin: 0;">
+                  If an authentic Ghana FDA-registered product was misreported or an alert only applies to a specific unauthorized batch, submit your details for moderator review.
+                </p>
+
+                @if (submittedAppeal(); as apl) {
+                  <div class="sr-status-box" role="status">
+                    Appeal <strong>{{ apl.referenceCode }}</strong> recorded for <code class="mono-code">{{ apl.identifierDisplay }}</code>. Escalation is paused pending moderator review.
+                  </div>
+                } @else {
+                  <form class="sr-appeal-form" (ngSubmit)="submitAppeal()" novalidate>
+                    <div class="sr-field">
+                      <label for="appeal-identifier" class="sr-label">Product name, batch #, or FDA reg #</label>
+                      <input
+                        id="appeal-identifier"
+                        name="appealIdentifier"
+                        type="text"
+                        class="sr-input"
+                        placeholder="e.g. Amlodipine 10mg Batch #AM-409"
+                        [ngModel]="appealIdentifier()"
+                        (ngModelChange)="appealIdentifier.set($event)"
+                        required
+                      />
+                    </div>
+                    <div class="sr-field">
+                      <label for="appeal-reason" class="sr-label">Reason for reassessment</label>
+                      <input
+                        id="appeal-reason"
+                        name="appealReason"
+                        type="text"
+                        class="sr-input"
+                        placeholder="e.g. Valid Ghana FDA certificate; issue limited to unboxed street strips"
+                        [ngModel]="appealReason()"
+                        (ngModelChange)="appealReason.set($event)"
+                        required
+                      />
+                    </div>
+
+                    @if (appealError(); as err) {
+                      <p class="sr-error" role="alert">{{ err }}</p>
+                    }
+
+                    <div>
+                      <button type="submit" class="sr-btn sr-btn--primary" [disabled]="isAppealing()">
+                        {{ isAppealing() ? 'Submitting...' : 'Submit appeal for review' }}
+                      </button>
+                    </div>
+                  </form>
+                }
+              </div>
+            }
+          </article>
+        </div>
+      }
     </section>
   `
 })
@@ -833,8 +913,9 @@ export class SafetyRadarComponent {
   readonly safemeds = inject(SafeMedsService);
 
   readonly query = signal<string>('');
-  readonly typeFilter = signal<string>('all');
-  readonly statusFilter = signal<string>('all');
+  readonly quickFilter = signal<QuickFilter>('all');
+  readonly selectedAlertId = signal<string | null>(null);
+  readonly openAccordion = signal<'trends' | 'how' | 'appeal' | null>(null);
 
   readonly appealIdentifier = signal<string>('');
   readonly appealReason = signal<string>('');
@@ -842,16 +923,42 @@ export class SafetyRadarComponent {
   readonly appealError = signal<string | null>(null);
   readonly submittedAppeal = signal<AppealRecord | null>(null);
 
+  readonly filterChips: { id: QuickFilter; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'high', label: 'Recalled / Unsafe' },
+    { id: 'herbal', label: 'Herbal & OTC' },
+    { id: 'heart', label: 'Heart & BP Meds' },
+    { id: 'under_review', label: 'Under Review' },
+    { id: 'official', label: 'Official FDA' }
+  ];
+
+  readonly verifiedCount = computed(
+    () => this.safemeds.indicators().filter((i) => i.confidenceStatus === 'verified').length
+  );
+
+  readonly watchlistCount = computed(
+    () => this.safemeds.indicators().filter((i) => i.confidenceStatus === 'under_review' || i.confidenceStatus === 'unverified').length
+  );
+
+  readonly selectedAlert = computed<MedicineIndicator | null>(() => {
+    const id = this.selectedAlertId();
+    if (!id) return null;
+    return this.safemeds.indicators().find((i) => i.id === id) || null;
+  });
+
   readonly filteredIndicators = computed<MedicineIndicator[]>(() => {
     const q = this.query().trim().toLowerCase();
-    const t = this.typeFilter();
-    const s = this.statusFilter();
+    const f = this.quickFilter();
 
     return this.safemeds.indicators().filter((ind) => {
-      if (t !== 'all' && ind.type !== t) return false;
-      if (s !== 'all' && ind.confidenceStatus !== s) return false;
+      if (f === 'high' && ind.riskLevel !== 'high' && ind.confidenceStatus !== 'verified') return false;
+      if (f === 'herbal' && ind.type !== 'herbal') return false;
+      if (f === 'heart' && ind.type !== 'medicine') return false;
+      if (f === 'under_review' && ind.confidenceStatus !== 'under_review') return false;
+      if (f === 'official' && ind.confidenceStatus !== 'official') return false;
+
       if (q) {
-        const hay = `${ind.displayIdentifier} ${ind.summary} ${ind.region} ${ind.fdaRegNumber || ''} ${ind.batchNumber || ''} ${ind.channels.join(' ')}`.toLowerCase();
+        const hay = `${ind.displayIdentifier} ${ind.summary} ${ind.region} ${ind.fdaRegNumber || ''} ${ind.batchNumber || ''} ${ind.sourceLabel || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -863,21 +970,44 @@ export class SafetyRadarComponent {
       const prefill = this.safemeds.prefillAppealIdentifier();
       if (prefill) {
         this.appealIdentifier.set(prefill);
+        this.selectedAlertId.set(null);
+        this.openAccordion.set('appeal');
         this.safemeds.prefillAppealIdentifier.set('');
       }
     });
   }
 
+  openAlert(ind: MedicineIndicator): void {
+    this.selectedAlertId.set(ind.id);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  closeAlert(): void {
+    this.selectedAlertId.set(null);
+  }
+
+  toggleAccordion(key: 'trends' | 'how' | 'appeal'): void {
+    this.openAccordion.update((curr) => (curr === key ? null : key));
+  }
+
+  riskGlyph(risk: string): string {
+    if (risk === 'high') return '!';
+    if (risk === 'elevated') return '~';
+    return '✓';
+  }
+
   severityTag(ind: MedicineIndicator): string {
     switch (ind.confidenceStatus) {
       case 'verified':
-        return 'Verified Unsafe';
+        return 'FDA Recall / Unsafe';
       case 'under_review':
         return 'Under Review';
       case 'unverified':
         return 'Unverified';
       case 'official':
-        return 'FDA Reference';
+        return 'Official FDA';
       case 'appealed':
         return 'Under Appeal';
       case 'cleared':
@@ -898,6 +1028,11 @@ export class SafetyRadarComponent {
     return map[type] || type;
   }
 
+  buildWhatsAppWarnUrl(ind: MedicineIndicator): string {
+    const msg = `SafeMeds Africa Alert (${this.severityTag(ind)}): Please watch out for "${ind.displayIdentifier}" (${ind.region}). ${ind.summary} Check medicines free at https://safemeds.amplify.app or call Ghana FDA 0800 151 000.`;
+    return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  }
+
   inspectInChecker(ind: MedicineIndicator): void {
     this.safemeds.navigateTo('check');
     void this.safemeds.checkIdentifier(
@@ -905,10 +1040,14 @@ export class SafetyRadarComponent {
     );
   }
 
-  openAppealFor(identifier: string): void {
+  openAppealFromDetail(identifier: string): void {
+    this.selectedAlertId.set(null);
     this.appealIdentifier.set(identifier);
-    if (typeof document !== 'undefined') {
-      document.getElementById('appeal-section')?.scrollIntoView({ behavior: 'smooth' });
+    this.openAccordion.set('appeal');
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        document.getElementById('appeal-section')?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
     }
   }
 
